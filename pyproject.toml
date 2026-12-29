@@ -1,0 +1,119 @@
+[project]
+name = "ai-first-platform"
+version = "0.1.0"
+description = "Modular, Multi-Tenant, AI-First Python Application Platform (FastAPI + SQLAlchemy 2.0 + FORCE RLS + PyCasbin + pluggy + Babel + Jinja2/HTMX + Aegra/LangGraph + LiteLLM + FastMCP)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "sqlalchemy[asyncio]>=2.0.35",
+    "psycopg[binary,pool]>=3.2.0",
+    "alembic>=1.14.0",
+    "pluggy>=1.5.0",
+    "jinja2>=3.1.4",
+    "babel>=2.16.0",
+    "pyjwt>=2.9.0",
+    "pwdlib[argon2]>=0.2.1",
+    "cryptography>=43.0.0",
+    "casbin>=1.36.0",
+    "structlog>=24.4.0",
+    "httpx>=0.27.2",
+]
+
+[project.optional-dependencies]
+ai = [
+    "langgraph>=0.2.60",
+    "langchain-core>=0.3.25",
+    "litellm>=1.55.0",
+    "mcp>=1.2.0",
+]
+admin = [
+    "starlette-admin>=0.14.1",
+]
+dev = [
+    "pytest>=8.3.4",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+    "import-linter>=2.1",
+    "asgi-lifespan>=2.1.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["framework", "modules"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "unit: Fast pure-logic unit tests (no DB or network)",
+    "integration: Real PostgreSQL 16 FORCE RLS, Alembic, and HTTP/HTMX tests",
+    "smoke_live: Optional live external vendor smoke tests (no mocks)",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "C901"]
+ignore = ["E501"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+disallow_untyped_defs = false
+exclude = ["migrations/"]
+
+[tool.importlinter]
+root_packages = ["framework", "modules"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Kernel must remain pure (no upward framework, web, DB, or module imports)"
+type = "forbidden"
+source_modules = ["framework.kernel"]
+forbidden_modules = [
+    "framework.runtime",
+    "framework.security",
+    "framework.i18n",
+    "framework.templates",
+    "framework.ai",
+    "framework.web",
+    "modules",
+    "fastapi",
+    "sqlalchemy",
+]
+
+[[tool.importlinter.contracts]]
+name = "Framework must never import business modules directly"
+type = "forbidden"
+source_modules = ["framework"]
+forbidden_modules = ["modules"]
+
+[[tool.importlinter.contracts]]
+name = "Layered one-way architecture inside framework"
+type = "layers"
+layers = [
+    "framework.web",
+    "framework.ai",
+    "framework.templates",
+    "framework.i18n",
+    "framework.security",
+    "framework.runtime",
+    "framework.kernel",
+]
