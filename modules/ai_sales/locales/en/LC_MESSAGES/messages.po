@@ -10,6 +10,285 @@ msgstr "AI Sales Pipeline"
 msgid "ai_sales.campaigns_title"
 msgstr "ICP Discovery Campaigns"
 
+msgid "ai_sales.studio_kicker"
+msgstr "AI Campaign Studio"
+
+msgid "ai_sales.studio_title"
+msgstr "Campaigns, 8-Stage Workflow & Sequences"
+
+msgid "ai_sales.new_custom_campaign"
+msgstr "New Custom Campaign"
+
+msgid "ai_sales.lookalike_btn"
+msgstr "Lookalike Campaign"
+
+msgid "ai_sales.open_pipeline"
+msgstr "Deals Pipeline (Kanban)"
+
+msgid "ai_sales.kpi_stage1_progress"
+msgstr "Stage-1 Target Progress (50)"
+
+msgid "ai_sales.kpi_hot_leads"
+msgstr "Hot Leads"
+
+msgid "ai_sales.kpi_odoo_synced"
+msgstr "Synced to Odoo 19"
+
+msgid "ai_sales.kpi_hitl_inbox"
+msgstr "HITL / Inbound Replies"
+
+msgid "ai_sales.providers_status_title"
+msgstr "Live Search & CRM Providers Readiness"
+
+msgid "ai_sales.provider_osm_overpass"
+msgstr "OpenStreetMap Overpass ($0 Free)"
+
+msgid "ai_sales.provider_mena_portals"
+msgstr "MENA News & Tenders RSS ($0)"
+
+msgid "ai_sales.provider_brave"
+msgstr "Brave Search API"
+
+msgid "ai_sales.provider_serper"
+msgstr "Serper Google API"
+
+msgid "ai_sales.provider_odoo19"
+msgstr "Odoo 19 Enterprise CRM"
+
+msgid "ai_sales.tab_campaigns"
+msgstr "Campaigns & Templates"
+
+msgid "ai_sales.tab_runs"
+msgstr "Live Runs & Results"
+
+msgid "ai_sales.tab_sequences"
+msgstr "Follow-up Sequences"
+
+msgid "ai_sales.templates_title"
+msgstr "1-Click Vertical Campaign Templates"
+
+msgid "ai_sales.templates_subtitle"
+msgstr "Pick a proven vertical recipe to populate all 8 stages and launch discovery immediately."
+
+msgid "ai_sales.tpl_construction_eg_odoo_title"
+msgstr "Construction Companies — Egypt (Odoo 19)"
+
+msgid "ai_sales.tpl_construction_eg_odoo_desc"
+msgstr "Discover construction contractors across Cairo, Giza & Alexandria via OSM and MENA RSS with 3-Axis scoring and Odoo 19 handover."
+
+msgid "ai_sales.tpl_real_estate_eg_sa_title"
+msgstr "Real Estate Developers — Egypt & KSA"
+
+msgid "ai_sales.tpl_real_estate_eg_sa_desc"
+msgstr "Target property developers with new-project and installment signals in Hybrid autonomy mode."
+
+msgid "ai_sales.tpl_car_rental_sandbox_title"
+msgstr "Car Rental & Fleets — Fast Sandbox (1->8)"
+
+msgid "ai_sales.tpl_car_rental_sandbox_desc"
+msgstr "Fast dry-run template running all 8 stages automatically for instant end-to-end preview."
+
+msgid "ai_sales.use_template_run"
+msgstr "Use Template & Run Now"
+
+msgid "ai_sales.builder_title"
+msgstr "8-Stage Campaign Builder"
+
+msgid "ai_sales.close_builder"
+msgstr "Close"
+
+msgid "ai_sales.import_website_btn"
+msgstr "Import from Website"
+
+msgid "ai_sales.field_campaign_name"
+msgstr "Campaign Name"
+
+msgid "ai_sales.field_campaign_name_ph"
+msgstr "e.g. Greater Cairo Construction Q1"
+
+msgid "ai_sales.field_autonomy"
+msgstr "Agent Autonomy Mode"
+
+msgid "ai_sales.autonomy_copilot"
+msgstr "Safe Human Approval (Copilot — Pauses at Stage 6)"
+
+msgid "ai_sales.autonomy_hybrid"
+msgstr "Smart Hybrid (Auto-Approve >= 80%)"
+
+msgid "ai_sales.autonomy_sandbox"
+msgstr "Full Auto Preview (Sandbox 1->8)"
+
+msgid "ai_sales.field_schedule"
+msgstr "Recurring Schedule"
+
+msgid "ai_sales.schedule_manual"
+msgstr "Manual (On Demand)"
+
+msgid "ai_sales.schedule_daily"
+msgstr "Daily (Scheduled)"
+
+msgid "ai_sales.schedule_weekly"
+msgstr "Weekly (Scheduled)"
+
+msgid "ai_sales.sector_construction"
+msgstr "Construction"
+
+msgid "ai_sales.sector_real_estate"
+msgstr "Real Estate"
+
+msgid "ai_sales.sector_car_rental"
+msgstr "Car Rental & Fleets"
+
+msgid "ai_sales.sector_manufacturing"
+msgstr "Manufacturing"
+
+msgid "ai_sales.sector_logistics"
+msgstr "Logistics"
+
+msgid "ai_sales.sector_healthcare"
+msgstr "Healthcare"
+
+msgid "ai_sales.field_country"
+msgstr "Country (EG, SA, AE)"
+
+msgid "ai_sales.field_cities"
+msgstr "Target Cities"
+
+msgid "ai_sales.field_keywords"
+msgstr "Search Keywords"
+
+msgid "ai_sales.field_excluded"
+msgstr "Exclusion Keywords (Noise Filter)"
+
+msgid "ai_sales.field_roles"
+msgstr "Target Decision Makers"
+
+msgid "ai_sales.field_intent_phrases"
+msgstr "Buying Intent Phrases"
+
+msgid "ai_sales.field_signal_logic"
+msgstr "Signal Match Logic"
+
+msgid "ai_sales.signal_logic_or"
+msgstr "Any Signal (OR — Broader)"
+
+msgid "ai_sales.signal_logic_and"
+msgstr "All Selected Signals (AND — Stricter)"
+
+msgid "ai_sales.field_discovery_sources"
+msgstr "Live Discovery Sources (Stage 2)"
+
+msgid "ai_sales.field_buying_signals"
+msgstr "Target Buying Signals (Stage 1)"
+
+msgid "ai_sales.save_and_run"
+msgstr "Save & Run Now!"
+
+msgid "ai_sales.save_only"
+msgstr "Save Campaign"
+
+msgid "ai_sales.saved_campaigns_title"
+msgstr "Saved Campaigns"
+
+msgid "ai_sales.col_smart_counts"
+msgstr "Smart Counts"
+
+msgid "ai_sales.unit_leads"
+msgstr "leads"
+
+msgid "ai_sales.unit_runs"
+msgstr "runs"
+
+msgid "ai_sales.unit_qualified"
+msgstr "qualified"
+
+msgid "ai_sales.run_8_stages"
+msgstr "Run 8 Stages"
+
+msgid "ai_sales.stage_1"
+msgstr "1. ICP & Queries"
+
+msgid "ai_sales.stage_2"
+msgstr "2. Live Discovery"
+
+msgid "ai_sales.stage_3"
+msgstr "3. Web Profiling"
+
+msgid "ai_sales.stage_4"
+msgstr "4. Decision Makers"
+
+msgid "ai_sales.stage_5"
+msgstr "5. AI Scoring"
+
+msgid "ai_sales.stage_6"
+msgstr "6. HITL Gate"
+
+msgid "ai_sales.stage_7"
+msgstr "7. PDPL Outreach"
+
+msgid "ai_sales.stage_8"
+msgstr "8. Odoo 19 CRM"
+
+msgid "ai_sales.create_sequence_title"
+msgstr "Create Multi-Step Follow-up Sequence (Day 0 / 3 / 7)"
+
+msgid "ai_sales.sequence_name_ph"
+msgstr "Sequence name (e.g. Construction 3-Touch Email)"
+
+msgid "ai_sales.create_sequence_btn"
+msgstr "Create Sequence"
+
+msgid "ai_sales.seq_enrolled"
+msgstr "enrolled"
+
+msgid "ai_sales.seq_active"
+msgstr "active"
+
+msgid "ai_sales.seq_replied"
+msgstr "replied"
+
+msgid "ai_sales.enroll_qualified_btn"
+msgstr "Enroll Qualified Leads"
+
+msgid "ai_sales.domain_health_title"
+msgstr "Sender Domain Deliverability Check (MX / SPF / DMARC / DKIM)"
+
+msgid "ai_sales.domain_health_btn"
+msgstr "Check Domain"
+
+msgid "ai_sales.inbox_title"
+msgstr "Smart Sales Inbox"
+
+msgid "ai_sales.inbox_subtitle"
+msgstr "Unified stream of outbound touches, prospect replies, PDPL opt-out protection, and HITL approvals."
+
+msgid "ai_sales.inbox_log_reply_title"
+msgstr "Record or Simulate Inbound Prospect Reply"
+
+msgid "ai_sales.inbox_reply_ph"
+msgstr "Enter prospect reply (e.g. interested in a quote/discount, or unsubscribe)..."
+
+msgid "ai_sales.inbox_process_reply"
+msgstr "Classify Reply & Update Stage"
+
+msgid "ai_sales.inbox_col_company"
+msgstr "Company"
+
+msgid "ai_sales.inbox_col_dir"
+msgstr "Direction & Channel"
+
+msgid "ai_sales.inbox_col_message"
+msgstr "Message"
+
+msgid "ai_sales.inbox_col_status"
+msgstr "Status & Governance"
+
+msgid "ai_sales.open_lead"
+msgstr "Open Lead"
+
+msgid "ai_sales.lookalike_no_seeds"
+msgstr "No qualified leads (score >= 60 or interested/handed_off) available to seed a Lookalike campaign."
+
 msgid "ai_sales.pdf_total_score"
 msgstr "Total Score"
 

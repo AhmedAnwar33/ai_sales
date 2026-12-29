@@ -84,6 +84,19 @@ class StatButton:
 
 
 @dataclass(slots=True)
+class ActionButton:
+    """Declarative Odoo `<header><button>` action rendered in the Form Control Bar."""
+
+    label: str
+    label_en: str = ""
+    action_url_template: str = ""
+    icon: str = "ti-bolt"
+    style: str = "secondary"  # "primary" | "secondary" | "success" | "danger"
+    confirm: str = ""
+    confirm_en: str = ""
+
+
+@dataclass(slots=True)
 class FieldGroup:
     """Balanced Odoo `o_group` section rendered in a 2-column responsive grid."""
 
@@ -152,6 +165,7 @@ class FormView:
     chatter_timeline_label_en: str = "Activities"
     pdf_url_template: str = ""
     code_field: str = ""
+    action_buttons: list[ActionButton] = field(default_factory=list)
 
     def clone(self) -> FormView:
         return copy.deepcopy(self)

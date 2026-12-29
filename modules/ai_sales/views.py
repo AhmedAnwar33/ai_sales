@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from framework.kernel.views import (
+    ActionButton,
     ChatterLine,
     ChoiceOption,
     ColumnDef,
@@ -52,6 +53,29 @@ def build_lead_form_view() -> FormView:
         avatar_fallback="L",
         code_field="code",
         pdf_url_template="/app/ai-sales/{record_id}/pdf",
+        action_buttons=[
+            ActionButton(
+                label="إرسال إلى Odoo 19",
+                label_en="Push to Odoo 19",
+                action_url_template="/app/ai-sales/{record_id}/push-odoo",
+                icon="ti-building-skyscraper",
+                style="primary",
+            ),
+            ActionButton(
+                label="تسليم للمندوب",
+                label_en="Handoff to Rep",
+                action_url_template="/app/ai-sales/{record_id}/handoff",
+                icon="ti-user-share",
+                style="success",
+            ),
+            ActionButton(
+                label="إعادة التقييم AI",
+                label_en="AI Rescore",
+                action_url_template="/app/ai-sales/{record_id}/rescore",
+                icon="ti-refresh",
+                style="secondary",
+            ),
+        ],
         statusbar=Field(
             name="stage",
             label="مرحلة البيع",
@@ -90,6 +114,7 @@ def build_lead_form_view() -> FormView:
                         widget="progressbar",
                     ),
                     Field("temperature", label="التصنيف الحراري", label_en="Temperature", widget="badge"),
+                    Field("odoo_lead_id", label="معرّف Odoo 19", label_en="Odoo 19 ID", widget="char", readonly=True),
                 ]
             )
         ],
@@ -177,6 +202,7 @@ def build_lead_form_view() -> FormView:
         chatter_summary=[
             ChatterLine("التقييم الكلي", "Total Score", value_key="total_score", suffix="%", suffix_en="%"),
             ChatterLine("التصنيف", "Temperature", value_key="temperature"),
+            ChatterLine("Odoo 19 CRM", "Odoo 19 CRM", value_key="odoo_lead_id", fallback="—"),
             ChatterLine("المندوب", "Owner", value_key="owner_name", fallback="—"),
         ],
     )

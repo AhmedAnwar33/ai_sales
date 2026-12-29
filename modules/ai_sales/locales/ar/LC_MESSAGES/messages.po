@@ -10,6 +10,285 @@ msgstr "المبيعات الذكية (AI Sales)"
 msgid "ai_sales.campaigns_title"
 msgstr "حملات الاكتشاف (ICP)"
 
+msgid "ai_sales.studio_kicker"
+msgstr "استوديو الحملات الذكية"
+
+msgid "ai_sales.studio_title"
+msgstr "الحملات، الورك فلو ذو الـ 8 مراحل، والتسلسلات"
+
+msgid "ai_sales.new_custom_campaign"
+msgstr "إنشاء حملة مخصصة"
+
+msgid "ai_sales.lookalike_btn"
+msgstr "حملة شبيهة بأفضل عملائنا (Lookalike)"
+
+msgid "ai_sales.open_pipeline"
+msgstr "العملاء والصفقات (Kanban)"
+
+msgid "ai_sales.kpi_stage1_progress"
+msgstr "تقدّم المرحلة الأولى (الهدف 50)"
+
+msgid "ai_sales.kpi_hot_leads"
+msgstr "الفرص الساخنة (Hot)"
+
+msgid "ai_sales.kpi_odoo_synced"
+msgstr "المُرسَلة إلى Odoo 19"
+
+msgid "ai_sales.kpi_hitl_inbox"
+msgstr "الموافقات / الوارد"
+
+msgid "ai_sales.providers_status_title"
+msgstr "جاهزية محركات البحث والـ CRM الحية"
+
+msgid "ai_sales.provider_osm_overpass"
+msgstr "OpenStreetMap Overpass ($0 مجاني)"
+
+msgid "ai_sales.provider_mena_portals"
+msgstr "أخبار ومناقصات MENA RSS ($0)"
+
+msgid "ai_sales.provider_brave"
+msgstr "Brave Search API"
+
+msgid "ai_sales.provider_serper"
+msgstr "Serper Google API"
+
+msgid "ai_sales.provider_odoo19"
+msgstr "Odoo 19 Enterprise CRM"
+
+msgid "ai_sales.tab_campaigns"
+msgstr "الحملات والقوالب"
+
+msgid "ai_sales.tab_runs"
+msgstr "التشغيل المباشر والنتائج"
+
+msgid "ai_sales.tab_sequences"
+msgstr "تسلسلات المتابعة"
+
+msgid "ai_sales.templates_title"
+msgstr "قوالب حملات عربية جاهزة بضغطة زر"
+
+msgid "ai_sales.templates_subtitle"
+msgstr "اختر قالباً لتعبئة المراحل الـ 8 وتشغيل الاكتشاف تلقائياً أو خصّص حملتك حسب قطاعك."
+
+msgid "ai_sales.tpl_construction_eg_odoo_title"
+msgstr "شركات المقاولات — مصر (Odoo 19 المستخلصات)"
+
+msgid "ai_sales.tpl_construction_eg_odoo_desc"
+msgstr "اكتشاف شركات المقاولات في القاهرة والجيزة والإسكندرية عبر OSM وMENA RSS وتقييمها ثلاثياً قبل التسليم لـ Odoo 19."
+
+msgid "ai_sales.tpl_real_estate_eg_sa_title"
+msgstr "التطوير العقاري — مصر والسعودية (الأقساط والشيكات)"
+
+msgid "ai_sales.tpl_real_estate_eg_sa_desc"
+msgstr "استهداف المطورين العقاريين بإشارات المشروعات الجديدة وإدارة الأقساط والشيكات بوضع Hybrid الذكي."
+
+msgid "ai_sales.tpl_car_rental_sandbox_title"
+msgstr "تأجير السيارات والأساطيل — معاينة سريعة 1←8"
+
+msgid "ai_sales.tpl_car_rental_sandbox_desc"
+msgstr "قالب تجريبي سريع يمر بجميع المراحل الـ 8 تلقائياً بوضع Sandbox للمعاينة الفورية."
+
+msgid "ai_sales.use_template_run"
+msgstr "تفعيل القالب والتشغيل الآن"
+
+msgid "ai_sales.builder_title"
+msgstr "بناء خطوات الحملة (8 مراحل)"
+
+msgid "ai_sales.close_builder"
+msgstr "إغلاق"
+
+msgid "ai_sales.import_website_btn"
+msgstr "استيراد من الموقع"
+
+msgid "ai_sales.field_campaign_name"
+msgstr "اسم الحملة"
+
+msgid "ai_sales.field_campaign_name_ph"
+msgstr "مثال: شركات المقاولات القاهرة الكبرى Q1"
+
+msgid "ai_sales.field_autonomy"
+msgstr "درجة استقلالية الوكيل"
+
+msgid "ai_sales.autonomy_copilot"
+msgstr "إشراف بشري آمن (Copilot — يتوقف في المرحلة 6)"
+
+msgid "ai_sales.autonomy_hybrid"
+msgstr "ذكي هجين (Hybrid — اعتماد تلقائي لـ ≥ 80%)"
+
+msgid "ai_sales.autonomy_sandbox"
+msgstr "تلقائي شامل (Sandbox 1←8 للمعاينة)"
+
+msgid "ai_sales.field_schedule"
+msgstr "الجدولة الدورية"
+
+msgid "ai_sales.schedule_manual"
+msgstr "يدوي (عند الضغط)"
+
+msgid "ai_sales.schedule_daily"
+msgstr "يومي (مجدول تلقائياً)"
+
+msgid "ai_sales.schedule_weekly"
+msgstr "أسبوعي (مجدول تلقائياً)"
+
+msgid "ai_sales.sector_construction"
+msgstr "المقاولات والتشييد"
+
+msgid "ai_sales.sector_real_estate"
+msgstr "التطوير العقاري"
+
+msgid "ai_sales.sector_car_rental"
+msgstr "تأجير السيارات والأساطيل"
+
+msgid "ai_sales.sector_manufacturing"
+msgstr "التصنيع والمصانع"
+
+msgid "ai_sales.sector_logistics"
+msgstr "الشحن واللوجستيات"
+
+msgid "ai_sales.sector_healthcare"
+msgstr "الرعاية الصحية"
+
+msgid "ai_sales.field_country"
+msgstr "الدولة (EG, SA, AE)"
+
+msgid "ai_sales.field_cities"
+msgstr "المدن المستهدفة"
+
+msgid "ai_sales.field_keywords"
+msgstr "الكلمات المفتاحية للبحث"
+
+msgid "ai_sales.field_excluded"
+msgstr "كلمات الاستبعاد (تصفية الضوضاء)"
+
+msgid "ai_sales.field_roles"
+msgstr "صناع القرار المستهدفون"
+
+msgid "ai_sales.field_intent_phrases"
+msgstr "عبارات نية الشراء"
+
+msgid "ai_sales.field_signal_logic"
+msgstr "منطق مطابقة الإشارات"
+
+msgid "ai_sales.signal_logic_or"
+msgstr "أي إشارة (OR — أوسع)"
+
+msgid "ai_sales.signal_logic_and"
+msgstr "كل الإشارات المختارة (AND — أدق)"
+
+msgid "ai_sales.field_discovery_sources"
+msgstr "مصادر البحث الحية (المرحلة 2)"
+
+msgid "ai_sales.field_buying_signals"
+msgstr "إشارات الشراء المستهدفة (المرحلة 1)"
+
+msgid "ai_sales.save_and_run"
+msgstr "حفظ وتشغيل الآن!"
+
+msgid "ai_sales.save_only"
+msgstr "حفظ الحملة"
+
+msgid "ai_sales.saved_campaigns_title"
+msgstr "الحملات المحفوظة"
+
+msgid "ai_sales.col_smart_counts"
+msgstr "المؤشرات الذكية"
+
+msgid "ai_sales.unit_leads"
+msgstr "فرصة"
+
+msgid "ai_sales.unit_runs"
+msgstr "تشغيل"
+
+msgid "ai_sales.unit_qualified"
+msgstr "مؤهّلة"
+
+msgid "ai_sales.run_8_stages"
+msgstr "تشغيل 8 مراحل"
+
+msgid "ai_sales.stage_1"
+msgstr "1. الهدف والـ ICP"
+
+msgid "ai_sales.stage_2"
+msgstr "2. البحث والاكتشاف"
+
+msgid "ai_sales.stage_3"
+msgstr "3. قراءة المواقع"
+
+msgid "ai_sales.stage_4"
+msgstr "4. صناع القرار"
+
+msgid "ai_sales.stage_5"
+msgstr "5. التقييم AI"
+
+msgid "ai_sales.stage_6"
+msgstr "6. الاعتماد HITL"
+
+msgid "ai_sales.stage_7"
+msgstr "7. التواصل PDPL"
+
+msgid "ai_sales.stage_8"
+msgstr "8. التسليم لـ Odoo 19"
+
+msgid "ai_sales.create_sequence_title"
+msgstr "إنشاء تسلسل متابعة متعدد الخطوات (اليوم 0 / 3 / 7)"
+
+msgid "ai_sales.sequence_name_ph"
+msgstr "اسم التسلسل (مثلاً: متابعة شركات المقاولات — 3 لمسات)"
+
+msgid "ai_sales.create_sequence_btn"
+msgstr "إنشاء التسلسل"
+
+msgid "ai_sales.seq_enrolled"
+msgstr "مُدرَج"
+
+msgid "ai_sales.seq_active"
+msgstr "نشط"
+
+msgid "ai_sales.seq_replied"
+msgstr "ردّ"
+
+msgid "ai_sales.enroll_qualified_btn"
+msgstr "إدراج الفرص المؤهلة تلقائياً"
+
+msgid "ai_sales.domain_health_title"
+msgstr "فحص جاهزية دومين الإرسال (MX / SPF / DMARC / DKIM)"
+
+msgid "ai_sales.domain_health_btn"
+msgstr "فحص الدومين"
+
+msgid "ai_sales.inbox_title"
+msgstr "صندوق الوارد الذكي (AI Sales Inbox)"
+
+msgid "ai_sales.inbox_subtitle"
+msgstr "متابعة جميع الرسائل الصادرة والردود الواردة وتصنيف النية وحماية PDPL وبوابة الموافقات البشرية."
+
+msgid "ai_sales.inbox_log_reply_title"
+msgstr "تسجيل أو محاكاة رد وارد من عميل"
+
+msgid "ai_sales.inbox_reply_ph"
+msgstr "اكتب رد العميل (مثلاً: مهتمين بعرض سعر وخصم، أو إلغاء الاشتراك)..."
+
+msgid "ai_sales.inbox_process_reply"
+msgstr "تحليل الرد وتحديث المرحلة"
+
+msgid "ai_sales.inbox_col_company"
+msgstr "الشركة"
+
+msgid "ai_sales.inbox_col_dir"
+msgstr "الاتجاه والقناة"
+
+msgid "ai_sales.inbox_col_message"
+msgstr "محتوى الرسالة"
+
+msgid "ai_sales.inbox_col_status"
+msgstr "الحالة والحوكمة"
+
+msgid "ai_sales.open_lead"
+msgstr "فتح الفرصة"
+
+msgid "ai_sales.lookalike_no_seeds"
+msgstr "لا توجد شركات معتمدة أو بدرجة ≥ 60 بعد لبناء حملة شبيهة."
+
 msgid "ai_sales.pdf_total_score"
 msgstr "التقييم الكلي"
 

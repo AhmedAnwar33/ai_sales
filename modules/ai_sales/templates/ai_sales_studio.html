@@ -1,0 +1,444 @@
+<section
+  aria-labelledby="studio-heading"
+  x-data="{
+    tab: '{{ active_tab }}',
+    builderOpen: {{ 'true' if open_builder else 'false' }},
+    websiteUrl: '',
+    importing: false,
+    importNote: '',
+    sector: 'construction',
+    country: 'EG',
+    cities: 'Cairo, New Cairo, Giza',
+    keywords: 'محاسب مقاولات, مستخلصات, برنامج ERP',
+    excluded: 'شركة برمجيات, شريك أودو, دليل شركات',
+    roles: 'CEO, CFO, Operations Manager, Cost Controller',
+    intentPhrases: 'محتاجين برنامج حسابات مقاولات, نبحث عن ERP',
+    async importFromWebsite() {
+      if (!this.websiteUrl.trim()) return;
+      this.importing = true;
+      this.importNote = '';
+      try {
+        const res = await fetch('/app/ai-sales-studio/import-website', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRF-Token': (window.AIFW && window.AIFW.getCsrfToken) ? window.AIFW.getCsrfToken() : ''
+          },
+          body: new URLSearchParams({ website_url: this.websiteUrl })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          this.sector = data.sector || this.sector;
+          this.country = data.country || this.country;
+          this.cities = (data.cities || []).join(', ');
+          this.keywords = (data.keywords || []).join(', ');
+          this.roles = (data.target_roles || []).join(', ');
+          this.intentPhrases = (data.intent_phrases || []).join(', ');
+          this.importNote = data.page_title || data.domain || 'OK';
+        }
+      } catch (_e) {}
+      this.importing = false;
+    }
+  }"
+>
+  <!-- Top Studio Header -->
+  <div class="o-form-controlbar" style="margin-block-end:1rem">
+    <div style="display:flex;flex-direction:column;gap:0.2rem">
+      <span style="font-size:0.78rem;color:var(--text-muted);font-weight:700">{{ _('ai_sales.studio_kicker') }}</span>
+      <h1 id="studio-heading" style="margin:0;font-size:1.35rem">{{ _('ai_sales.studio_title') }}</h1>
+    </div>
+    <div class="toolbar-group">
+      <button type="button" class="btn btn-primary" @click="tab = 'campaigns'; builderOpen = true">
+        <i class="ti ti-plus" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.new_custom_campaign') }}</span>
+      </button>
+      <form method="post" action="/app/ai-sales-studio/lookalike" style="margin:0">
+        <button type="submit" class="btn">
+          <i class="ti ti-sparkles" aria-hidden="true" style="color:var(--accent)"></i>
+          <span>{{ _('ai_sales.lookalike_btn') }}</span>
+        </button>
+      </form>
+      <a class="btn" href="/app/ai-sales?view=kanban" hx-get="/app/ai-sales?view=kanban" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <i class="ti ti-layout-kanban" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.open_pipeline') }}</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Stage-1 Target KPIs & Live Provider Readiness Strip -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:0.75rem;margin-block-end:1rem">
+    <div class="card" style="padding:0.9rem">
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ _('ai_sales.kpi_stage1_progress') }}</div>
+      <div style="font-size:1.45rem;font-weight:800;margin-block:0.2rem">{{ summary.total_leads }} / {{ summary.stage1_target }}</div>
+      <div style="height:6px;background:var(--border);border-radius:999px;overflow:hidden">
+        {% set pct = (summary.total_leads * 100 // summary.stage1_target) if summary.stage1_target else 0 %}
+        <div style="height:100%;width:{{ pct if pct <= 100 else 100 }}%;background:var(--accent)"></div>
+      </div>
+    </div>
+    <div class="card" style="padding:0.9rem">
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ _('ai_sales.kpi_hot_leads') }}</div>
+      <div style="font-size:1.45rem;font-weight:800;color:var(--danger)">{{ summary.hot_leads }}</div>
+    </div>
+    <div class="card" style="padding:0.9rem">
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ _('ai_sales.kpi_odoo_synced') }}</div>
+      <div style="font-size:1.45rem;font-weight:800;color:var(--success)">{{ summary.odoo_synced }}</div>
+    </div>
+    <div class="card" style="padding:0.9rem">
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ _('ai_sales.kpi_hitl_inbox') }}</div>
+      <div style="font-size:1.45rem;font-weight:800;color:var(--accent)">{{ summary.hitl_count }} / {{ summary.inbound_count }}</div>
+    </div>
+  </div>
+
+  <!-- Live Provider Readiness Bar (OSM $0, MENA RSS $0, Brave, Serper, Odoo 19) -->
+  <div class="card" style="padding:0.75rem 1rem;margin-block-end:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.65rem">
+    <div style="display:flex;align-items:center;gap:0.45rem;font-weight:700;font-size:0.88rem">
+      <i class="ti ti-plug-connected" aria-hidden="true" style="color:var(--accent)"></i>
+      <span>{{ _('ai_sales.providers_status_title') }}</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.45rem">
+      {% for prov in summary.providers %}
+      <span class="badge" style="{% if prov.ready %}background:color-mix(in srgb,var(--success) 15%,transparent);color:var(--success){% else %}opacity:0.72{% endif %}">
+        <i class="ti {% if prov.ready %}ti-circle-check{% else %}ti-key{% endif %}" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.provider_' ~ prov.id) }}</span>
+      </span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- 3 Studio Tabs (Campaigns & Templates | Live Runs | Follow-up Sequences) -->
+  <div class="odoo-tabs" role="tablist" style="margin-block-end:1rem">
+    <button type="button" role="tab" class="odoo-tab-btn" :aria-selected="tab === 'campaigns'" @click="tab = 'campaigns'">
+      <i class="ti ti-rocket" aria-hidden="true"></i>
+      <span>{{ _('ai_sales.tab_campaigns') }} ({{ campaigns | length }})</span>
+    </button>
+    <button type="button" role="tab" class="odoo-tab-btn" :aria-selected="tab === 'runs'" @click="tab = 'runs'">
+      <i class="ti ti-activity" aria-hidden="true"></i>
+      <span>{{ _('ai_sales.tab_runs') }} ({{ runs | length }})</span>
+    </button>
+    <button type="button" role="tab" class="odoo-tab-btn" :aria-selected="tab === 'sequences'" @click="tab = 'sequences'">
+      <i class="ti ti-mail-forward" aria-hidden="true"></i>
+      <span>{{ _('ai_sales.tab_sequences') }} ({{ sequences | length }})</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: Campaigns, 1-Click Arabic Templates & 8-Stage Builder -->
+  <div x-show="tab === 'campaigns'">
+    <!-- 1-Click Vertical Templates -->
+    <div class="card" style="padding:1rem;margin-block-end:1rem">
+      <h2 style="margin:0 0 0.25rem;font-size:1rem">
+        <i class="ti ti-template" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('ai_sales.templates_title') }}</span>
+      </h2>
+      <p style="margin:0 0 0.85rem;font-size:0.84rem;color:var(--text-muted)">{{ _('ai_sales.templates_subtitle') }}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.75rem">
+        {% for tpl in templates %}
+        <div class="card" style="padding:0.9rem;border:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;gap:0.65rem">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-block-end:0.35rem">
+              <strong style="font-size:0.92rem">{{ _('ai_sales.tpl_' ~ tpl.template_id ~ '_title') }}</strong>
+              <span class="badge">{{ tpl.autonomy_mode }}</span>
+            </div>
+            <p style="margin:0;font-size:0.82rem;color:var(--text-muted)">{{ _('ai_sales.tpl_' ~ tpl.template_id ~ '_desc') }}</p>
+          </div>
+          <form method="post" action="/app/ai-sales-studio/templates/{{ tpl.template_id }}" style="margin:0">
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
+              <i class="ti ti-player-play" aria-hidden="true"></i>
+              <span>{{ _('ai_sales.use_template_run') }}</span>
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- 8-Stage Custom Campaign Builder -->
+    <div class="card" style="padding:1.1rem;margin-block-end:1rem" x-show="builderOpen">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-block-end:0.85rem">
+        <h2 style="margin:0;font-size:1.05rem">
+          <i class="ti ti-git-branch" aria-hidden="true" style="color:var(--accent)"></i>
+          <span>{{ _('ai_sales.builder_title') }}</span>
+        </h2>
+        <button type="button" class="btn" @click="builderOpen = false">{{ _('ai_sales.close_builder') }}</button>
+      </div>
+
+      <!-- Website ICP Auto-Import Row -->
+      <div style="display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center;padding:0.75rem;border:1px dashed var(--accent);border-radius:var(--radius);margin-block-end:1rem">
+        <input
+          type="url"
+          class="input"
+          x-model="websiteUrl"
+          placeholder="https://microdatatc.com"
+          style="flex:1;min-inline-size:15rem"
+        >
+        <button type="button" class="btn" @click="importFromWebsite()" :disabled="importing">
+          <i class="ti ti-sparkles" aria-hidden="true" style="color:var(--accent)"></i>
+          <span>{{ _('ai_sales.import_website_btn') }}</span>
+        </button>
+        <span x-show="importNote" x-text="importNote" class="badge" style="color:var(--success)"></span>
+      </div>
+
+      <form method="post" action="/app/ai-sales-studio/campaigns">
+        <input type="hidden" name="source_website_url" :value="websiteUrl">
+        <div class="o-group-grid" style="margin-block-end:0.85rem">
+          <div class="o-field-row">
+            <label for="st_name">{{ _('ai_sales.field_campaign_name') }}</label>
+            <input id="st_name" class="input" type="text" name="name" required placeholder="{{ _('ai_sales.field_campaign_name_ph') }}">
+          </div>
+          <div class="o-field-row">
+            <label for="st_autonomy">{{ _('ai_sales.field_autonomy') }}</label>
+            <select id="st_autonomy" class="input" name="autonomy_mode">
+              <option value="copilot">{{ _('ai_sales.autonomy_copilot') }}</option>
+              <option value="hybrid">{{ _('ai_sales.autonomy_hybrid') }}</option>
+              <option value="sandbox">{{ _('ai_sales.autonomy_sandbox') }}</option>
+            </select>
+          </div>
+          <div class="o-field-row">
+            <label for="st_schedule">{{ _('ai_sales.field_schedule') }}</label>
+            <select id="st_schedule" class="input" name="schedule_interval">
+              <option value="manual">{{ _('ai_sales.schedule_manual') }}</option>
+              <option value="daily">{{ _('ai_sales.schedule_daily') }}</option>
+              <option value="weekly">{{ _('ai_sales.schedule_weekly') }}</option>
+            </select>
+          </div>
+          <div class="o-field-row">
+            <label for="st_sector">{{ _('ai_sales.pdf_sector') }}</label>
+            <select id="st_sector" class="input" name="sector" x-model="sector">
+              <option value="construction">{{ _('ai_sales.sector_construction') }}</option>
+              <option value="real_estate">{{ _('ai_sales.sector_real_estate') }}</option>
+              <option value="car_rental">{{ _('ai_sales.sector_car_rental') }}</option>
+              <option value="manufacturing">{{ _('ai_sales.sector_manufacturing') }}</option>
+              <option value="logistics">{{ _('ai_sales.sector_logistics') }}</option>
+              <option value="healthcare">{{ _('ai_sales.sector_healthcare') }}</option>
+            </select>
+          </div>
+          <div class="o-field-row">
+            <label for="st_country">{{ _('ai_sales.field_country') }}</label>
+            <input id="st_country" class="input" type="text" name="country" x-model="country">
+          </div>
+          <div class="o-field-row">
+            <label for="st_cities">{{ _('ai_sales.field_cities') }}</label>
+            <input id="st_cities" class="input" type="text" name="cities" x-model="cities">
+          </div>
+          <div class="o-field-row">
+            <label for="st_keywords">{{ _('ai_sales.field_keywords') }}</label>
+            <input id="st_keywords" class="input" type="text" name="keywords" x-model="keywords">
+          </div>
+          <div class="o-field-row">
+            <label for="st_excluded">{{ _('ai_sales.field_excluded') }}</label>
+            <input id="st_excluded" class="input" type="text" name="excluded_signals" x-model="excluded">
+          </div>
+          <div class="o-field-row">
+            <label for="st_roles">{{ _('ai_sales.field_roles') }}</label>
+            <input id="st_roles" class="input" type="text" name="target_roles" x-model="roles">
+          </div>
+          <div class="o-field-row">
+            <label for="st_intent">{{ _('ai_sales.field_intent_phrases') }}</label>
+            <input id="st_intent" class="input" type="text" name="intent_phrases" x-model="intentPhrases">
+          </div>
+          <div class="o-field-row">
+            <label for="st_logic">{{ _('ai_sales.field_signal_logic') }}</label>
+            <select id="st_logic" class="input" name="signal_logic">
+              <option value="OR">{{ _('ai_sales.signal_logic_or') }}</option>
+              <option value="AND">{{ _('ai_sales.signal_logic_and') }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Discovery Sources -->
+        <div style="margin-block-end:0.85rem">
+          <div style="font-weight:700;font-size:0.85rem;margin-block-end:0.4rem">{{ _('ai_sales.field_discovery_sources') }}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.75rem">
+            <label style="display:inline-flex;align-items:center;gap:0.35rem"><input type="checkbox" name="discovery_sources" value="osm_overpass" checked> {{ _('ai_sales.provider_osm_overpass') }}</label>
+            <label style="display:inline-flex;align-items:center;gap:0.35rem"><input type="checkbox" name="discovery_sources" value="mena_portals" checked> {{ _('ai_sales.provider_mena_portals') }}</label>
+            <label style="display:inline-flex;align-items:center;gap:0.35rem"><input type="checkbox" name="discovery_sources" value="brave" checked> {{ _('ai_sales.provider_brave') }}</label>
+            <label style="display:inline-flex;align-items:center;gap:0.35rem"><input type="checkbox" name="discovery_sources" value="serper" checked> {{ _('ai_sales.provider_serper') }}</label>
+          </div>
+        </div>
+
+        <!-- 12 Buying Signals Checkboxes -->
+        <div style="margin-block-end:1rem">
+          <div style="font-weight:700;font-size:0.85rem;margin-block-end:0.4rem">{{ _('ai_sales.field_buying_signals') }}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.55rem">
+            {% for sig in signal_catalog %}
+            <label class="badge" style="cursor:pointer;display:inline-flex;align-items:center;gap:0.3rem;padding:0.35rem 0.6rem">
+              <input type="checkbox" name="required_signals" value="{{ sig.code }}" {% if sig.code in ('NO_ERP_DETECTED', 'HIRING_ROLE', 'EXPANSION_PROJECT', 'SOCIAL_BUYING_INTENT') %}checked{% endif %}>
+              <span>{{ sig.code }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap">
+          <button type="submit" name="run_now" value="1" class="btn btn-primary">
+            <i class="ti ti-player-play" aria-hidden="true"></i>
+            <span>{{ _('ai_sales.save_and_run') }}</span>
+          </button>
+          <button type="submit" name="run_now" value="0" class="btn">
+            <i class="ti ti-device-floppy" aria-hidden="true"></i>
+            <span>{{ _('ai_sales.save_only') }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Saved Campaigns List -->
+    <div class="card" style="padding:1rem">
+      <h2 style="margin:0 0 0.75rem;font-size:1rem">{{ _('ai_sales.saved_campaigns_title') }}</h2>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ _('ai_sales.field_campaign_name') }}</th>
+              <th scope="col">{{ _('ai_sales.pdf_sector') }}</th>
+              <th scope="col">{{ _('ai_sales.field_autonomy') }}</th>
+              <th scope="col">{{ _('ai_sales.field_schedule') }}</th>
+              <th scope="col">{{ _('ai_sales.col_smart_counts') }}</th>
+              <th scope="col">{{ _('ui.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in campaigns %}
+            <tr>
+              <th scope="row">
+                {{ c.name }}
+                {% if c.is_lookalike %}<span class="badge" style="color:var(--accent)">Lookalike</span>{% endif %}
+              </th>
+              <td><span class="badge">{{ c.sector }}</span> · {{ c.country }}</td>
+              <td><span class="badge">{{ c.autonomy_mode }}</span></td>
+              <td>{{ c.schedule_interval }}</td>
+              <td>
+                <span class="badge">{{ c.leads_count }} {{ _('ai_sales.unit_leads') }}</span>
+                <span class="badge">{{ c.runs_count }} {{ _('ai_sales.unit_runs') }}</span>
+                <span class="badge">{{ c.odoo_count }} Odoo</span>
+              </td>
+              <td>
+                <form method="post" action="/app/ai-sales-studio/campaigns/{{ c.id }}/run" style="margin:0">
+                  <button type="submit" class="btn btn-primary" style="padding:0.3rem 0.65rem;font-size:0.82rem">
+                    <i class="ti ti-player-play" aria-hidden="true"></i>
+                    <span>{{ _('ai_sales.run_8_stages') }}</span>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Live 8-Stage Execution Runs & Telemetry -->
+  <div x-show="tab === 'runs'">
+    {% for run in runs %}
+    <div class="card" style="padding:1rem;margin-block-end:0.9rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-block-end:0.75rem">
+        <div>
+          <strong>{{ run.campaign_name }}</strong>
+          <span class="badge">{{ run.status }}</span>
+          <span class="badge">{{ run.autonomy_mode }}</span>
+        </div>
+        <div style="font-size:0.82rem;color:var(--text-muted)">
+          {{ run.discovered_count }} {{ _('ai_sales.unit_leads') }} · {{ run.qualified_count }} {{ _('ai_sales.unit_qualified') }} · {{ run.created_at }}
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:0.5rem;margin-block-end:0.75rem">
+        {% for st in run.steps %}
+        <div style="padding:0.6rem;border:1px solid var(--border);border-radius:var(--radius);font-size:0.8rem">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-block-end:0.25rem">
+            <i class="ti {{ st.icon }}" aria-hidden="true" style="color:var(--accent)"></i>
+            <span class="badge">{{ st.status }}</span>
+          </div>
+          <div style="font-weight:700">{{ _('ai_sales.stage_' ~ st.stage_number) }}</div>
+          <div style="color:var(--text-muted)">{{ st.items_in }} → {{ st.items_out }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div style="font-size:0.8rem;color:var(--text-muted);display:flex;flex-direction:column;gap:0.2rem">
+        {% for ev in run.events %}
+        <div><strong>#{{ ev.stage }}</strong> — {{ ev.message }}</div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="card" style="padding:1.25rem;color:var(--text-muted)">{{ _('ui.no_records') }}</div>
+    {% endfor %}
+  </div>
+
+  <!-- TAB 3: Multi-Step Follow-up Sequences & Domain Deliverability -->
+  <div x-show="tab === 'sequences'">
+    <div class="card" style="padding:1rem;margin-block-end:1rem">
+      <h2 style="margin:0 0 0.65rem;font-size:1rem">{{ _('ai_sales.create_sequence_title') }}</h2>
+      <form method="post" action="/app/ai-sales-studio/sequences" style="display:flex;gap:0.6rem;flex-wrap:wrap">
+        <input class="input" type="text" name="name" required placeholder="{{ _('ai_sales.sequence_name_ph') }}" style="flex:1;min-inline-size:14rem">
+        <select class="input" name="channel" style="min-inline-size:9rem">
+          <option value="email">Email (Day 0 / 3 / 7)</option>
+          <option value="linkedin">LinkedIn Assisted</option>
+          <option value="whatsapp">WhatsApp (Opt-in)</option>
+        </select>
+        <button type="submit" class="btn btn-primary">
+          <i class="ti ti-plus" aria-hidden="true"></i>
+          <span>{{ _('ai_sales.create_sequence_btn') }}</span>
+        </button>
+      </form>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:0.85rem;margin-block-end:1rem">
+      {% for seq in sequences %}
+      <div class="card" style="padding:1rem;display:flex;flex-direction:column;gap:0.65rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
+          <strong>{{ seq.name }}</strong>
+          <span class="badge">{{ seq.channel }}</span>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+          <span class="badge">{{ seq.enrolled_count }} {{ _('ai_sales.seq_enrolled') }}</span>
+          <span class="badge">{{ seq.active_count }} {{ _('ai_sales.seq_active') }}</span>
+          <span class="badge">{{ seq.replied_count }} {{ _('ai_sales.seq_replied') }}</span>
+          {% if seq.stop_on_reply %}<span class="badge">Auto-Stop Reply</span>{% endif %}
+          {% if seq.stop_on_pdpl %}<span class="badge">PDPL Guard</span>{% endif %}
+        </div>
+        <ol style="margin:0;padding-inline-start:1.25rem;font-size:0.82rem;color:var(--text-muted)">
+          {% for step in seq.steps %}
+          <li><strong>Day +{{ step.delay_days }}</strong>: {{ step.subject_tpl }}</li>
+          {% endfor %}
+        </ol>
+        <form method="post" action="/app/ai-sales-studio/sequences/{{ seq.id }}/enroll" style="margin:0">
+          <button type="submit" class="btn" style="width:100%;justify-content:center">
+            <i class="ti ti-users-plus" aria-hidden="true"></i>
+            <span>{{ _('ai_sales.enroll_qualified_btn') }}</span>
+          </button>
+        </form>
+      </div>
+      {% else %}
+      <div class="card" style="padding:1rem;color:var(--text-muted)">{{ _('ui.no_records') }}</div>
+      {% endfor %}
+    </div>
+
+    <!-- Domain Deliverability Health Card -->
+    <div class="card" style="padding:1rem">
+      <h2 style="margin:0 0 0.5rem;font-size:1rem">
+        <i class="ti ti-shield-check" aria-hidden="true" style="color:var(--success)"></i>
+        <span>{{ _('ai_sales.domain_health_title') }}</span>
+      </h2>
+      <form method="get" action="/app/ai-sales-studio" style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-block-end:0.65rem">
+        <input type="hidden" name="tab" value="sequences">
+        <input class="input" type="text" name="check_domain" value="{{ checked_domain }}" placeholder="sales@yourcompany.com" style="flex:1;min-inline-size:14rem">
+        <button type="submit" class="btn">
+          <i class="ti ti-radar-2" aria-hidden="true"></i>
+          <span>{{ _('ai_sales.domain_health_btn') }}</span>
+        </button>
+      </form>
+      {% if domain_report %}
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
+        <strong>{{ domain_report.domain }}</strong>
+        <span class="badge">{{ domain_report.score }}% ({{ domain_report.status }})</span>
+        <span class="badge">MX: {{ 'OK' if domain_report.mx_ok else '—' }}</span>
+        <span class="badge">SPF: {{ 'OK' if domain_report.spf_ok else '—' }}</span>
+        <span class="badge">DMARC: {{ 'OK' if domain_report.dmarc_ok else '—' }}</span>
+        <span class="badge">DKIM: {{ 'OK' if domain_report.dkim_ok else '—' }}</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>

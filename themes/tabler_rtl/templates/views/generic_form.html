@@ -34,6 +34,23 @@
           <span>{{ _('ui.print_pdf') }}</span>
         </a>
         {% endif %}
+        {% if view.action_buttons and form_mode != 'create' %}
+        {% for abtn in view.action_buttons %}
+        {% set btn_url = abtn.action_url_template.replace('{record_id}', record.get('id', '')) %}
+        <button
+          type="button"
+          class="btn {% if abtn.style == 'primary' %}btn-primary{% endif %}"
+          hx-post="{{ btn_url }}"
+          hx-target="#app-main"
+          hx-swap="outerHTML"
+          {% if abtn.confirm %}hx-confirm="{{ tr_label(abtn.confirm, abtn.confirm_en) }}"{% endif %}
+          {% if abtn.style == 'success' %}style="border-color:var(--success);color:var(--success)"{% elif abtn.style == 'danger' %}style="border-color:var(--danger);color:var(--danger)"{% endif %}
+        >
+          <i class="ti {{ abtn.icon }}" aria-hidden="true"></i>
+          <span>{{ tr_label(abtn.label, abtn.label_en) }}</span>
+        </button>
+        {% endfor %}
+        {% endif %}
       </div>
 
       {% if view.statusbar %}

@@ -1,0 +1,97 @@
+<section aria-labelledby="inbox-heading">
+  <div class="o-form-controlbar" style="margin-block-end:1rem">
+    <div>
+      <h1 id="inbox-heading" style="margin:0;font-size:1.35rem">{{ _('ai_sales.inbox_title') }}</h1>
+      <p style="margin:0.2rem 0 0;font-size:0.84rem;color:var(--text-muted)">{{ _('ai_sales.inbox_subtitle') }}</p>
+    </div>
+    <div class="toolbar-group">
+      <a class="btn" href="/app/approvals" hx-get="/app/approvals" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <i class="ti ti-shield-check" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('nav.approvals') }}</span>
+      </a>
+      <a class="btn btn-primary" href="/app/ai-sales?view=kanban" hx-get="/app/ai-sales?view=kanban" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <i class="ti ti-layout-kanban" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.open_pipeline') }}</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Record / Simulate Inbound Prospect Reply -->
+  <div class="card" style="padding:1rem;margin-block-end:1rem">
+    <h2 style="margin:0 0 0.65rem;font-size:0.98rem">
+      <i class="ti ti-inbox" aria-hidden="true" style="color:var(--accent)"></i>
+      <span>{{ _('ai_sales.inbox_log_reply_title') }}</span>
+    </h2>
+    <form method="post" action="/app/ai-sales-inbox/reply" style="display:flex;gap:0.6rem;flex-wrap:wrap">
+      <select class="input" name="lead_id" required style="min-inline-size:14rem">
+        {% for lead in leads %}
+        <option value="{{ lead.id }}">{{ lead.company_name }} ({{ lead.stage }})</option>
+        {% endfor %}
+      </select>
+      <select class="input" name="channel" style="min-inline-size:8rem">
+        <option value="email">Email</option>
+        <option value="linkedin">LinkedIn</option>
+        <option value="whatsapp">WhatsApp</option>
+      </select>
+      <input class="input" type="text" name="body" required placeholder="{{ _('ai_sales.inbox_reply_ph') }}" style="flex:1;min-inline-size:16rem">
+      <button type="submit" class="btn btn-primary">
+        <i class="ti ti-bolt" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.inbox_process_reply') }}</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- Unified Conversation Stream -->
+  <div class="card" style="padding:1rem">
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ _('ai_sales.inbox_col_company') }}</th>
+            <th scope="col">{{ _('ai_sales.inbox_col_dir') }}</th>
+            <th scope="col">{{ _('ai_sales.inbox_col_message') }}</th>
+            <th scope="col">{{ _('ai_sales.inbox_col_status') }}</th>
+            <th scope="col">{{ _('ui.actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for msg in messages %}
+          <tr>
+            <th scope="row">
+              <a href="/app/ai-sales/{{ msg.lead_id }}" hx-get="/app/ai-sales/{{ msg.lead_id }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+                {{ msg.company_name }}
+              </a>
+              <div style="font-size:0.78rem;color:var(--text-muted)">{{ msg.domain }} · {{ msg.total_score }}%</div>
+            </th>
+            <td>
+              <span class="badge">{{ msg.direction }}</span>
+              <span class="badge">{{ msg.channel }}</span>
+            </td>
+            <td style="max-inline-size:28rem;white-space:normal;word-break:break-word">
+              {% if msg.subject %}<div style="font-weight:700;font-size:0.86rem">{{ msg.subject }}</div>{% endif %}
+              <div style="font-size:0.84rem;color:var(--text-muted)">{{ msg.body[:220] }}</div>
+            </td>
+            <td>
+              <span class="badge">{{ msg.status }}</span>
+              {% if msg.hitl_thread_id %}
+              <a class="badge" href="/app/approvals" style="color:var(--danger)">HITL</a>
+              {% endif %}
+              {% if msg.suppressed %}
+              <span class="badge" style="color:var(--danger)">PDPL Opt-out</span>
+              {% endif %}
+            </td>
+            <td>
+              <a class="btn" style="padding:0.28rem 0.6rem;font-size:0.8rem" href="/app/ai-sales/{{ msg.lead_id }}" hx-get="/app/ai-sales/{{ msg.lead_id }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+                <i class="ti ti-external-link" aria-hidden="true"></i>
+                <span>{{ _('ai_sales.open_lead') }}</span>
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

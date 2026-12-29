@@ -10,7 +10,7 @@ from framework.runtime.db import CoreBase, TenantMixin
 
 
 class SalesCampaign(CoreBase, TenantMixin):
-    """ICP & Sector Targeting Campaign (Step 1 of the 10-Step B2B AI Sales Pipeline)."""
+    """ICP & 8-Stage Workflow Targeting Campaign."""
 
     __tablename__ = "mod_ai_sales_campaigns"
 
@@ -30,9 +30,19 @@ class SalesCampaign(CoreBase, TenantMixin):
     required_signals_json: Mapped[list[str]] = fields.Json(default_factory=list)
     excluded_signals_json: Mapped[list[str]] = fields.Json(default_factory=list)
     generated_queries_json: Mapped[list[dict[str, Any]]] = fields.Json(default_factory=list)
+    autonomy_mode: Mapped[str] = fields.Selection(("copilot", "hybrid", "sandbox"), default="copilot")
+    schedule_interval: Mapped[str] = fields.Selection(("manual", "daily", "weekly"), default="manual")
+    signal_logic: Mapped[str] = fields.Selection(("OR", "AND"), default="OR")
+    source_website_url: Mapped[str] = fields.Char(512, default="")
+    discovery_sources_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    keywords_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    cities_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    intent_phrases_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    is_lookalike: Mapped[bool] = fields.Boolean(default=False)
     is_active: Mapped[bool] = fields.Boolean(default=True)
 
     lead_ids = fields.One2many("SalesLead", back_populates="campaign")
+    run_ids = fields.One2many("SalesWorkflowRun", back_populates="campaign")
 
 
 class SalesLead(CoreBase, TenantMixin):
@@ -123,3 +133,45 @@ class OutreachMessage(CoreBase, TenantMixin):
     hitl_thread_id: Mapped[str] = fields.Char(160, default="")
 
     lead = fields.Many2oneRel("SalesLead", back_populates="outreach_ids")
+
+
+class SalesWorkflowRun(CoreBase, TenantMixin):
+    """8-Stage Campaign Workflow Execution Run with forensic per-stage telemetry."""
+
+    __tablename__ = "mod_ai_sales_workflow_runs"
+
+    id: Mapped[UUID] = fields.Id()
+    campaign_id: Mapped[UUID | None] = fields.Many2one("mod_ai_sales_campaigns", required=False, ondelete="SET NULL")
+    campaign_name: Mapped[str] = fields.Char(180, default="")
+    trigger_type: Mapped[str] = fields.Char(32, default="manual")
+    autonomy_mode: Mapped[str] = fields.Selection(("copilot", "hybrid", "sandbox"), default="copilot")
+    status: Mapped[str] = fields.Selection(
+        ("queued", "running", "waiting_human", "completed", "failed"),
+        default="completed",
+    )
+    current_stage: Mapped[int] = fields.Integer(default=1)
+    discovered_count: Mapped[int] = fields.Integer(default=0)
+    qualified_count: Mapped[int] = fields.Integer(default=0)
+    providers_used_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    steps_json: Mapped[list[dict[str, Any]]] = fields.Json(default_factory=list)
+    events_json: Mapped[list[dict[str, Any]]] = fields.Json(default_factory=list)
+
+    campaign = fields.Many2oneRel("SalesCampaign", back_populates="run_ids")
+
+
+class SalesSequence(CoreBase, TenantMixin):
+    """Multi-Step Follow-up Sequence (Day 0 / Day 3 / Day 7) with Reply & PDPL Auto-Stop."""
+
+    __tablename__ = "mod_ai_sales_sequences"
+
+    id: Mapped[UUID] = fields.Id()
+    campaign_id: Mapped[UUID | None] = fields.Many2one("mod_ai_sales_campaigns", required=False, ondelete="SET NULL")
+    name: Mapped[str] = fields.Char(180, required=True, default=None)
+    channel: Mapped[str] = fields.Selection(("email", "linkedin", "whatsapp"), default="email")
+    steps_json: Mapped[list[dict[str, Any]]] = fields.Json(default_factory=list)
+    stop_on_reply: Mapped[bool] = fields.Boolean(default=True)
+    stop_on_pdpl: Mapped[bool] = fields.Boolean(default=True)
+    enrolled_count: Mapped[int] = fields.Integer(default=0)
+    active_count: Mapped[int] = fields.Integer(default=0)
+    replied_count: Mapped[int] = fields.Integer(default=0)
+    is_active: Mapped[bool] = fields.Boolean(default=True)

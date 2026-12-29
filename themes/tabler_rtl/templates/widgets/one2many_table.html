@@ -60,7 +60,7 @@
           {% endif %}
         </td>
         {% else %}
-        <th scope="row" style="{% if row.get('is_done') %}text-decoration:line-through;opacity:0.65{% endif %}">{{ cell_val }}</th>
+        <th scope="row" style="{% if row.get('strikethrough') or (row.get('is_done') and 'verification_status' not in row and 'direction' not in row) %}text-decoration:line-through;opacity:0.65{% endif %}">{{ cell_val }}</th>
         {% endif %}
         {% endfor %}
         {% if field.toggle_action_template or field.delete_action_template %}
