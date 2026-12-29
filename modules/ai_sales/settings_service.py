@@ -55,6 +55,16 @@ PROVIDER_SECRET_FIELDS: tuple[tuple[str, str], ...] = (
     ("apollo_api_key", "APOLLO_API_KEY"),
     ("hunter_api_key", "HUNTER_API_KEY"),
     ("hubspot_access_token", "HUBSPOT_ACCESS_TOKEN"),
+    ("gemini_api_key", "GEMINI_API_KEY"),
+    ("llm_default_model", "LLM_DEFAULT_MODEL"),
+    ("embedding_model", "EMBEDDING_MODEL"),
+    ("osm_overpass_endpoint", "OSM_OVERPASS_ENDPOINT"),
+    ("mena_portals_feed_url", "MENA_PORTALS_FEED_URL"),
+    ("crawl4ai_token", "CRAWL4AI_TOKEN"),
+    ("reacher_url", "REACHER_URL"),
+    ("linkedin_token", "LINKEDIN_TOKEN"),
+    ("whatsapp_token", "WHATSAPP_TOKEN"),
+    ("local_workspace_note", "LOCAL_WORKSPACE_NOTE"),
     ("smtp_host", "SMTP_HOST"),
     ("smtp_user", "SMTP_USER"),
     ("smtp_password", "SMTP_PASSWORD"),
@@ -108,6 +118,7 @@ ADAPTER_UI_META: dict[str, dict[str, str]] = {
     "apollo": {"category_label": "Enrichment (Optional BYOK)", "cost_hint": "BYOK Plan", "desc_key": "ai_sales.desc_apollo"},
     "hunter": {"category_label": "Enrichment (Optional BYOK)", "cost_hint": "BYOK Plan", "desc_key": "ai_sales.desc_hunter"},
     "reacher_email": {"category_label": "Email Verification (MX/SMTP)", "cost_hint": "$0 / Reacher", "desc_key": "ai_sales.desc_reacher"},
+    "gemini_llm": {"category_label": "AI Engine (LiteLLM / Gemini)", "cost_hint": "Gemini API Key", "desc_key": "ai_sales.desc_gemini_llm"},
     "email_1to1": {"category_label": "1:1 Email Channel (SMTP)", "cost_hint": "$0 / SMTP", "desc_key": "ai_sales.desc_email_1to1"},
     "linkedin_assisted": {"category_label": "Assisted Social Queue", "cost_hint": "$0 (Human-Safe)", "desc_key": "ai_sales.desc_linkedin"},
     "whatsapp_optin": {"category_label": "WhatsApp Opt-In (PDPL)", "cost_hint": "Business Cloud", "desc_key": "ai_sales.desc_whatsapp"},
@@ -188,6 +199,8 @@ class AISalesSettingsService:
             enabled = (spec.id not in disabled) and flag_ok
             if spec.tier == "free":
                 has_key = True
+            elif spec.id == "social_indexed":
+                has_key = bool(secrets.get("brave_api_key") or secrets.get("serper_api_key"))
             elif spec.secret_field == "odoo_connection":
                 has_key = bool(odoo_meta["ready"])
             elif spec.secret_field:
@@ -380,30 +393,12 @@ class AISalesSettingsService:
                 "detail": f"Missing encrypted secret in PostgreSQL Vault (field: {spec.secret_field}).",
             }
 
-        # Live probe for Odoo 19 or free/keyed HTTP adapters when not in offline pytest without transport
-        if adapter_id == "odoo19_enterprise":
-            base = str(cfg["odoo"]["base_url"]).rstrip("/")
-            if not (os.environ.get("PYTEST_CURRENT_TEST") and transport is None):
-                try:
-                    async with httpx.AsyncClient(transport=transport, timeout=5.0) as client:
-                        resp = await client.get(f"{base}/web/health")
-                    ms = max(1, int((time.monotonic() - t0) * 1000))
-                    return {
-                        "ok": resp.status_code < 500,
-                        "adapter_id": adapter_id,
-                        "status": "connected" if resp.status_code < 500 else "unreachable",
-                        "latency_ms": ms,
-                        "detail": f"Odoo 19 ({base}) responded HTTP {resp.status_code} (DB: {cfg['odoo']['database']}).",
-                    }
-                except Exception as exc:
-                    ms = max(1, int((time.monotonic() - t0) * 1000))
-                    return {
-                        "ok": False,
-                        "adapter_id": adapter_id,
-                        "status": "unreachable",
-                        "latency_ms": ms,
-                        "detail": f"Could not reach {base}: {exc}",
-                    }
+        # Live probe for Odoo 19 or search/scraper HTTP adapters when not in offline pytest without transport
+        if not (os.environ.get("PYTEST_CURRENT_TEST") and transport is None):
+            secrets = await self.load_provider_secrets(org_id, auth_service)
+            live_probe = await self._probe_live_http(adapter_id, cfg=cfg, secrets=secrets, transport=transport, t0=t0)
+            if live_probe is not None:
+                return live_probe
 
         ms = max(1, int((time.monotonic() - t0) * 1000))
         vault_note = "Free open source ($0)" if spec.tier == "free" else f"Encrypted key verified in DB Vault ({spec.secret_field})"
@@ -414,3 +409,59 @@ class AISalesSettingsService:
             "latency_ms": ms,
             "detail": f"{adapter_id} is enabled and ready — {vault_note}.",
         }
+
+    @staticmethod
+    async def _probe_live_http(
+        adapter_id: str,
+        *,
+        cfg: dict[str, Any],
+        secrets: dict[str, str],
+        transport: httpx.AsyncBaseTransport | None,
+        t0: float,
+    ) -> dict[str, Any] | None:
+        async def _ms() -> int:
+            return max(1, int((time.monotonic() - t0) * 1000))
+
+        try:
+            async with httpx.AsyncClient(transport=transport, timeout=7.0) as client:
+                if adapter_id == "odoo19_enterprise":
+                    base = str(cfg["odoo"]["base_url"]).rstrip("/")
+                    resp = await client.get(f"{base}/web/health")
+                    ok = resp.status_code < 500
+                    return {"ok": ok, "adapter_id": adapter_id, "status": "connected" if ok else "unreachable", "latency_ms": await _ms(), "detail": f"Odoo 19 ({base}) HTTP {resp.status_code} (DB: {cfg['odoo']['database']})."}
+                if adapter_id == "serper":
+                    resp = await client.post(
+                        "https://google.serper.dev/search",
+                        headers={"X-API-KEY": secrets.get("serper_api_key", ""), "Content-Type": "application/json"},
+                        json={"q": "construction egypt", "gl": "eg", "num": 1},
+                    )
+                    ok = resp.status_code == 200
+                    cnt = len(resp.json().get("organic", [])) if ok else 0
+                    return {"ok": ok, "adapter_id": adapter_id, "status": "connected" if ok else f"http_{resp.status_code}", "latency_ms": await _ms(), "detail": f"Serper Google API HTTP {resp.status_code} ({cnt} live result)."}
+                if adapter_id == "google_places":
+                    resp = await client.post(
+                        "https://places.googleapis.com/v1/places:searchText",
+                        headers={"X-Goog-Api-Key": secrets.get("google_places_api_key", ""), "X-Goog-FieldMask": "places.displayName", "Content-Type": "application/json"},
+                        json={"textQuery": "construction company Cairo", "maxResultCount": 1},
+                    )
+                    ok = resp.status_code == 200
+                    cnt = len(resp.json().get("places", [])) if ok else 0
+                    return {"ok": ok, "adapter_id": adapter_id, "status": "connected" if ok else f"http_{resp.status_code}", "latency_ms": await _ms(), "detail": f"Google Places API (New) HTTP {resp.status_code} ({cnt} live place)."}
+                if adapter_id == "osm_overpass":
+                    resp = await client.get(
+                        "https://overpass-api.de/api/status",
+                        headers={"User-Agent": "AIFirstPlatform-Discovery/1.0", "Accept": "text/plain, */*"},
+                    )
+                    ok = resp.status_code == 200
+                    return {"ok": ok, "adapter_id": adapter_id, "status": "connected" if ok else f"http_{resp.status_code}", "latency_ms": await _ms(), "detail": f"OpenStreetMap Overpass status HTTP {resp.status_code}."}
+                if adapter_id == "firecrawl":
+                    resp = await client.post(
+                        "https://api.firecrawl.dev/v2/scrape",
+                        headers={"Authorization": f"Bearer {secrets.get('firecrawl_api_key', '')}", "Content-Type": "application/json"},
+                        json={"url": "https://example.com", "formats": ["markdown"]},
+                    )
+                    ok = resp.status_code == 200
+                    return {"ok": ok, "adapter_id": adapter_id, "status": "connected" if ok else f"http_{resp.status_code}", "latency_ms": await _ms(), "detail": f"Firecrawl API v2 HTTP {resp.status_code}."}
+        except Exception as exc:
+            return {"ok": False, "adapter_id": adapter_id, "status": "unreachable", "latency_ms": await _ms(), "detail": f"Live probe failed: {exc}"}
+        return None

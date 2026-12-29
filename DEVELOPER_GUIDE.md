@@ -151,3 +151,35 @@ make check
 2. `mypy` (فحص الأنواع الكامل)
 3. `lint-imports` (عقود الـ 7 طبقات وعزل الوحدات)
 4. `pytest -v` (اختبارات الوحدة + التكامل ضد PostgreSQL 16 `NOBYPASSRLS` + حارس RLS + تقييمات الـ AI)
+
+
+---
+
+## 9. تطبيق المبيعات الذكية المرجعي وسجل المحوّلات القابل للتوسّع (`modules/ai_sales` — `v1.6.0`)
+
+تُعدّ وحدة [`modules/ai_sales`](modules/ai_sales/) التطبيق المرجعي الكامل فوق الإطار وتوضح كيف يبني المطور نظام وكلاء ذكاء متكامل معزول بـ `FORCE RLS` وبدون أي Hardcoding:
+
+### أ) إضافة أداة جديدة أو تعطيل أداة موجودة (`AISalesAdapterRegistry`)
+- جميع الأدوات مسجّلة في [`modules/ai_sales/adapters.py`](modules/ai_sales/adapters.py) باستخدام `@adapter_registry.register(...)`.
+- لإضافة أداة جديدة (مثلاً محرك بحث أو CRM جديد)، أضف Class واحدة مزوّدة بالديكوريتور وحدد `stage`, `category`, `label_key`, `tier`, `secret_field`:
+  ```python
+  @adapter_registry.register(
+      "my_crm",
+      stage=8,
+      category="crm",
+      label_key="ai_sales.provider_my_crm",
+      tier="key",
+      secret_field="my_crm_token",
+  )
+  class MyCRMAdapter:
+      ...
+  ```
+- تظهر الأداة تلقائياً في **لوحة تفعيل وتعطيل الأدوات** وفي **خزنة المفاتيح المشفّرة** (`/app/ai-sales-settings`) دون أي تعديل في القوالب.
+
+### ب) أزرار الإجراءات التصريحية في النماذج (`FormView.action_buttons`)
+- يدعم `FormView` في [`framework/kernel/views.py`](framework/kernel/views.py) تعريف `ActionButton` (بأسلوب `<header><button>` في Odoo) تُعرض تلقائياً في شريط التحكم العلوي للنماذج مع حماية CSRF وHTMX (مثل أزرار **إرسال إلى Odoo 19**، **تسليم للمندوب**، و**إعادة التقييم AI**).
+
+### ج) سياسة التخزين في قاعدة البيانات فقط (Zero Hardcoding)
+- **المفاتيح والأسرار:** تُحفظ وتُقرأ أولاً من `tenant_secrets` عبر `AuthService.put_secret` / `get_secret` (`MultiFernet`).
+- **مكتبة مستندات الشركة:** تُخزَّن في `rag_documents` و`rag_chunks` عبر `HybridRAGService` (`pgvector` + SQL `Pre-Retrieval ACL`).
+- **إعدادات الشركة والميزات وPDPL:** تُخزَّن في `mod_ai_sales_settings` و`mod_ai_sales_pdpl_registry` (جميعها خاضعة لحارس `FORCE RLS` الآلي في الـ CI).

@@ -861,3 +861,9 @@ msgstr "محوّل بديل لإنشاء الصفقات على HubSpot CRM"
 
 msgid "ai_sales.desc_local_only"
 msgstr "العمل محلياً داخل لوحة Kanban وصندوق الوارد"
+
+msgid "ai_sales.provider_gemini_llm"
+msgstr "محرك الذكاء Gemini / LiteLLM"
+
+msgid "ai_sales.desc_gemini_llm"
+msgstr "مفتاح Gemini API لتشغيل التقييم الثلاثي وصياغة الرسائل الذكية"

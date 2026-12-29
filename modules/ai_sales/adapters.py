@@ -126,10 +126,20 @@ adapter_registry = AISalesAdapterRegistry()
 # =============================================================================
 
 adapter_registry.register(
-    "osm_overpass", stage=2, category="search", label_key="ai_sales.provider_osm_overpass", tier="free"
+    "osm_overpass",
+    stage=2,
+    category="search",
+    label_key="ai_sales.provider_osm_overpass",
+    tier="free",
+    secret_field="osm_overpass_endpoint",
 )(OpenStreetMapOverpassProvider)
 adapter_registry.register(
-    "mena_portals", stage=2, category="search", label_key="ai_sales.provider_mena_portals", tier="free"
+    "mena_portals",
+    stage=2,
+    category="search",
+    label_key="ai_sales.provider_mena_portals",
+    tier="free",
+    secret_field="mena_portals_feed_url",
 )(MenaPortalsRssProvider)
 adapter_registry.register(
     "brave",
@@ -428,6 +438,7 @@ class IndexedSocialIntentProvider:
     category="scraper",
     label_key="ai_sales.provider_crawl4ai",
     tier="free",
+    secret_field="crawl4ai_token",
     feature_flag="feat_deep_web_profiling",
 )
 class PoliteWebProfilerAdapter:
@@ -663,6 +674,7 @@ class BYOKHunterProvider:
     category="email_verify",
     label_key="ai_sales.provider_reacher",
     tier="free",
+    secret_field="reacher_url",
     feature_flag="feat_mx_email_verification",
 )
 class ReacherEmailVerifier:
@@ -712,6 +724,7 @@ class ReacherEmailVerifier:
     category="channel",
     label_key="ai_sales.provider_email_1to1",
     tier="free",
+    secret_field="smtp_password",
     feature_flag="feat_channel_email",
 )
 class Email1to1Dispatcher:
@@ -774,6 +787,7 @@ class Email1to1Dispatcher:
     category="channel",
     label_key="ai_sales.provider_linkedin",
     tier="free",
+    secret_field="linkedin_token",
     feature_flag="feat_channel_linkedin",
 )
 class LinkedInAssistedAdapter:
@@ -790,6 +804,7 @@ class LinkedInAssistedAdapter:
     category="channel",
     label_key="ai_sales.provider_whatsapp",
     tier="free",
+    secret_field="whatsapp_token",
     feature_flag="feat_channel_whatsapp",
 )
 class WhatsAppOptInAdapter:
@@ -862,6 +877,25 @@ class HubSpotCRMAdapter:
         return {"external_id": f"HS-FALLBACK-{abs(hash(deal_name)) % 99999}", "mode": "fallback"}
 
 
-@adapter_registry.register("local_only", stage=8, category="crm", label_key="ai_sales.provider_local_only", tier="free")
+@adapter_registry.register(
+    "gemini_llm",
+    stage=5,
+    category="llm",
+    label_key="ai_sales.provider_gemini_llm",
+    tier="key",
+    secret_field="gemini_api_key",
+)
+class GeminiLLMGatewayRef:
+    """Marker spec for Gemini / LiteLLM AI scoring & drafting key stored in Tenant Vault."""
+
+
+@adapter_registry.register(
+    "local_only",
+    stage=8,
+    category="crm",
+    label_key="ai_sales.provider_local_only",
+    tier="free",
+    secret_field="local_workspace_note",
+)
 class LocalWorkspaceCRMRef:
     """Local Kanban & Inbox workspace mode ($0, no external CRM)."""

@@ -28,23 +28,28 @@ python3 -m venv .venv
 .venv/bin/aifw db-upgrade
 ```
 
-## 5) تجميع ملفات الترجمة وتشغيل بوابة الجودة `[VERIFIED @ v1.5.1]`
+## 5) تجميع ملفات الترجمة وتشغيل بوابة الجودة `[VERIFIED @ v1.6.0]`
 ```bash
 .venv/bin/pybabel compile -d framework/i18n/locales
+.venv/bin/pybabel compile -d modules/ai_sales/locales
 make check
 ```
-ينفّذ `ruff check` + `mypy` + `lint-imports` + `pytest -v` (جميع اختبارات الوحدة والتكامل وحارس `FORCE RLS` وCSRF وi18n وWeasyPrint PDF).
+ينفّذ `ruff check` + `mypy` + `lint-imports` + `pytest -v` (**45 passed**: الوحدة + التكامل + حارس `FORCE RLS` + CSRF + i18n + WeasyPrint PDF + `modules/ai_sales` Studio/Vault/RAG ACL).
 
-## 6) تشغيل السيرفر المحلي والروابط الحية `[VERIFIED @ v1.5.1]`
+## 6) تشغيل السيرفر المحلي والروابط الحية `[VERIFIED @ v1.6.0]`
 ```bash
 .venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090
 ```
 - **فحص الصحة (Health):** `http://127.0.0.1:8090/health`
-- **واجهة التطبيق الرئيسية:** `http://127.0.0.1:8090/app`
-- **جهات الاتصال (بحث + تجميع + مفضلة):** `http://127.0.0.1:8090/app/contacts?view=list&group_by=stage`
-- **لوحة كانبان بالسحب والإفلات:** `http://127.0.0.1:8090/app/contacts?view=kanban`
-- **قواعد الأتمتة الفورية:** `http://127.0.0.1:8090/app/automations`
-- **المهام المجدولة (Cron / Interval):** `http://127.0.0.1:8090/app/jobs`
+- **مقصورة قيادة المبيعات الذكية:** `http://127.0.0.1:8090/app/ai-sales-dashboard`
+- **استوديو الحملات والورك فلو (8 مراحل + كانبان/قائمة):** `http://127.0.0.1:8090/app/ai-sales-studio`
+- **العملاء والصفقات 360° (Kanban & List + Odoo 19 Push):** `http://127.0.0.1:8090/app/ai-sales?view=kanban`
+- **مركز الموافقات الموحّد (HITL):** `http://127.0.0.1:8090/app/ai-sales-approvals`
+- **صندوق الوارد الذكي (Inbox):** `http://127.0.0.1:8090/app/ai-sales-inbox`
+- **عقل الوكيل، مكتبة المستندات، الميزات، وخزنة المفاتيح:** `http://127.0.0.1:8090/app/ai-sales-settings`
+- **تعبئة بيانات الديمو لـ AI Sales:** `.venv/bin/python scripts/seed_ai_sales_demo.py`
+- **جهات الاتصال (Demo):** `http://127.0.0.1:8090/app/contacts?view=list&group_by=stage`
+- **قواعد الأتمتة والمهام المجدولة:** `http://127.0.0.1:8090/app/automations` · `http://127.0.0.1:8090/app/jobs`
 - **لوحة الإدارة المعزولة (Superadmin):** `http://127.0.0.1:8090/admin`
 - **توثيق OpenAPI التفاعلي:** `http://127.0.0.1:8090/docs`
 

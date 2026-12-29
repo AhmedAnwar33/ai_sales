@@ -328,7 +328,11 @@ class OpenStreetMapOverpassProvider:
             return []
         ql = self.build_overpass_ql(country=country, sector=sector, limit=max(limit * 2, 20), cities=cities)
         endpoints = [self.endpoint] + [ep for ep in OVERPASS_ENDPOINTS if ep != self.endpoint]
-        async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout) as client:
+        async with httpx.AsyncClient(
+            transport=self._transport,
+            timeout=self.timeout,
+            headers={"User-Agent": "AIFirstPlatform-Discovery/1.0", "Accept": "application/json"},
+        ) as client:
             for ep in endpoints:
                 try:
                     resp = await client.post(ep, data={"data": ql})
@@ -370,7 +374,11 @@ class BraveSearchProvider:
         if os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None:
             return []
         try:
-            async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout) as client:
+            async with httpx.AsyncClient(
+            transport=self._transport,
+            timeout=self.timeout,
+            headers={"User-Agent": "AIFirstPlatform-Discovery/1.0", "Accept": "application/json"},
+        ) as client:
                 resp = await client.get(
                     "https://api.search.brave.com/res/v1/web/search",
                     headers={"X-Subscription-Token": self.api_key, "Accept": "application/json"},
@@ -429,7 +437,11 @@ class SerperSearchProvider:
         if os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None:
             return []
         try:
-            async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout) as client:
+            async with httpx.AsyncClient(
+            transport=self._transport,
+            timeout=self.timeout,
+            headers={"User-Agent": "AIFirstPlatform-Discovery/1.0", "Accept": "application/json"},
+        ) as client:
                 resp = await client.post(
                     "https://google.serper.dev/search",
                     headers={"X-API-KEY": self.api_key, "Content-Type": "application/json"},
@@ -508,7 +520,11 @@ class MenaPortalsRssProvider:
         ceid = f"{gl}:ar" if language == "ar" else f"{gl}:en"
         rss_url = f"https://news.google.com/rss/search?q={quote_plus(query)}&hl={language}&gl={gl}&ceid={ceid}"
         try:
-            async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout) as client:
+            async with httpx.AsyncClient(
+            transport=self._transport,
+            timeout=self.timeout,
+            headers={"User-Agent": "AIFirstPlatform-Discovery/1.0", "Accept": "application/json"},
+        ) as client:
                 resp = await client.get(rss_url)
                 if resp.status_code >= 400:
                     return []

@@ -861,3 +861,9 @@ msgstr "Swappable HubSpot CRM deals connector"
 
 msgid "ai_sales.desc_local_only"
 msgstr "Local Kanban pipeline & inbox workspace only"
+
+msgid "ai_sales.provider_gemini_llm"
+msgstr "Gemini / LiteLLM AI Engine"
+
+msgid "ai_sales.desc_gemini_llm"
+msgstr "Gemini API key powering 3-Axis AI scoring and evidence-backed drafting"

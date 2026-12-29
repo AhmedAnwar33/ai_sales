@@ -454,16 +454,14 @@ async function sendLeadToAISales(formEl) {
                 <td style="font-size:0.83rem;color:var(--text-muted)">{{ adp.cost_hint }}</td>
                 <td>
                   <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
-                    {% if adp.secret_field %}
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-primary"
-                      @click="openVaultModal('{{ adp.id }}', '{{ _(adp.label_key) | e }}', '{{ adp.secret_field }}')"
+                      @click="openVaultModal('{{ adp.id }}', '{{ _(adp.label_key) | e }}', '{{ adp.secret_field or adp.id }}')"
                     >
                       <i class="ti ti-key" aria-hidden="true"></i>
                       <span>{{ _('ai_sales.vault_btn_key') }}</span>
                     </button>
-                    {% endif %}
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-success"

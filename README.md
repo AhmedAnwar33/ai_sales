@@ -1,4 +1,4 @@
-# منصة تطبيقات الذكاء الاصطناعي — AI-First Application Platform (`v1.5.1`)
+# منصة تطبيقات الذكاء الاصطناعي — AI-First Application Platform (`v1.6.0`)
 
 إطار عمل **Python-First** سريع، متعدد المستأجرين (**Multi-Tenant**)، ومصمّم خصيصاً لبناء تطبيقات ووكلاء الذكاء الاصطناعي فوق **FastAPI + SQLAlchemy 2.0 + PostgreSQL 16 `FORCE RLS` + LangGraph + LiteLLM + MCP + HTMX/Tabler RTL**.
 
@@ -6,7 +6,7 @@ A fast, **Python-First**, **Multi-Tenant**, **AI-Native Application Framework** 
 
 ---
 
-## القدرات الرئيسية | Key Capabilities (`v1.5.1`)
+## القدرات الرئيسية | Key Capabilities (`v1.6.0`)
 
 - **أمان وعزل شركات صفري الثقة | Zero-Trust Multi-Tenancy & Security:**
   - نموذج 3 أدوار في PostgreSQL 16 (`app_owner` / `app_user NOBYPASSRLS` / `app_admin`) مع حارس `FORCE RLS` آلي في الـ CI.
@@ -18,6 +18,10 @@ A fast, **Python-First**, **Multi-Tenant**, **AI-Native Application Framework** 
   - **Event Automation Rules:** ربط أي `DomainEvent` بوكلاء LangGraph HITL أو Webhooks أو ملاحظات Chatter مع قياس زمن التنفيذ بالمللي ثانية.
   - **Scheduled Jobs / Cron:** مهام دورية بـ `PostgreSQL FOR UPDATE SKIP LOCKED` لكل شركة — بدون Redis أو Celery.
   - **Unified Chatter + Field Tracking**، **Smart Atomic Sequences** (`CNT/2026/0001`)، **WeasyPrint RTL PDF & Email Generator**، **Hybrid `pgvector` + FTS RAG** بـ Pre-Retrieval ACL، **MCPServer**، ورابط **Odoo 19 (`/json/2` + XML-RPC)**.
+- **تطبيق المبيعات الذكية المتكامل (`modules/ai_sales`) | Autonomous B2B AI Sales Module:**
+  - **مقصورة قيادة تنفيذية** (`/app/ai-sales-dashboard`) + **استوديو حملات بـ 8 مراحل** (`/app/ai-sales-studio` بوضعَي Kanban وList وقوالب عربية وLookalike واستيراد من الموقع) + **تسلسلات متابعة (اليوم 0/3/7)** + **مركز موافقات موحّد** (`/app/ai-sales-approvals`) + **صندوق وارد ذكي** (`/app/ai-sales-inbox`).
+  - **20 محوّلاً قابلاً للتبديل والتعطيل (`AISalesAdapterRegistry`)** تشمل `OSM Overpass`, `MENA RSS`, `Google Places`, `Serper`, `Brave`, `Apify`, `Meta Ads`, `Crawl4AI`, `Firecrawl`, `Apollo/Hunter BYOK`, `Reacher/MX`, `Gemini LLM`, `SMTP/IMAP`, `Odoo 19`, `HubSpot`.
+  - **صفر Hardcoding:** جميع المفاتيح مشفّرة في قاعدة البيانات (`tenant_secrets` / `MultiFernet`) مع Wizard للإدخال والفحص الحي، ومكتبة مستندات الشركة مخزّنة بالكامل في `pgvector` مع `Pre-Retrieval ACL` وسجل `PDPL`.
 
 ---
 
@@ -42,6 +46,7 @@ make check
 
 ## المراجع الرسمية والخرائط | Official Docs & Architecture Maps
 
+- **دليل المستخدم الشامل (AI Sales) | End-to-End User Guide:** [`USER_GUIDE.md`](./USER_GUIDE.md)
 - **دليل المطور الرسمي | Official Developer Guide:** [`DEVELOPER_GUIDE.md`](./DEVELOPER_GUIDE.md)
 - **دليل التشغيل الموثّق | Verified Runbook:** [`.sdm/RUNBOOK.md`](./.sdm/RUNBOOK.md)
 - **تقرير حالة المشروع | Project Status Report:** [`.sdm/STATUS_REPORT.md`](./.sdm/STATUS_REPORT.md)
