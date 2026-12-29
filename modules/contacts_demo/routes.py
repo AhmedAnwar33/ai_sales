@@ -14,6 +14,7 @@ from framework.security.service import AuthService
 from framework.web.auth_deps import require_permission
 from framework.web.routes_web import _redirect_to_login, _render_dual_mode, _try_resolve_web_ctx
 from modules.contacts_demo.service import ContactsService
+from modules.contacts_demo.views import CONTACT_FORM_VIEW_ID
 
 api_router = APIRouter(prefix="/api/v1/contacts", tags=["Contacts Module"])
 web_router = APIRouter(include_in_schema=False)
@@ -191,11 +192,12 @@ async def _render_contact_sheet(
     section_label = i18n.gettext("contacts.title", locale=locale)
     page_label = i18n.gettext("ui.new_record", locale=locale) if is_create else contact["full_name"]
     form_action = "/app/contacts/new" if is_create else f"/app/contacts/{contact['id']}"
+    view = request.app.state.view_registry.require(CONTACT_FORM_VIEW_ID)
 
     return await _render_dual_mode(
         request,
         ctx=ctx,
-        content_template="contacts_demo/contact_form.html",
+        content_template="views/generic_form.html",
         page_title=f"{page_label} — {section_label}",
         active_slug="contacts",
         breadcrumbs=[
@@ -204,11 +206,14 @@ async def _render_contact_sheet(
             {"label": page_label, "url": form_action},
         ],
         extra_context={
+            "view": view,
             "form_mode": "create" if is_create else "detail",
             "form_action": form_action,
-            "contact": contact,
-            "all_tags": all_tags,
-            "org_users": org_users,
+            "record": contact,
+            "options": {
+                "all_tags": all_tags,
+                "org_users": org_users,
+            },
         },
     )
 

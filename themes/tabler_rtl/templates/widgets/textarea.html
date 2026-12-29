@@ -1,0 +1,11 @@
+{% set val = record.get(field.name, '') %}
+<textarea
+  class="input"
+  id="fld_{{ field.name }}"
+  name="{{ field.name }}"
+  rows="{{ field.rows }}"
+  style="inline-size:100%"
+  placeholder="{{ tr_label(field.placeholder, field.placeholder_en) }}"
+  {% if field.required %}required{% endif %}
+  {% if field.readonly %}readonly{% endif %}
+>{{ '' if val is none else val }}</textarea>

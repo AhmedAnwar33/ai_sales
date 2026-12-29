@@ -21,6 +21,7 @@ from framework.kernel.events import EventBus
 from framework.kernel.loader import ModuleLoader
 from framework.kernel.manifest import ActionRegistry
 from framework.kernel.registry import ProviderRegistry
+from framework.kernel.views import ViewRegistry, WidgetRegistry
 from framework.runtime.config import Settings, get_settings, validate_runtime_security
 from framework.runtime.db import make_async_engine, make_session_factory, unscoped_transaction
 from framework.security.service import AuthService
@@ -60,11 +61,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     action_registry = ActionRegistry(prefix="/app")
     register_core_actions(action_registry)
     provider_registry = ProviderRegistry()
+    widget_registry = WidgetRegistry()
+    view_registry = ViewRegistry()
     auth_service = AuthService(session_factory, cfg=cfg)
     i18n_service = I18nService(default_locale=cfg.default_locale)
     templates = TemplateEngine(
         i18n=i18n_service,
         action_registry=action_registry,
+        widget_registry=widget_registry,
         theme_name="tabler_rtl",
     )
 
@@ -89,6 +93,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     module_loader.register_actions(action_registry)
     module_loader.register_providers(provider_registry)
+    module_loader.register_widgets(widget_registry)
+    module_loader.register_views(view_registry)
+    module_loader.extend_views(view_registry)
     action_handlers: dict[str, Any] = {}
     module_loader.register_action_handlers(action_handlers)
 
@@ -115,6 +122,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.action_registry = action_registry
     app.state.action_handlers = action_handlers
     app.state.provider_registry = provider_registry
+    app.state.widget_registry = widget_registry
+    app.state.view_registry = view_registry
     app.state.module_loader = module_loader
     app.state.auth_service = auth_service
     app.state.i18n = i18n_service
@@ -166,6 +175,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "pgvector": vector_ok,
             "modules": [m.name for m in module_loader.loaded_modules()],
             "actions_count": len(action_registry.list_actions()),
+            "views_count": len(view_registry.list_views()),
+            "widgets_count": len(widget_registry.list_widgets()),
             "mcp_tools": [t["name"] for t in mcp_server.list_tools_metadata()],
             "providers": provider_registry.list_providers(),
         }

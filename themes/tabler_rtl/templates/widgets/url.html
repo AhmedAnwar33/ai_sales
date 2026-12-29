@@ -1,0 +1,12 @@
+{% set val = record.get(field.name, '') %}
+<input
+  class="input"
+  type="url"
+  id="fld_{{ field.name }}"
+  name="{{ field.name }}"
+  value="{{ '' if val is none else val }}"
+  placeholder="{{ tr_label(field.placeholder, field.placeholder_en) or 'https://' }}"
+  spellcheck="false"
+  {% if field.required %}required{% endif %}
+  {% if field.readonly %}readonly{% endif %}
+>

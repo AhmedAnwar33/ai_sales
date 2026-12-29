@@ -1,0 +1,7 @@
+{% set raw_val = record.get(field.name, 0) or 0 %}
+{% set pct = ((raw_val | float) / (field.max_value or 100) * 100) | round(0) | int %}
+{% set clamped = 100 if pct > 100 else (0 if pct < 0 else pct) %}
+<div class="o-progress-wrap" role="progressbar" aria-valuenow="{{ clamped }}" aria-valuemin="0" aria-valuemax="100">
+  <div class="o-progress-bar"><div class="o-progress-fill" style="inline-size:{{ clamped }}%"></div></div>
+  <span class="o-progress-label">{{ clamped }}%</span>
+</div>

@@ -9,6 +9,7 @@ from framework.kernel.hooks import hookimpl
 from framework.web.routes_web import ViewRecord
 from modules.contacts_demo.routes import api_router, web_router
 from modules.contacts_demo.service import ContactsService
+from modules.contacts_demo.views import build_contact_form_view
 
 
 class ContactsActionHandler:
@@ -45,6 +46,10 @@ class ContactsDemoPlugin:
     @hookimpl
     def register_action_handlers(self, handlers: dict[str, Any]) -> None:
         handlers["contacts_demo.contacts"] = ContactsActionHandler()
+
+    @hookimpl
+    def register_views(self, registry: Any) -> None:
+        registry.register(build_contact_form_view())
 
 
 def create_plugin() -> ContactsDemoPlugin:

@@ -1,0 +1,14 @@
+{% set val = record.get(field.name, '') %}
+<select
+  class="input"
+  id="fld_{{ field.name }}"
+  name="{{ field.name }}"
+  {% if field.required %}required{% endif %}
+  {% if field.readonly %}disabled{% endif %}
+>
+  {% for opt in field.choices %}
+  <option value="{{ opt.value }}" {% if val == opt.value %}selected{% endif %}>
+    {{ tr_label(opt.label, opt.label_en) }}
+  </option>
+  {% endfor %}
+</select>

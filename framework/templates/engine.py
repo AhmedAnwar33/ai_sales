@@ -8,6 +8,7 @@ from jinja2 import ChoiceLoader, Environment, FileSystemLoader, select_autoescap
 from framework.i18n.catalogs import I18nService
 from framework.i18n.context import current_locale_var
 from framework.kernel.manifest import ActionRegistry
+from framework.kernel.views import WidgetRegistry
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _CORE_UI_TEMPLATES = Path(__file__).resolve().parent / "ui"
@@ -26,11 +27,13 @@ class TemplateEngine:
         *,
         i18n: I18nService,
         action_registry: ActionRegistry | None = None,
+        widget_registry: WidgetRegistry | None = None,
         theme_name: str = "tabler_rtl",
         themes_root: Path | None = None,
     ) -> None:
         self.i18n = i18n
         self.action_registry = action_registry
+        self.widget_registry = widget_registry or WidgetRegistry()
         self.theme_name = theme_name
         self.themes_root = themes_root or (_REPO_ROOT / "themes")
         self._ui_paths: list[Path] = []
@@ -87,9 +90,20 @@ class TemplateEngine:
                 query=clean_query or None,
             )
 
+        def _widget_template(widget_name: str) -> str:
+            return self.widget_registry.resolve_template(widget_name)
+
+        def _bilingual(ar_text: str, en_text: str = "") -> str:
+            loc = current_locale_var.get()
+            if loc == "en" and en_text:
+                return en_text
+            return ar_text or en_text
+
         env.globals["_"] = _t
         env.globals["t"] = _t
         env.globals["action_url"] = _action_url
+        env.globals["widget_template"] = _widget_template
+        env.globals["tr_label"] = _bilingual
         env.filters["format_date"] = lambda val, fmt="medium": self.i18n.format_date(val, fmt=fmt)
         env.filters["format_currency"] = lambda val, cur="EGP": self.i18n.format_currency(val, cur)
 

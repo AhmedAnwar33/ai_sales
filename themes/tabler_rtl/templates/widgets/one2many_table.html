@@ -1,0 +1,109 @@
+{% set rows_data = record.get(field.name, []) %}
+{% set add_form_id = 'o2m-add-' ~ field.name %}
+{% set action_form_id = 'o2m-action-' ~ field.name %}
+
+{% if form_mode == 'create' %}
+<p style="margin:0;color:var(--text-muted);font-size:0.9rem">
+  {{ tr_label(field.empty_create_hint, field.empty_create_hint_en) }}
+</p>
+{% else %}
+{% if field.add_action_template %}
+<div style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-block-end:1rem">
+  {% if field.add_type_choices %}
+  <select class="input" name="{{ field.add_type_field }}" form="{{ add_form_id }}" aria-label="{{ field.add_type_field }}" style="min-inline-size:9rem">
+    {% for opt in field.add_type_choices %}
+    <option value="{{ opt.value }}">{{ tr_label(opt.label, opt.label_en) }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  <input
+    class="input"
+    type="text"
+    name="{{ field.add_summary_field }}"
+    form="{{ add_form_id }}"
+    placeholder="{{ tr_label(field.add_placeholder, field.add_placeholder_en) }}"
+    style="flex:1;min-inline-size:14rem"
+    required
+  >
+  <button type="submit" form="{{ add_form_id }}" class="btn btn-primary">
+    <i class="ti ti-plus" aria-hidden="true"></i>
+    <span>{{ tr_label(field.add_button_label, field.add_button_label_en) }}</span>
+  </button>
+</div>
+{% endif %}
+
+<div tabindex="0" role="region" aria-label="{{ tr_label(field.label, field.label_en) }}" class="table-wrapper">
+  <table class="data-table">
+    <thead>
+      <tr>
+        {% for col in field.columns %}
+        <th scope="col">{{ tr_label(col.label, col.label_en) }}</th>
+        {% endfor %}
+        {% if field.toggle_action_template or field.delete_action_template %}
+        <th scope="col">{{ 'إجراءات' if locale == 'ar' else 'Actions' }}</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows_data %}
+      <tr>
+        {% for col in field.columns %}
+        {% set cell_val = row.get(col.name, '') %}
+        {% if col.widget == 'badge' %}
+        <td><span class="badge">{{ col.value_map.get(cell_val, cell_val) if locale == 'ar' else cell_val }}</span></td>
+        {% elif col.widget == 'boolean_status' %}
+        <td>
+          {% if cell_val %}
+          <span style="color:var(--success);font-weight:700">{{ '✓ مكتمل' if locale == 'ar' else '✓ Done' }}</span>
+          {% else %}
+          <span style="color:var(--accent);font-weight:700">{{ '● مفتوح' if locale == 'ar' else '● Open' }}</span>
+          {% endif %}
+        </td>
+        {% else %}
+        <th scope="row" style="{% if row.get('is_done') %}text-decoration:line-through;opacity:0.65{% endif %}">{{ cell_val }}</th>
+        {% endif %}
+        {% endfor %}
+        {% if field.toggle_action_template or field.delete_action_template %}
+        <td>
+          <div style="display:flex;gap:0.4rem">
+            {% if field.toggle_action_template %}
+            {% set toggle_url = field.toggle_action_template.replace('{record_id}', record.get('id', '')).replace('{item_id}', row.get('id', '')) %}
+            <button
+              type="submit"
+              form="{{ action_form_id }}"
+              formaction="{{ toggle_url }}"
+              hx-post="{{ toggle_url }}"
+              class="btn"
+              style="padding:0.28rem 0.6rem;font-size:0.8rem"
+              title="{{ 'تبديل الحالة' if locale == 'ar' else 'Toggle status' }}"
+            >
+              <i class="ti ti-check" aria-hidden="true"></i>
+            </button>
+            {% endif %}
+            {% if field.delete_action_template %}
+            {% set delete_url = field.delete_action_template.replace('{record_id}', record.get('id', '')).replace('{item_id}', row.get('id', '')) %}
+            <button
+              type="submit"
+              form="{{ action_form_id }}"
+              formaction="{{ delete_url }}"
+              hx-post="{{ delete_url }}"
+              class="btn"
+              style="padding:0.28rem 0.6rem;font-size:0.8rem;color:var(--danger)"
+              title="{{ 'حذف' if locale == 'ar' else 'Delete' }}"
+            >
+              <i class="ti ti-trash" aria-hidden="true"></i>
+            </button>
+            {% endif %}
+          </div>
+        </td>
+        {% endif %}
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="{{ (field.columns | length) + (1 if (field.toggle_action_template or field.delete_action_template) else 0) }}" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}

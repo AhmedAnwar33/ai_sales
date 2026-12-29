@@ -33,5 +33,17 @@ class PlatformHookSpec:
         """Register action data/view handlers keyed by ActionDefinition.id."""
 
     @hookspec
+    def register_widgets(self, registry: Any) -> None:
+        """Register custom field widget definitions into WidgetRegistry."""
+
+    @hookspec
+    def register_views(self, registry: Any) -> None:
+        """Register declarative FormViews into ViewRegistry."""
+
+    @hookspec
+    def extend_views(self, registry: Any) -> None:
+        """Programmatically extend existing FormViews (Odoo inherit_id replacement, zero XPath)."""
+
+    @hookspec
     def on_event(self, event: Any) -> None:
         """React to a published DomainEvent asynchronously or synchronously."""

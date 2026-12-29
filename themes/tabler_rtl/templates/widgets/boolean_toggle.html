@@ -1,0 +1,13 @@
+{% set checked = record.get(field.name, False) %}
+<label class="o-switch" for="fld_{{ field.name }}">
+  <input
+    type="checkbox"
+    id="fld_{{ field.name }}"
+    name="{{ field.name }}"
+    value="true"
+    {% if checked %}checked{% endif %}
+    {% if field.readonly %}disabled{% endif %}
+  >
+  <span class="o-switch-track" aria-hidden="true"></span>
+  <span class="o-switch-text">{{ tr_label(field.placeholder, field.placeholder_en) or ('مفعّل' if locale == 'ar' else 'Enabled') }}</span>
+</label>

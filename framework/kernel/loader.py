@@ -14,6 +14,7 @@ from framework.kernel.errors import AppError
 from framework.kernel.hooks import HOOK_NAMESPACE, PlatformHookSpec
 from framework.kernel.manifest import ActionRegistry, ModuleManifest
 from framework.kernel.registry import ProviderRegistry
+from framework.kernel.views import ViewRegistry, WidgetRegistry
 
 
 @dataclass(slots=True)
@@ -98,7 +99,19 @@ def _load_plugin_instance(module_name: str, module_dir: Path) -> Any:
     plugin_file = module_dir / "plugin.py"
     if not plugin_file.is_file():
         return None
-    full_mod_name = f"_aifw_module_{module_name}_plugin"
+    pkg_name = f"_aifw_module_{module_name}"
+    if pkg_name not in sys.modules:
+        pkg_spec = importlib.util.spec_from_file_location(
+            pkg_name,
+            str(module_dir / "__init__.py"),
+            submodule_search_locations=[str(module_dir)],
+        )
+        if pkg_spec is not None and pkg_spec.loader is not None:
+            pkg_mod = importlib.util.module_from_spec(pkg_spec)
+            sys.modules[pkg_name] = pkg_mod
+            if (module_dir / "__init__.py").is_file():
+                pkg_spec.loader.exec_module(pkg_mod)
+    full_mod_name = f"{pkg_name}.plugin"
     spec = importlib.util.spec_from_file_location(full_mod_name, str(plugin_file))
     if spec is None or spec.loader is None:
         raise AppError("module.plugin_load_failed", status_code=500, params={"module": module_name})
@@ -176,3 +189,19 @@ class ModuleLoader:
 
     def register_action_handlers(self, handlers: dict[str, Any]) -> None:
         self.pm.hook.register_action_handlers(handlers=handlers)
+
+    def register_widgets(self, widget_registry: WidgetRegistry) -> None:
+        for mod in self._loaded:
+            if mod.plugin is not None and hasattr(mod.plugin, "register_widgets"):
+                mod.plugin.register_widgets(registry=widget_registry)
+
+    def register_views(self, view_registry: ViewRegistry) -> None:
+        for mod in self._loaded:
+            if mod.plugin is not None and hasattr(mod.plugin, "register_views"):
+                mod.plugin.register_views(registry=view_registry)
+
+    def extend_views(self, view_registry: ViewRegistry) -> None:
+        """Run view extensions strictly in topological DAG dependency order."""
+        for mod in self._loaded:
+            if mod.plugin is not None and hasattr(mod.plugin, "extend_views"):
+                mod.plugin.extend_views(registry=view_registry)

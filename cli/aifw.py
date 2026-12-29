@@ -77,6 +77,55 @@ class {class_prefix}Item(CoreBase, TenantMixin):
 
     id: Mapped[UUID] = fields.Id()
     name: Mapped[str] = fields.Char(160, required=True, default=None)
+    stage: Mapped[str] = fields.Selection(("draft", "active", "done"), default="draft")
+    notes: Mapped[str] = fields.Text(default="")
+""",
+        encoding="utf-8",
+    )
+
+    (target_dir / "views.py").write_text(
+        f"""from __future__ import annotations
+
+from framework.kernel.views import ChoiceOption, Field, FieldGroup, FormView, NotebookTab
+
+
+def build_item_form_view() -> FormView:
+    return FormView(
+        id="{slug}.item_form",
+        action_id="{slug}.items",
+        model="{slug}.item",
+        back_url="/app/{clean_path}",
+        title_field="name",
+        title_placeholder="{ar_title}...",
+        title_placeholder_en="{en_title}...",
+        statusbar=Field(
+            name="stage",
+            label="الحالة",
+            label_en="Stage",
+            widget="statusbar",
+            choices=[
+                ChoiceOption("draft", "مسودة", "Draft", icon="ti-sparkles"),
+                ChoiceOption("active", "نشط", "Active", icon="ti-bolt"),
+                ChoiceOption("done", "مكتمل", "Done", icon="ti-circle-check"),
+            ],
+        ),
+        groups=[
+            FieldGroup(
+                fields=[
+                    Field("name", label="الاسم", label_en="Name", widget="char", required=True),
+                ]
+            )
+        ],
+        notebook=[
+            NotebookTab(
+                id="notes",
+                label="ملاحظات",
+                label_en="Notes",
+                icon="ti-notes",
+                fields=[Field("notes", label="ملاحظات", label_en="Notes", widget="textarea")],
+            )
+        ],
+    )
 """,
         encoding="utf-8",
     )
@@ -136,11 +185,17 @@ from typing import Any
 
 from framework.kernel.hooks import hookimpl
 
+from .views import build_item_form_view
+
 
 class {class_prefix}Plugin:
     @hookimpl
     def register_routes(self, app: Any) -> None:
         return None
+
+    @hookimpl
+    def register_views(self, registry: Any) -> None:
+        registry.register(build_item_form_view())
 
 
 def create_plugin() -> {class_prefix}Plugin:

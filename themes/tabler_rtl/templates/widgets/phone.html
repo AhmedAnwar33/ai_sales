@@ -1,0 +1,12 @@
+{% set val = record.get(field.name, '') %}
+<input
+  class="input"
+  type="tel"
+  id="fld_{{ field.name }}"
+  name="{{ field.name }}"
+  value="{{ '' if val is none else val }}"
+  placeholder="{{ tr_label(field.placeholder, field.placeholder_en) }}"
+  autocomplete="{{ field.autocomplete or 'tel' }}"
+  {% if field.required %}required{% endif %}
+  {% if field.readonly %}readonly{% endif %}
+>

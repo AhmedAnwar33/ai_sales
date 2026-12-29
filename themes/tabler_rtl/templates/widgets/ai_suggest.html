@@ -1,0 +1,21 @@
+{% set val = record.get(field.name, '') %}
+<div class="o-input-group">
+  <input
+    class="input"
+    type="text"
+    id="fld_{{ field.name }}"
+    name="{{ field.name }}"
+    value="{{ '' if val is none else val }}"
+    placeholder="{{ tr_label(field.placeholder, field.placeholder_en) }}"
+    {% if field.required %}required{% endif %}
+  >
+  <button
+    type="button"
+    class="btn o-ai-btn"
+    title="{{ 'اقتراح بالذكاء الاصطناعي' if locale == 'ar' else 'AI Suggest' }}"
+    {% if field.ai_endpoint %}hx-post="{{ field.ai_endpoint }}" hx-target="#fld_{{ field.name }}" hx-swap="outerHTML"{% endif %}
+  >
+    <i class="ti ti-sparkles" aria-hidden="true"></i>
+    <span>AI</span>
+  </button>
+</div>

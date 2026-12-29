@@ -9,6 +9,7 @@ from cli.aifw import scaffold_module
 from framework.kernel.errors import AppError
 from framework.kernel.loader import ModuleLoader, resolve_dependency_order
 from framework.kernel.manifest import ActionRegistry, ModuleManifest
+from framework.kernel.views import ViewRegistry
 
 
 @pytest.mark.unit
@@ -74,6 +75,15 @@ def test_scaffold_cli_creates_rls_module_loadable_by_module_loader(tmp_path: Pat
     action = reg.resolve_path("inventory")
     assert action is not None
     assert action.id == "inventory_pro.items"
+
+    # Declarative Python FormView is scaffolded and auto-registered via plugin hook
+    assert (mod_dir / "views.py").is_file()
+    view_reg = ViewRegistry()
+    loader.register_views(view_reg)
+    form_view = view_reg.get("inventory_pro.item_form")
+    assert form_view is not None
+    assert form_view.statusbar is not None
+    assert form_view.statusbar.widget == "statusbar"
 
     # Disabling skips loading completely
     loader_disabled = ModuleLoader()

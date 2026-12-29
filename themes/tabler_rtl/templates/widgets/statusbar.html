@@ -1,0 +1,14 @@
+<input type="hidden" name="{{ field.name }}" :value="stage">
+<div class="o-statusbar" role="group" aria-label="{{ tr_label(field.label, field.label_en) }}">
+  {% for opt in field.choices %}
+  <button
+    type="button"
+    class="o-status-step"
+    :aria-current="stage === '{{ opt.value }}' ? 'step' : 'false'"
+    @click="stage = '{{ opt.value }}'"
+  >
+    {% if opt.icon %}<i class="ti {{ opt.icon }}" aria-hidden="true"></i>{% endif %}
+    <span>{{ tr_label(opt.label, opt.label_en) }}</span>
+  </button>
+  {% endfor %}
+</div>

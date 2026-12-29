@@ -1,0 +1,208 @@
+{% set initial_tab = view.notebook[0].id if view.notebook else '' %}
+{% set initial_stage = record.get(view.statusbar.name, '') if view.statusbar else '' %}
+{% set title_val = record.get(view.title_field, '') %}
+<section
+  aria-labelledby="generic-sheet-heading"
+  data-view-id="{{ view.id }}"
+  data-action-id="{{ view.action_id }}"
+  data-form-mode="{{ form_mode }}"
+  x-data="{ tab: '{{ initial_tab }}', stage: '{{ initial_stage }}' }"
+>
+  <form id="generic-main-form" method="post" action="{{ form_action }}" hx-post="{{ form_action }}" novalidate>
+    <!-- Odoo 18+ Top Control Bar + Declarative Statusbar Widget -->
+    <div class="o-form-controlbar">
+      <div class="toolbar-group">
+        <button type="submit" class="btn btn-primary">
+          <i class="ti ti-device-floppy" aria-hidden="true"></i>
+          <span>{{ tr_label(view.save_label, view.save_label_en) }}</span>
+        </button>
+        <a
+          class="btn"
+          href="{{ view.back_url }}"
+          hx-get="{{ view.back_url }}"
+          hx-target="#app-main"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+        >
+          <i class="ti ti-arrow-back-up" aria-hidden="true"></i>
+          <span>{{ _('ui.back_to_list') }}</span>
+        </a>
+      </div>
+
+      {% if view.statusbar %}
+      {% set field = view.statusbar %}
+      {% include widget_template(field.widget) %}
+      {% endif %}
+    </div>
+
+    <!-- Odoo 18+ Full-Width Workspace (Form Sheet + Side Chatter Rail) -->
+    <div class="o-form-workspace" {% if not view.chatter_enabled %}style="grid-template-columns:1fr"{% endif %}>
+      <div class="o-form-sheet">
+        <div class="o-sheet-top">
+          <div class="o-sheet-hero">
+            <span class="o-avatar-lg" aria-hidden="true">
+              {{ (title_val[:1] | upper) if title_val else view.avatar_fallback }}
+            </span>
+            <div style="flex:1;min-inline-size:0">
+              <h1 id="generic-sheet-heading" style="position:absolute;clip:rect(0,0,0,0)">
+                {{ title_val or _('ui.create_record') }}
+              </h1>
+              <input
+                class="o-title-input"
+                type="text"
+                id="fld_{{ view.title_field }}"
+                name="{{ view.title_field }}"
+                value="{{ title_val }}"
+                placeholder="{{ tr_label(view.title_placeholder, view.title_placeholder_en) }}"
+                required
+              >
+              {% if view.header_widgets %}
+              <div style="margin-block-start:0.55rem;display:flex;flex-direction:column;gap:0.45rem">
+                {% for field in view.header_widgets %}
+                {% include widget_template(field.widget) %}
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if view.stat_buttons %}
+          <div class="o-stat-buttons">
+            {% for stat in view.stat_buttons %}
+            <div class="o-stat-btn">
+              <i class="ti {{ stat.icon }}" aria-hidden="true"></i>
+              <div>
+                <div class="o-stat-val">
+                  {% if stat.count_of %}
+                  {{ (record.get(stat.count_of) or []) | length }}
+                  {% else %}
+                  {{ record.get(stat.value_key, 0) }}
+                  {% endif %}
+                </div>
+                <div class="o-stat-lbl">{{ tr_label(stat.label, stat.label_en) }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Declarative Odoo Field Groups (2-Column Balanced Grid) -->
+        {% for grp in view.groups %}
+        {% if grp.title %}
+        <h2 style="margin:0 0 0.75rem;font-size:0.95rem;color:var(--text-muted)">{{ tr_label(grp.title, grp.title_en) }}</h2>
+        {% endif %}
+        <div class="o-group-grid">
+          {% for field in grp.fields %}
+          <div class="o-field-row">
+            <label for="fld_{{ field.name }}">{{ tr_label(field.label, field.label_en) }}</label>
+            {% include widget_template(field.widget) %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+
+        <!-- Declarative Notebook Tabs inside the Form Sheet -->
+        {% if view.notebook %}
+        <div class="odoo-tabs" role="tablist">
+          {% for tab in view.notebook %}
+          <button
+            type="button"
+            role="tab"
+            class="odoo-tab-btn"
+            :aria-selected="tab === '{{ tab.id }}'"
+            @click="tab = '{{ tab.id }}'"
+          >
+            {% if tab.icon %}<i class="ti {{ tab.icon }}" aria-hidden="true"></i>{% endif %}
+            <span>
+              {{ tr_label(tab.label, tab.label_en) }}
+              {% if tab.badge_count_of %}({{ (record.get(tab.badge_count_of) or []) | length }}){% endif %}
+            </span>
+          </button>
+          {% endfor %}
+        </div>
+
+        {% for tab in view.notebook %}
+        <div x-show="tab === '{{ tab.id }}'">
+          {% for field in tab.fields %}
+          {% if field.widget in ('one2many_table', 'textarea') %}
+          {% include widget_template(field.widget) %}
+          {% else %}
+          <div class="o-field-row" style="margin-block-end:0.75rem">
+            <label for="fld_{{ field.name }}">{{ tr_label(field.label, field.label_en) }}</label>
+            {% include widget_template(field.widget) %}
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+        {% endfor %}
+        {% endif %}
+      </div>
+
+      {% if view.chatter_enabled %}
+      <aside class="o-chatter-rail">
+        {% if view.chatter_summary %}
+        <div class="o-chatter-card">
+          <h2><i class="ti ti-link" aria-hidden="true"></i> <span>{{ tr_label(view.chatter_title, view.chatter_title_en) }}</span></h2>
+          <div style="display:flex;flex-direction:column;gap:0.55rem;font-size:0.86rem">
+            {% for line in view.chatter_summary %}
+            {% set raw_v = record.get(line.value_key) %}
+            <div>
+              <strong>{{ tr_label(line.label, line.label_en) }}:</strong>
+              <span style="color:var(--text-muted)">
+                {% if line.format == 'join_names' %}
+                {{ (raw_v | map(attribute='name') | join('، ')) if raw_v else line.fallback }}
+                {% elif line.format == 'count' %}
+                {{ (raw_v or []) | length }} {{ tr_label(line.suffix, line.suffix_en) }}
+                {% else %}
+                {{ raw_v or line.fallback }} {{ tr_label(line.suffix, line.suffix_en) if raw_v else '' }}
+                {% endif %}
+              </span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        {% if view.chatter_timeline_field %}
+        {% set timeline_items = record.get(view.chatter_timeline_field, []) %}
+        <div class="o-chatter-card">
+          <h2><i class="ti ti-timeline" aria-hidden="true"></i> <span>{{ tr_label(view.chatter_timeline_label, view.chatter_timeline_label_en) }}</span></h2>
+          {% if timeline_items %}
+          <ul class="o-timeline">
+            {% for item in timeline_items[:5] %}
+            <li class="o-timeline-item {% if item.get('is_done') %}is-done{% endif %}">
+              <div style="font-weight:700">{{ (item.get('activity_type') or '') | upper }} — {{ item.get('summary') or '' }}</div>
+              <div style="font-size:0.76rem;color:var(--text-muted);margin-block-start:0.2rem">{{ (item.get('created_at') or '')[:16] }}</div>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p style="margin:0;color:var(--text-muted);font-size:0.85rem">{{ _('ui.no_records') }}</p>
+          {% endif %}
+        </div>
+        {% endif %}
+      </aside>
+      {% endif %}
+    </div>
+  </form>
+
+  <!-- External HTML5 sibling forms for any One2many table fields (valid HTML, zero nested <form> tags) -->
+  {% if form_mode != 'create' %}
+  {% for tab in view.notebook %}
+  {% for field in tab.fields %}
+  {% if field.widget == 'one2many_table' and field.add_action_template %}
+  {% set add_url = field.add_action_template.replace('{record_id}', record.get('id', '')) %}
+  <form
+    id="o2m-add-{{ field.name }}"
+    method="post"
+    action="{{ add_url }}"
+    hx-post="{{ add_url }}"
+    novalidate
+  ></form>
+  <form id="o2m-action-{{ field.name }}" method="post" novalidate></form>
+  {% endif %}
+  {% endfor %}
+  {% endfor %}
+  {% endif %}
+</section>

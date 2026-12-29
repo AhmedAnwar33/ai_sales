@@ -1,0 +1,13 @@
+{% set selected_ids = record.get(field.name, []) %}
+{% set items = options.get(field.options_key, []) %}
+{% set tag_colors = {'blue': '#066fd1', 'odoo': '#714b67', 'emerald': '#2fb344', 'orange': '#f76707', 'rose': '#d63939', 'indigo': '#4263eb'} %}
+<div class="o-tag-pills" role="group" aria-label="{{ tr_label(field.label, field.label_en) }}">
+  {% for tag in items %}
+  {% set tid = tag.get(field.option_value_key, tag.get('id')) %}
+  {% set tname = tag.get(field.option_label_key, tag.get('name')) %}
+  <label class="o-tag-chip" style="--chip-color: {{ tag_colors.get(tag.get('color', 'blue'), '#066fd1') }}">
+    <input type="checkbox" name="{{ field.name }}" value="{{ tid }}" {% if tid in selected_ids %}checked{% endif %}>
+    <span>{{ tname }}</span>
+  </label>
+  {% endfor %}
+</div>
