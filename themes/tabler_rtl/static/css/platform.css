@@ -23,11 +23,13 @@
   --text-main: #182433;
   --text-muted: #64748b;
   --border-subtle: #e2e8f0;
+  --border: var(--border-subtle);
+  --surface-muted: var(--bg-surface-alt);
   --danger: #d63939;
-  --warning: #f59f00;
-  --success: #2fb344;
-  --shadow-sm: 0 1px 2px rgba(24, 36, 51, 0.05);
-  --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.12);
+  --warning: #d97706;
+  --success: #16a34a;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.14);
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -1464,4 +1466,286 @@ dialog::backdrop {
     flex-direction: row;
     flex-wrap: wrap;
   }
+}
+
+
+/* ============================================================================
+ * Tabler-Grade Visual Polish: Soft Badges, Smart Stat Pills, Campaign Kanban,
+ * Provider Cards, Outlined Buttons & Native <dialog> Vault/Test Wizards
+ * ============================================================================ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.62rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  background: var(--bg-surface-alt);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-soft-success {
+  background: color-mix(in srgb, var(--success) 13%, var(--bg-surface));
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 30%, transparent);
+}
+
+.badge-soft-warning {
+  background: color-mix(in srgb, var(--warning) 14%, var(--bg-surface));
+  color: var(--warning);
+  border-color: color-mix(in srgb, var(--warning) 32%, transparent);
+}
+
+.badge-soft-info,
+.badge-soft-primary {
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg-surface));
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.badge-soft-danger {
+  background: color-mix(in srgb, var(--danger) 13%, var(--bg-surface));
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+.badge-soft-neutral {
+  background: var(--bg-surface-alt);
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+}
+
+.btn-sm {
+  padding: 0.32rem 0.68rem;
+  font-size: 0.81rem;
+}
+
+.btn-success {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+.btn-success:hover {
+  background: color-mix(in srgb, var(--success) 86%, #000);
+  border-color: color-mix(in srgb, var(--success) 86%, #000);
+  color: #ffffff;
+}
+
+.btn-outline-primary {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-subtle));
+  color: var(--accent);
+}
+
+.btn-outline-primary:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-outline-success {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--success) 55%, var(--border-subtle));
+  color: var(--success);
+}
+
+.btn-outline-success:hover {
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.view-toggle-group {
+  display: inline-flex;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-surface-alt);
+}
+
+.view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.36rem 0.78rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.view-toggle-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Campaign Kanban Cards (Odoo-Style Smart Stat Pills) */
+.campaign-kanban-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(23rem, 1fr));
+  gap: 1rem;
+}
+
+.campaign-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: calc(var(--radius) + 2px);
+  box-shadow: var(--shadow-sm);
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.campaign-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-subtle));
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.campaign-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.campaign-card-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.4;
+}
+
+.campaign-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.81rem;
+  color: var(--text-muted);
+  margin-block-start: 0.25rem;
+}
+
+.smart-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.o-smart-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.34rem 0.68rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  font-size: 0.8rem;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.o-smart-pill strong {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.campaign-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-block-start: 0.65rem;
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+/* Stage 2 Tool Picker Cards (2-Column Polished Grid) */
+.provider-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(21rem, 1fr));
+  gap: 0.7rem;
+}
+
+.provider-pick-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.82rem 0.95rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.provider-pick-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-subtle));
+  background: var(--bg-surface-alt);
+}
+
+.provider-pick-card.is-disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.provider-pick-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text-main);
+}
+
+.provider-pick-desc {
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  margin-block-start: 0.18rem;
+}
+
+/* Subtle Table Polish */
+table.data-table th {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+table.data-table tbody th {
+  font-size: 0.9rem;
+  color: var(--text-main);
+}
+
+table.data-table tbody tr:hover td,
+table.data-table tbody tr:hover th {
+  background: color-mix(in srgb, var(--accent) 4%, var(--bg-surface));
+}
+
+/* Vault & Live Test Wizard Dialog Body/Footer */
+.wizard-body {
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.wizard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.85rem 1.25rem;
+  border-block-start: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
 }

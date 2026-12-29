@@ -4,6 +4,7 @@
   aria-labelledby="studio-heading"
   x-data="{
     tab: '{{ active_tab }}',
+    campaignsView: 'kanban',
     builderOpen: {{ 'true' if open_builder else 'false' }},
     step: 1,
     websiteUrl: '{{ (ec.source_website_url if ec else '') | e }}',
@@ -283,32 +284,44 @@
           </div>
         </div>
 
-        <!-- STAGE 2: Discovery Tools Waterfall -->
+        <!-- STAGE 2: Discovery Tools Waterfall (2-Column Polished Cards) -->
         <div x-show="step === 2" style="margin-block-end:1rem">
-          <div style="font-weight:700;font-size:0.9rem;margin-block-end:0.5rem">{{ _('ai_sales.field_discovery_sources') }}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-block-end:0.75rem">
+            <div style="font-weight:800;font-size:0.95rem">
+              <i class="ti ti-world-search" aria-hidden="true" style="color:var(--accent)"></i>
+              <span>{{ _('ai_sales.field_discovery_sources') }}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem">
+              <label for="wf_max_c" style="font-size:0.84rem;font-weight:700">{{ _('ai_sales.wf_max_companies') }}:</label>
+              <input id="wf_max_c" class="input" type="number" name="wf_max_companies" min="1" max="50" value="{{ wf.max_companies }}" style="inline-size:4.5rem;padding:0.35rem 0.5rem">
+            </div>
+          </div>
           {% set sel_src = ec.discovery_sources if ec else ['osm_overpass', 'mena_portals', 'brave', 'serper'] %}
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.6rem;margin-block-end:0.85rem">
+          <div class="provider-pick-grid" style="margin-block-end:0.85rem">
             {% for adp in tenant_settings.adapters %}
             {% if adp.stage == 2 %}
-            <label class="card" style="padding:0.65rem 0.8rem;display:flex;align-items:center;justify-content:space-between;gap:0.5rem;opacity:{{ '1' if adp.enabled else '0.5' }}">
-              <span style="display:inline-flex;align-items:center;gap:0.45rem;font-size:0.86rem">
-                <input type="checkbox" name="discovery_sources" value="{{ adp.id }}" {% if adp.id in sel_src and adp.enabled %}checked{% endif %} {% if not adp.enabled %}disabled{% endif %}>
-                <span>{{ _(adp.label_key) }}</span>
+            <label class="provider-pick-card {% if not adp.enabled %}is-disabled{% endif %}">
+              <span style="display:flex;align-items:flex-start;gap:0.6rem">
+                <input type="checkbox" name="discovery_sources" value="{{ adp.id }}" {% if adp.id in sel_src and adp.enabled %}checked{% endif %} {% if not adp.enabled %}disabled{% endif %} style="margin-top:0.2rem">
+                <span>
+                  <div class="provider-pick-title">{{ _(adp.label_key) }}</div>
+                  <div class="provider-pick-desc">{{ _(adp.desc_key) }}</div>
+                </span>
               </span>
-              <span class="badge">{{ _('ai_sales.status_ready') if adp.ready else (_('ai_sales.status_disabled') if not adp.enabled else _('ai_sales.status_needs_key')) }}</span>
+              {% if adp.ready %}
+              <span class="badge badge-soft-success"><i class="ti ti-check" aria-hidden="true"></i> {{ _('ai_sales.status_ready') }}</span>
+              {% elif not adp.enabled %}
+              <span class="badge badge-soft-danger">{{ _('ai_sales.status_disabled') }}</span>
+              {% else %}
+              <span class="badge badge-soft-warning">{{ _('ai_sales.vault_no_key') }}</span>
+              {% endif %}
             </label>
             {% endif %}
             {% endfor %}
           </div>
-          <div class="o-group-grid">
-            <div class="o-field-row">
-              <label for="wf_max_c">{{ _('ai_sales.wf_max_companies') }}</label>
-              <input id="wf_max_c" class="input" type="number" name="wf_max_companies" min="1" max="50" value="{{ wf.max_companies }}">
-            </div>
-            <div class="o-field-row">
-              <label for="wf_apify">Apify Actor ID</label>
-              <input id="wf_apify" class="input" type="text" name="wf_apify_actor_id" value="{{ wf.apify_actor_id }}">
-            </div>
+          <div class="o-field-row" style="max-inline-size:28rem">
+            <label for="wf_apify">Apify Actor ID</label>
+            <input id="wf_apify" class="input" type="text" name="wf_apify_actor_id" value="{{ wf.apify_actor_id }}">
           </div>
         </div>
 
@@ -450,9 +463,80 @@
       </form>
     </div>
 
-    <!-- Saved Campaigns List -->
-    <div class="card" style="padding:1rem">
-      <h2 style="margin:0 0 0.75rem;font-size:1rem">{{ _('ai_sales.saved_campaigns_title') }}</h2>
+    <!-- Saved Campaigns (Kanban Cards + List View Switcher) -->
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.65rem;margin-block:0.5rem 0.85rem">
+      <h2 style="margin:0;font-size:1.05rem">{{ _('ai_sales.saved_campaigns_title') }} ({{ campaigns | length }})</h2>
+      <div class="view-toggle-group" role="group" aria-label="{{ _('ai_sales.saved_campaigns_title') }}">
+        <button type="button" class="view-toggle-btn" :aria-pressed="String(campaignsView === 'kanban')" @click="campaignsView = 'kanban'">
+          <i class="ti ti-layout-grid" aria-hidden="true"></i>
+          <span>{{ _('ui.view_kanban') }}</span>
+        </button>
+        <button type="button" class="view-toggle-btn" :aria-pressed="String(campaignsView === 'list')" @click="campaignsView = 'list'">
+          <i class="ti ti-list" aria-hidden="true"></i>
+          <span>{{ _('ui.view_list') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- KANBAN CARDS VIEW -->
+    <div x-show="campaignsView === 'kanban'" class="campaign-kanban-grid">
+      {% for c in campaigns %}
+      <article class="campaign-card">
+        <div class="campaign-card-head">
+          <div>
+            <h3 class="campaign-card-title">
+              {% if c.is_lookalike %}<i class="ti ti-sparkles" aria-hidden="true" style="color:var(--warning)"></i>{% endif %}
+              {{ c.name }}
+            </h3>
+            <div class="campaign-card-meta">
+              <span>{{ c.sector }} · {{ c.country }}</span>
+              <span class="badge badge-soft-info">{{ c.autonomy_mode }}</span>
+              {% if c.schedule_interval != 'manual' %}<span class="badge badge-soft-neutral">{{ c.schedule_interval }}</span>{% endif %}
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-block-start:0.25rem">
+              {{ _('ai_sales.card_sources_prefix') }}: {{ c.discovery_sources | join(' + ') }}
+            </div>
+          </div>
+          {% if c.status == 'completed' %}
+          <span class="badge badge-soft-success">{{ _('ai_sales.camp_status_completed') }}</span>
+          {% elif c.status == 'waiting_human' %}
+          <span class="badge badge-soft-warning">{{ _('ai_sales.camp_status_hitl') }}</span>
+          {% else %}
+          <span class="badge badge-soft-info">{{ _('ai_sales.camp_status_ready') }}</span>
+          {% endif %}
+        </div>
+
+        <div class="smart-pills-row">
+          <span class="o-smart-pill"><i class="ti ti-activity" aria-hidden="true"></i> <strong>{{ c.runs_count }}</strong> {{ _('ai_sales.unit_runs') }}</span>
+          <span class="o-smart-pill"><i class="ti ti-building" aria-hidden="true"></i> <strong>{{ c.leads_count }}</strong> {{ _('ai_sales.unit_leads') }}</span>
+          <span class="o-smart-pill"><i class="ti ti-shield-check" aria-hidden="true"></i> <strong>{{ c.approvals_count }}</strong> {{ _('ai_sales.unit_approvals') }}</span>
+          <span class="o-smart-pill"><i class="ti ti-mail" aria-hidden="true"></i> <strong>{{ c.inbox_count }}</strong> {{ _('ai_sales.unit_inbox') }}</span>
+          <span class="o-smart-pill"><i class="ti ti-building-skyscraper" aria-hidden="true"></i> <strong>{{ c.odoo_count }}</strong> Odoo</span>
+        </div>
+
+        <div class="campaign-card-actions">
+          <form method="post" action="/app/ai-sales-studio/campaigns/{{ c.id }}/run" style="margin:0">
+            <button type="submit" class="btn btn-sm btn-success">
+              <i class="ti ti-player-play" aria-hidden="true"></i>
+              <span>{{ _('ai_sales.run_campaign_now') }}</span>
+            </button>
+          </form>
+          <a class="btn btn-sm btn-outline-primary" href="/app/ai-sales-studio?edit_campaign={{ c.id }}" hx-get="/app/ai-sales-studio?edit_campaign={{ c.id }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+            <i class="ti ti-adjustments-horizontal" aria-hidden="true"></i>
+            <span>{{ _('ai_sales.edit_8_stages') }}</span>
+          </a>
+          {% if c.runs_count > 0 %}
+          <button type="button" class="btn btn-sm" @click="tab = 'runs'">{{ _('ai_sales.last_run_link') }}</button>
+          {% endif %}
+        </div>
+      </article>
+      {% else %}
+      <div class="card" style="color:var(--text-muted)">{{ _('ui.no_records') }}</div>
+      {% endfor %}
+    </div>
+
+    <!-- LIST TABLE VIEW -->
+    <div x-show="campaignsView === 'list'" class="card" style="padding:1rem">
       <div class="table-wrapper">
         <table class="data-table">
           <thead>
@@ -470,24 +554,24 @@
             <tr>
               <th scope="row">
                 {{ c.name }}
-                {% if c.is_lookalike %}<span class="badge" style="color:var(--accent)">Lookalike</span>{% endif %}
+                {% if c.is_lookalike %}<span class="badge badge-soft-info">Lookalike</span>{% endif %}
               </th>
-              <td><span class="badge">{{ c.sector }}</span> · {{ c.country }}</td>
-              <td><span class="badge">{{ c.autonomy_mode }}</span></td>
+              <td><span class="badge badge-soft-neutral">{{ c.sector }}</span> · {{ c.country }}</td>
+              <td><span class="badge badge-soft-info">{{ c.autonomy_mode }}</span></td>
               <td>{{ c.schedule_interval }}</td>
               <td>
-                <span class="badge">{{ c.leads_count }} {{ _('ai_sales.unit_leads') }}</span>
-                <span class="badge">{{ c.runs_count }} {{ _('ai_sales.unit_runs') }}</span>
-                <span class="badge">{{ c.odoo_count }} Odoo</span>
+                <span class="badge badge-soft-neutral">{{ c.leads_count }} {{ _('ai_sales.unit_leads') }}</span>
+                <span class="badge badge-soft-neutral">{{ c.runs_count }} {{ _('ai_sales.unit_runs') }}</span>
+                <span class="badge badge-soft-success">{{ c.odoo_count }} Odoo</span>
               </td>
               <td>
                 <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
-                  <a class="btn" style="padding:0.3rem 0.65rem;font-size:0.82rem" href="/app/ai-sales-studio?edit_campaign={{ c.id }}" hx-get="/app/ai-sales-studio?edit_campaign={{ c.id }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+                  <a class="btn btn-sm btn-outline-primary" href="/app/ai-sales-studio?edit_campaign={{ c.id }}" hx-get="/app/ai-sales-studio?edit_campaign={{ c.id }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
                     <i class="ti ti-edit" aria-hidden="true"></i>
                     <span>{{ _('ai_sales.edit_8_stages') }}</span>
                   </a>
                   <form method="post" action="/app/ai-sales-studio/campaigns/{{ c.id }}/run" style="margin:0">
-                    <button type="submit" class="btn btn-primary" style="padding:0.3rem 0.65rem;font-size:0.82rem">
+                    <button type="submit" class="btn btn-sm btn-success">
                       <i class="ti ti-player-play" aria-hidden="true"></i>
                       <span>{{ _('ai_sales.run_8_stages') }}</span>
                     </button>

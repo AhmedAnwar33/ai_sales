@@ -177,10 +177,20 @@ class AISalesStudioService:
             ).scalars().all()
             leads = (await session.execute(select(SalesLead))).scalars().all()
             runs = (await session.execute(select(SalesWorkflowRun))).scalars().all()
+            msgs = (await session.execute(select(OutreachMessage.lead_id))).all()
 
+        lead_to_camp = {str(lead.id): str(lead.campaign_id) for lead in leads if lead.campaign_id}
         lead_counts = Counter(str(lead.campaign_id) for lead in leads if lead.campaign_id)
         odoo_counts = Counter(str(lead.campaign_id) for lead in leads if lead.campaign_id and lead.odoo_lead_id)
+        approval_counts = Counter(
+            str(lead.campaign_id) for lead in leads if lead.campaign_id and lead.approval_status == "pending"
+        )
+        inbox_counts = Counter(lead_to_camp[str(m[0])] for m in msgs if str(m[0]) in lead_to_camp)
         run_counts = Counter(str(r.campaign_id) for r in runs if r.campaign_id)
+        last_run_status: dict[str, str] = {}
+        for r in runs:
+            if r.campaign_id and str(r.campaign_id) not in last_run_status:
+                last_run_status[str(r.campaign_id)] = r.status
 
         out: list[dict[str, Any]] = []
         for c in campaigns:
@@ -207,8 +217,11 @@ class AISalesStudioService:
                     "workflow_config": {**DEFAULT_WORKFLOW_CONFIG, **dict(c.workflow_config_json or {})},
                     "is_lookalike": bool(c.is_lookalike),
                     "is_active": bool(c.is_active),
+                    "status": last_run_status.get(cid, "ready"),
                     "leads_count": lead_counts.get(cid, 0),
                     "runs_count": run_counts.get(cid, 0),
+                    "approvals_count": approval_counts.get(cid, 0),
+                    "inbox_count": inbox_counts.get(cid, 0),
                     "odoo_count": odoo_counts.get(cid, 0),
                 }
             )

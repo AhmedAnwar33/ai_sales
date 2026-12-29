@@ -413,6 +413,15 @@ async def test_pluggable_adapters_and_tenant_settings_switchboard_rls(migrated_t
         assert body_a["configured_keys"]["brave_api_key"] is True
         assert body_a["daily_email_cap"] == 35
 
+        # Live adapter diagnostics respect Vault & disabled switchboard
+        t_brave = (await client.post("/api/v1/ai-sales/settings/test-adapter/brave", headers=headers_a)).json()
+        assert t_brave["ok"] is True
+        assert t_brave["status"] == "ready"
+
+        t_apify = (await client.post("/api/v1/ai-sales/settings/test-adapter/apify", headers=headers_a)).json()
+        assert t_apify["ok"] is False
+        assert t_apify["status"] == "disabled"
+
         # Tenant B remains isolated (sees default cap 20, no apify disabled, no brave key)
         body_b = (await client.get("/api/v1/ai-sales/settings", headers=headers_b)).json()
         assert body_b["disabled_adapters"] == []

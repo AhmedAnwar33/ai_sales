@@ -744,3 +744,120 @@ msgstr "نهاية الإرسال (ساعة)"
 
 msgid "ai_sales.snippet_title"
 msgstr "كود التقاط عملاء موقعك (Website Live Lead Snippet)"
+
+msgid "ai_sales.vault_col_category"
+msgstr "الفئة"
+
+msgid "ai_sales.vault_col_cost"
+msgstr "التكلفة"
+
+msgid "ai_sales.vault_col_setup"
+msgstr "إعداد المفتاح والفحص"
+
+msgid "ai_sales.vault_key_saved"
+msgstr "مفتاح محفوظ في DB"
+
+msgid "ai_sales.vault_no_key"
+msgstr "بدون مفتاح"
+
+msgid "ai_sales.vault_btn_key"
+msgstr "مفتاح"
+
+msgid "ai_sales.vault_btn_test"
+msgstr "فحص"
+
+msgid "ai_sales.vault_modal_subtitle"
+msgstr "يُشفّر المفتاح فوراً عبر MultiFernet ويُخزّن في قاعدة البيانات (tenant_secrets)."
+
+msgid "ai_sales.vault_api_key_label"
+msgstr "أدخل مفتاح API السري"
+
+msgid "ai_sales.vault_save_encrypted"
+msgstr "حفظ مشفّراً في الخزنة"
+
+msgid "ai_sales.vault_test_subtitle"
+msgstr "نتيجة الفحص الحي للجاهزية والاتصال"
+
+msgid "ai_sales.vault_testing_now"
+msgstr "جارٍ فحص الأداة والمفتاح في الخزنة..."
+
+msgid "ai_sales.card_sources_prefix"
+msgstr "المصادر"
+
+msgid "ai_sales.camp_status_completed"
+msgstr "مكتمل"
+
+msgid "ai_sales.camp_status_hitl"
+msgstr "بانتظار الاعتماد"
+
+msgid "ai_sales.camp_status_ready"
+msgstr "جاهز للتشغيل"
+
+msgid "ai_sales.unit_approvals"
+msgstr "موافقات"
+
+msgid "ai_sales.unit_inbox"
+msgstr "محادثات"
+
+msgid "ai_sales.run_campaign_now"
+msgstr "تشغيل الحملة الآن"
+
+msgid "ai_sales.last_run_link"
+msgstr "آخر تشغيل ←"
+
+msgid "ai_sales.desc_osm_overpass"
+msgstr "خرائط أعمال حية لمصر والسعودية والإمارات مجاناً بدون مفتاح"
+
+msgid "ai_sales.desc_mena_portals"
+msgstr "أخبار المشاريع والترسيات والمناقصات القطاعية عبر RSS"
+
+msgid "ai_sales.desc_google_places"
+msgstr "بحث خرائط جوجل الرسمي مع المواقع والهواتف والتقييمات"
+
+msgid "ai_sales.desc_brave"
+msgstr "محرك بحث مستقل آمن تجارياً لـ SaaS"
+
+msgid "ai_sales.desc_serper"
+msgstr "بحث جوجل المباشر لاستعلامات التوظيف والـ ERP"
+
+msgid "ai_sales.desc_apify"
+msgstr "تشغيل Actors جاهزة (Google Maps / Directories) عبر API v2"
+
+msgid "ai_sales.desc_meta_ads"
+msgstr "رصد المعلنين النشطين قانونياً عبر Meta Ad Library"
+
+msgid "ai_sales.desc_social_indexed"
+msgstr "رصد طلبات الـ ERP المفهرسة على LinkedIn وFacebook بدون Scraping مخالف"
+
+msgid "ai_sales.desc_crawl4ai"
+msgstr "زحف مهذّب لصفحات /about و/team و/careers مجاناً"
+
+msgid "ai_sales.desc_firecrawl"
+msgstr "قراءة مواقع React وNext.js الحديثة بـ Firecrawl API v2"
+
+msgid "ai_sales.desc_apollo"
+msgstr "إثراء صناع القرار بمفتاحك المشفّر (BYOK)"
+
+msgid "ai_sales.desc_hunter"
+msgstr "استخراج إيميلات الدومين الموثّقة (BYOK)"
+
+msgid "ai_sales.desc_reacher"
+msgstr "التحقق من البريد عبر MX وReacher SMTP"
+
+msgid "ai_sales.desc_email_1to1"
+msgstr "إرسال بريد 1:1 محمي بـ PDPL وحد يومي وDry-Run"
+
+msgid "ai_sales.desc_linkedin"
+msgstr "طابور تواصل مساعد آمن عبر LinkedIn بدون أتمتة مخالفة"
+
+msgid "ai_sales.desc_whatsapp"
+msgstr "واتساب للموافقين صراحةً فقط (PDPL Opt-In)"
+
+msgid "ai_sales.desc_odoo19"
+msgstr "إنشاء فرص حية عبر /json/2 مع fallback تلقائي لـ XML-RPC"
+
+msgid "ai_sales.desc_hubspot"
+msgstr "محوّل بديل لإنشاء الصفقات على HubSpot CRM"
+
+msgid "ai_sales.desc_local_only"
+msgstr "العمل محلياً داخل لوحة Kanban وصندوق الوارد"

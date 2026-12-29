@@ -744,3 +744,120 @@ msgstr "End Hour"
 
 msgid "ai_sales.snippet_title"
 msgstr "Website Live Lead Capture Snippet"
+
+msgid "ai_sales.vault_col_category"
+msgstr "Category"
+
+msgid "ai_sales.vault_col_cost"
+msgstr "Cost"
+
+msgid "ai_sales.vault_col_setup"
+msgstr "Key Setup & Test"
+
+msgid "ai_sales.vault_key_saved"
+msgstr "Key Saved in DB"
+
+msgid "ai_sales.vault_no_key"
+msgstr "No Key"
+
+msgid "ai_sales.vault_btn_key"
+msgstr "Key"
+
+msgid "ai_sales.vault_btn_test"
+msgstr "Test"
+
+msgid "ai_sales.vault_modal_subtitle"
+msgstr "Encrypted immediately via MultiFernet and stored in PostgreSQL (tenant_secrets)."
+
+msgid "ai_sales.vault_api_key_label"
+msgstr "Enter Secret API Key"
+
+msgid "ai_sales.vault_save_encrypted"
+msgstr "Save Encrypted to Vault"
+
+msgid "ai_sales.vault_test_subtitle"
+msgstr "Live readiness & connectivity diagnostic result"
+
+msgid "ai_sales.vault_testing_now"
+msgstr "Testing adapter & encrypted Vault credentials..."
+
+msgid "ai_sales.card_sources_prefix"
+msgstr "Sources"
+
+msgid "ai_sales.camp_status_completed"
+msgstr "Completed"
+
+msgid "ai_sales.camp_status_hitl"
+msgstr "Awaiting HITL"
+
+msgid "ai_sales.camp_status_ready"
+msgstr "Ready to Run"
+
+msgid "ai_sales.unit_approvals"
+msgstr "approvals"
+
+msgid "ai_sales.unit_inbox"
+msgstr "threads"
+
+msgid "ai_sales.run_campaign_now"
+msgstr "Run Campaign Now"
+
+msgid "ai_sales.last_run_link"
+msgstr "Last Run"
+
+msgid "ai_sales.desc_osm_overpass"
+msgstr "Free live OpenStreetMap business maps for Egypt, KSA & UAE"
+
+msgid "ai_sales.desc_mena_portals"
+msgstr "Public MENA project tenders, awards & hiring RSS signals"
+
+msgid "ai_sales.desc_google_places"
+msgstr "Official Google Places API with websites, phones & ratings"
+
+msgid "ai_sales.desc_brave"
+msgstr "Independent SaaS-safe web search engine"
+
+msgid "ai_sales.desc_serper"
+msgstr "Direct Google Search results for ERP & hiring queries"
+
+msgid "ai_sales.desc_apify"
+msgstr "Run Apify Actors (Google Maps / Directories) via API v2"
+
+msgid "ai_sales.desc_meta_ads"
+msgstr "Detect active advertisers legally via Meta Ad Library"
+
+msgid "ai_sales.desc_social_indexed"
+msgstr "Indexed ERP buying intent on LinkedIn/FB/X without unauthorized scraping"
+
+msgid "ai_sales.desc_crawl4ai"
+msgstr "Polite multi-page profiling (/about, /team, /careers) at $0"
+
+msgid "ai_sales.desc_firecrawl"
+msgstr "Modern React/Next.js scraping via Firecrawl API v2"
+
+msgid "ai_sales.desc_apollo"
+msgstr "Bring-Your-Own-Key decision-maker enrichment via Apollo.io"
+
+msgid "ai_sales.desc_hunter"
+msgstr "Verified domain email search via Hunter.io (BYOK)"
+
+msgid "ai_sales.desc_reacher"
+msgstr "Email deliverability check via MX & Reacher SMTP"
+
+msgid "ai_sales.desc_email_1to1"
+msgstr "PDPL-guarded 1:1 SMTP email with daily cap & dry-run"
+
+msgid "ai_sales.desc_linkedin"
+msgstr "Compliant human-assisted LinkedIn queue"
+
+msgid "ai_sales.desc_whatsapp"
+msgstr "Strict PDPL Opt-In-only WhatsApp channel"
+
+msgid "ai_sales.desc_odoo19"
+msgstr "Live crm.lead creation via /json/2 with XML-RPC fallback"
+
+msgid "ai_sales.desc_hubspot"
+msgstr "Swappable HubSpot CRM deals connector"
+
+msgid "ai_sales.desc_local_only"
+msgstr "Local Kanban pipeline & inbox workspace only"

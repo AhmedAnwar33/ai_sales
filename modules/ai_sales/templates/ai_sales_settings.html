@@ -1,4 +1,40 @@
-<section aria-labelledby="ai-sales-settings-heading" x-data="{ tab: '{{ active_tab }}' }">
+<section
+  aria-labelledby="ai-sales-settings-heading"
+  x-data="{
+    tab: '{{ active_tab }}',
+    vaultAdapterId: '',
+    vaultAdapterLabel: '',
+    vaultSecretField: '',
+    vaultIsOdoo: false,
+    testLoading: false,
+    testRes: null,
+    openVaultModal(id, label, secretField) {
+      this.vaultAdapterId = id;
+      this.vaultAdapterLabel = label;
+      this.vaultSecretField = secretField;
+      this.vaultIsOdoo = (secretField === 'odoo_connection');
+      const dlg = document.getElementById('vault-key-wizard');
+      if (dlg && !dlg.open) dlg.showModal();
+    },
+    async runAdapterTest(id, label) {
+      this.testLoading = true;
+      this.testRes = { adapter_id: id, label, ok: null, status: 'testing', latency_ms: 0, detail: '...' };
+      const dlg = document.getElementById('adapter-test-wizard');
+      if (dlg && !dlg.open) dlg.showModal();
+      try {
+        const res = await fetch('/app/ai-sales-settings/test-adapter/' + encodeURIComponent(id), {
+          method: 'POST',
+          headers: { 'X-CSRF-Token': (window.AIFW && window.AIFW.getCsrfToken) ? window.AIFW.getCsrfToken() : '' }
+        });
+        const data = await res.json();
+        this.testRes = { ...data, label };
+      } catch (err) {
+        this.testRes = { adapter_id: id, label, ok: false, status: 'error', latency_ms: 0, detail: String(err) };
+      }
+      this.testLoading = false;
+    }
+  }"
+>
   <div class="o-form-controlbar" style="margin-block-end:1rem">
     <div>
       <h1 id="ai-sales-settings-heading" style="margin:0;font-size:1.35rem">{{ _('ai_sales.settings_title') }}</h1>
@@ -379,34 +415,140 @@ async function sendLeadToAISales(formEl) {
 &lt;/script&gt;</code></pre>
       </div>
 
-      <!-- 3.5 Encrypted MultiFernet DB Vault (Search, Scrapers, BYOK, Odoo 19, HubSpot) -->
+      <!-- 3.5 Encrypted MultiFernet DB Vault Table (Key Wizard + Live Test Wizard) -->
       <div class="card" style="padding:1rem">
         <h2 style="margin:0 0 0.3rem;font-size:1.02rem">
-          <i class="ti ti-lock" aria-hidden="true" style="color:var(--success)"></i>
+          <i class="ti ti-key" aria-hidden="true" style="color:var(--accent)"></i>
           <span>{{ _('ai_sales.settings_vault_title') }}</span>
         </h2>
         <p style="margin:0 0 0.85rem;font-size:0.83rem;color:var(--text-muted)">{{ _('ai_sales.settings_vault_subtitle') }}</p>
 
-        <div class="o-group-grid" style="margin-block-end:1rem">
-          <div class="o-field-row"><label>Brave API Key {% if settings.configured_keys.get('brave_api_key') %}<span class="badge" style="color:var(--success)">DB✓</span>{% endif %}</label><input class="input" type="password" name="key_brave_api_key" autocomplete="off" placeholder="BSA..."></div>
-          <div class="o-field-row"><label>Serper API Key {% if settings.configured_keys.get('serper_api_key') %}<span class="badge" style="color:var(--success)">DB✓</span>{% endif %}</label><input class="input" type="password" name="key_serper_api_key" autocomplete="off" placeholder="serper..."></div>
-          <div class="o-field-row"><label>Google Places API Key {% if settings.configured_keys.get('google_places_api_key') %}<span class="badge" style="color:var(--success)">DB✓</span>{% endif %}</label><input class="input" type="password" name="key_google_places_api_key" autocomplete="off" placeholder="AIza..."></div>
-          <div class="o-field-row"><label>Apify API Token {% if settings.configured_keys.get('apify_api_token') %}<span class="badge" style="color:var(--success)">DB✓</span>{% endif %}</label><input class="input" type="password" name="key_apify_api_token" autocomplete="off" placeholder="apify_api_..."></div>
-          <div class="o-field-row"><label>Meta Ad Library Token {% if settings.configured_keys.get('meta_access_token') %}<span class="badge" style="color:var(--success)">DB✓</span>{% endif %}</label><input class="input" type="password" name="key_meta_access_token" autocomplete="off" placeholder="EAAG..."></div>
-          <div class="o-field-row"><label>Firecrawl API Key {% if settings.configured_keys.get('firecrawl_api_key') %}<span class="badge" style="color:var(--success)">DB✓</span>{% endif %}</label><input class="input" type="password" name="key_firecrawl_api_key" autocomplete="off" placeholder="fc-..."></div>
-          <div class="o-field-row"><label>Apollo.io BYOK Key {% if settings.configured_keys.get('apollo_api_key') %}<span class="badge" style="color:var(--success)">DB✓</span>{% endif %}</label><input class="input" type="password" name="key_apollo_api_key" autocomplete="off" placeholder="apollo..."></div>
-          <div class="o-field-row"><label>Hunter.io BYOK Key {% if settings.configured_keys.get('hunter_api_key') %}<span class="badge" style="color:var(--success)">DB✓</span>{% endif %}</label><input class="input" type="password" name="key_hunter_api_key" autocomplete="off" placeholder="hunter..."></div>
-          <div class="o-field-row"><label>HubSpot Access Token {% if settings.configured_keys.get('hubspot_access_token') %}<span class="badge" style="color:var(--success)">DB✓</span>{% endif %}</label><input class="input" type="password" name="key_hubspot_access_token" autocomplete="off" placeholder="pat-..."></div>
-        </div>
-
-        <h3 style="margin:0.5rem 0 0.65rem;font-size:0.95rem">{{ _('ai_sales.settings_odoo_section') }}</h3>
-        <div class="o-group-grid">
-          <div class="o-field-row"><label>Odoo 19 Base URL</label><input class="input" type="url" name="odoo_base_url" value="{{ settings.odoo.base_url }}" placeholder="http://127.0.0.1:8069"></div>
-          <div class="o-field-row"><label>Odoo Database</label><input class="input" type="text" name="odoo_database" value="{{ settings.odoo.database }}" placeholder="odoo19_prod"></div>
-          <div class="o-field-row"><label>Odoo Username</label><input class="input" type="text" name="odoo_username" value="{{ settings.odoo.username }}" placeholder="admin@company.com"></div>
-          <div class="o-field-row"><label>Odoo API Key {% if settings.odoo.has_api_key %}<span class="badge" style="color:var(--success)">DB✓</span>{% endif %}</label><input class="input" type="password" name="odoo_api_key" autocomplete="off" placeholder="••••••••"></div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ _('ai_sales.settings_col_tool') }}</th>
+                <th scope="col">{{ _('ai_sales.vault_col_category') }}</th>
+                <th scope="col">{{ _('ai_sales.settings_col_status') }}</th>
+                <th scope="col">{{ _('ai_sales.vault_col_cost') }}</th>
+                <th scope="col">{{ _('ai_sales.vault_col_setup') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for adp in settings.adapters %}
+              <tr>
+                <th scope="row">
+                  <div>{{ _(adp.label_key) }}</div>
+                  <div style="font-size:0.75rem;color:var(--text-muted);font-weight:500">{{ adp.id }}</div>
+                </th>
+                <td><span class="badge badge-soft-neutral">{{ adp.category_label }}</span></td>
+                <td>
+                  {% if not adp.enabled %}
+                  <span class="badge badge-soft-danger"><i class="ti ti-ban" aria-hidden="true"></i> {{ _('ai_sales.status_disabled') }}</span>
+                  {% elif adp.has_key %}
+                  <span class="badge badge-soft-success"><i class="ti ti-lock-check" aria-hidden="true"></i> {{ _('ai_sales.vault_key_saved') }}</span>
+                  {% else %}
+                  <span class="badge badge-soft-warning">{{ _('ai_sales.vault_no_key') }}</span>
+                  {% endif %}
+                </td>
+                <td style="font-size:0.83rem;color:var(--text-muted)">{{ adp.cost_hint }}</td>
+                <td>
+                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+                    {% if adp.secret_field %}
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary"
+                      @click="openVaultModal('{{ adp.id }}', '{{ _(adp.label_key) | e }}', '{{ adp.secret_field }}')"
+                    >
+                      <i class="ti ti-key" aria-hidden="true"></i>
+                      <span>{{ _('ai_sales.vault_btn_key') }}</span>
+                    </button>
+                    {% endif %}
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-success"
+                      @click="runAdapterTest('{{ adp.id }}', '{{ _(adp.label_key) | e }}')"
+                    >
+                      <i class="ti ti-activity-heartbeat" aria-hidden="true"></i>
+                      <span>{{ _('ai_sales.vault_btn_test') }}</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
   </form>
+
+  <!-- Native <dialog> Key Vault Wizard Modal -->
+  <dialog id="vault-key-wizard" class="aifw-wizard-dialog" closedby="any" aria-labelledby="vault-wizard-title">
+    <form method="post" action="/app/ai-sales-settings/vault-key">
+      <input type="hidden" name="secret_field" :value="vaultSecretField">
+      <div class="wizard-header">
+        <div class="wizard-title-wrap">
+          <i class="ti ti-key" aria-hidden="true" style="color:var(--accent);font-size:1.3rem"></i>
+          <div>
+            <h2 id="vault-wizard-title" style="margin:0;font-size:1.02rem" x-text="vaultAdapterLabel"></h2>
+            <div style="font-size:0.78rem;color:var(--text-muted)">{{ _('ai_sales.vault_modal_subtitle') }}</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('vault-key-wizard').close()">×</button>
+      </div>
+      <div class="wizard-body">
+        <template x-if="!vaultIsOdoo">
+          <div class="form-field" style="margin:0">
+            <label for="vault_secret_input">{{ _('ai_sales.vault_api_key_label') }}</label>
+            <input id="vault_secret_input" class="input" type="password" name="secret_value" autocomplete="off" required placeholder="••••••••••••">
+          </div>
+        </template>
+        <template x-if="vaultIsOdoo">
+          <div style="display:flex;flex-direction:column;gap:0.7rem">
+            <div class="form-field" style="margin:0"><label>Odoo 19 Base URL</label><input class="input" type="url" name="odoo_base_url" value="{{ settings.odoo.base_url }}" placeholder="http://127.0.0.1:8069" required></div>
+            <div class="form-field" style="margin:0"><label>Odoo Database</label><input class="input" type="text" name="odoo_database" value="{{ settings.odoo.database }}" placeholder="odoo19_prod" required></div>
+            <div class="form-field" style="margin:0"><label>Odoo Username</label><input class="input" type="text" name="odoo_username" value="{{ settings.odoo.username }}" placeholder="admin@company.com"></div>
+            <div class="form-field" style="margin:0"><label>Odoo API Key</label><input class="input" type="password" name="odoo_api_key" autocomplete="off" placeholder="••••••••"></div>
+          </div>
+        </template>
+      </div>
+      <div class="wizard-footer">
+        <button type="button" class="btn" onclick="document.getElementById('vault-key-wizard').close()">{{ _('ai_sales.close_builder') }}</button>
+        <button type="submit" class="btn btn-primary">
+          <i class="ti ti-lock-check" aria-hidden="true"></i>
+          <span>{{ _('ai_sales.vault_save_encrypted') }}</span>
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native <dialog> Live Adapter Test Diagnostic Wizard -->
+  <dialog id="adapter-test-wizard" class="aifw-wizard-dialog" closedby="any" aria-labelledby="test-wizard-title">
+    <div class="wizard-header">
+      <div class="wizard-title-wrap">
+        <i class="ti ti-activity-heartbeat" aria-hidden="true" style="color:var(--success);font-size:1.3rem"></i>
+        <div>
+          <h2 id="test-wizard-title" style="margin:0;font-size:1.02rem" x-text="testRes ? testRes.label : ''"></h2>
+          <div style="font-size:0.78rem;color:var(--text-muted)">{{ _('ai_sales.vault_test_subtitle') }}</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="document.getElementById('adapter-test-wizard').close()">×</button>
+    </div>
+    <div class="wizard-body">
+      <div x-show="testLoading" style="color:var(--text-muted)">{{ _('ai_sales.vault_testing_now') }}</div>
+      <template x-if="!testLoading && testRes">
+        <div style="display:flex;flex-direction:column;gap:0.7rem">
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+            <span class="badge" :class="testRes.ok ? 'badge-soft-success' : 'badge-soft-danger'" x-text="testRes.status"></span>
+            <span class="badge badge-soft-neutral" x-text="(testRes.latency_ms || 0) + ' ms'"></span>
+          </div>
+          <p style="margin:0;font-size:0.9rem;line-height:1.55" x-text="testRes.detail"></p>
+        </div>
+      </template>
+    </div>
+    <div class="wizard-footer">
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('adapter-test-wizard').close()">{{ _('ai_sales.close_builder') }}</button>
+    </div>
+  </dialog>
 </section>

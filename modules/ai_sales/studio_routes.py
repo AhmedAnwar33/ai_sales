@@ -306,6 +306,20 @@ async def update_settings_api(
     )
 
 
+@studio_api_router.post("/settings/test-adapter/{adapter_id}")
+async def test_adapter_api(
+    adapter_id: str,
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "read")),
+) -> dict[str, Any]:
+    return await _get_settings_service(request).test_adapter_live(
+        org_id=ctx.org_id,
+        adapter_id=adapter_id,
+        auth_service=request.app.state.auth_service,
+        transport=getattr(request.app.state, "odoo_test_transport", None),
+    )
+
+
 @studio_api_router.post("/leads/{lead_id}/rescore")
 async def rescore_lead_api(
     lead_id: str,
@@ -526,6 +540,47 @@ async def ai_sales_settings_save_web(request: Request) -> Response:
         odoo_vals=odoo_vals,
     )
     return _web_redirect(request, f"/app/ai-sales-settings?tab={return_tab}&saved=1")
+
+
+@studio_web_router.post("/app/ai-sales-settings/vault-key")
+async def ai_sales_vault_key_save_web(request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    form = await request.form()
+    secret_field = str(form.get("secret_field") or "").strip()
+    if secret_field == "odoo_connection":
+        await _get_settings_service(request).save_settings(
+            actor=ctx,
+            auth_service=request.app.state.auth_service,
+            odoo_vals={
+                "base_url": str(form.get("odoo_base_url") or ""),
+                "database": str(form.get("odoo_database") or ""),
+                "username": str(form.get("odoo_username") or ""),
+                "api_key": str(form.get("odoo_api_key") or ""),
+            },
+        )
+    elif secret_field:
+        await _get_settings_service(request).save_settings(
+            actor=ctx,
+            auth_service=request.app.state.auth_service,
+            provider_keys={secret_field: str(form.get("secret_value") or "")},
+        )
+    return _web_redirect(request, "/app/ai-sales-settings?tab=tools&saved=1")
+
+
+@studio_web_router.post("/app/ai-sales-settings/test-adapter/{adapter_id}")
+async def ai_sales_test_adapter_web(adapter_id: str, request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return JSONResponse({"ok": False, "detail": "Unauthorized"}, status_code=401)
+    result = await _get_settings_service(request).test_adapter_live(
+        org_id=ctx.org_id,
+        adapter_id=adapter_id,
+        auth_service=request.app.state.auth_service,
+        transport=getattr(request.app.state, "odoo_test_transport", None),
+    )
+    return JSONResponse(result)
 
 
 @studio_web_router.post("/app/ai-sales-studio/templates/{template_id}")
