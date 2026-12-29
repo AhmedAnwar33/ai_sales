@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-schema-20261229-171500/candidate.json",
+    "sha256": "f81c35edd5193296072572c50156e13cd99494cc2764f3b804a869a649b422be",
+    "bytes": 15007
+  },
+  "artifact": {
+    "path": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-schema-20261229-171500/platform-schema.html",
+    "sha256": "e1cb6fe44ab2bdb3ebaa305629018c79e63607ae5c08f544931f2ef1984f5c30",
+    "bytes": 922449
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-schema-20261229-171500/platform-schema.finalize.json",
+    "summaryReceipt": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-schema-20261229-171500/platform-schema.finalize-summary.json",
+    "browserCheckReceipt": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-schema-20261229-171500/platform-schema.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-29T15:12:51.204Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4571,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 1,
+      "routesOverSuggestedStretch": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "refresh_user_fk",
+            "from": "refresh_tokens",
+            "to": "users",
+            "label": "declared FK",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "bends": 4,
+          "stretch": 1.747,
+          "directCorridorBlockers": [
+            {
+              "id": "memberships",
+              "label": "memberships",
+              "box": [
+                32,
+                700,
+                240,
+                156
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

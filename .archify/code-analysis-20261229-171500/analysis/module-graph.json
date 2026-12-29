@@ -1,0 +1,1183 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "02cf147eca7ca47322abdd61e5b9e52f96a7ad22",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": null,
+    "language": "py",
+    "adapter": "pyright-parser@1.1.414/python-3.14",
+    "adapterRevision": 18,
+    "snapshotId": "180e7b7fad2ccc9cefb8d5e11551afc448bc11d89a6626b5db28e7ae9fce03da"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": []
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 13
+  },
+  "modules": [
+    {
+      "id": "cli",
+      "label": "cli",
+      "path": "cli",
+      "files": 2,
+      "loc": 207,
+      "fanIn": 0,
+      "fanOut": 2,
+      "instability": 1,
+      "entry": [
+        "cli/__init__.py",
+        "cli/aifw.py"
+      ]
+    },
+    {
+      "id": "framework",
+      "label": "framework",
+      "path": "framework",
+      "files": 1,
+      "loc": 1,
+      "fanIn": 4,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "framework/__init__.py"
+      ]
+    },
+    {
+      "id": "framework-ai",
+      "label": "framework/ai",
+      "path": "framework/ai",
+      "files": 6,
+      "loc": 805,
+      "fanIn": 2,
+      "fanOut": 2,
+      "instability": 0.5,
+      "entry": [
+        "framework/ai/__init__.py",
+        "framework/ai/mcp_server.py",
+        "framework/ai/rag.py"
+      ]
+    },
+    {
+      "id": "framework-i18n",
+      "label": "framework/i18n",
+      "path": "framework/i18n",
+      "files": 3,
+      "loc": 189,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "framework/i18n/__init__.py",
+        "framework/i18n/catalogs.py",
+        "framework/i18n/context.py"
+      ]
+    },
+    {
+      "id": "framework-kernel",
+      "label": "framework/kernel",
+      "path": "framework/kernel",
+      "files": 9,
+      "loc": 550,
+      "fanIn": 6,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "framework/kernel/__init__.py",
+        "framework/kernel/errors.py",
+        "framework/kernel/context.py"
+      ]
+    },
+    {
+      "id": "framework-runtime",
+      "label": "framework/runtime",
+      "path": "framework/runtime",
+      "files": 4,
+      "loc": 211,
+      "fanIn": 6,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "framework/runtime/__init__.py",
+        "framework/runtime/db.py",
+        "framework/runtime/config.py"
+      ]
+    },
+    {
+      "id": "framework-security",
+      "label": "framework/security",
+      "path": "framework/security",
+      "files": 7,
+      "loc": 897,
+      "fanIn": 3,
+      "fanOut": 2,
+      "instability": 0.4,
+      "entry": [
+        "framework/security/__init__.py",
+        "framework/security/service.py",
+        "framework/security/models.py"
+      ]
+    },
+    {
+      "id": "framework-templates",
+      "label": "framework/templates",
+      "path": "framework/templates",
+      "files": 2,
+      "loc": 119,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "framework/templates/__init__.py",
+        "framework/templates/engine.py"
+      ]
+    },
+    {
+      "id": "framework-web",
+      "label": "framework/web",
+      "path": "framework/web",
+      "files": 8,
+      "loc": 1236,
+      "fanIn": 2,
+      "fanOut": 6,
+      "instability": 0.75,
+      "entry": [
+        "framework/web/__init__.py",
+        "framework/web/auth_deps.py",
+        "framework/web/routes_web.py"
+      ]
+    },
+    {
+      "id": "migrations",
+      "label": "migrations",
+      "path": "migrations",
+      "files": 1,
+      "loc": 61,
+      "fanIn": 0,
+      "fanOut": 4,
+      "instability": 1,
+      "entry": [
+        "migrations/env.py"
+      ]
+    },
+    {
+      "id": "migrations-core",
+      "label": "migrations/core",
+      "path": "migrations/core",
+      "files": 3,
+      "loc": 292,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "migrations/core/versions/0001_phase0_foundation.py",
+        "migrations/core/versions/0002_phase1_auth_rbac_rls.py",
+        "migrations/core/versions/0003_phase4_ai_engine.py"
+      ]
+    },
+    {
+      "id": "modules",
+      "label": "modules",
+      "path": "modules",
+      "files": 1,
+      "loc": 1,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "modules/__init__.py"
+      ]
+    },
+    {
+      "id": "modules-contacts_demo",
+      "label": "modules/contacts_demo",
+      "path": "modules/contacts_demo",
+      "files": 6,
+      "loc": 343,
+      "fanIn": 0,
+      "fanOut": 4,
+      "instability": 1,
+      "entry": [
+        "modules/contacts_demo/__init__.py",
+        "modules/contacts_demo/migrations/versions/contacts_0001_init.py",
+        "modules/contacts_demo/models.py"
+      ]
+    },
+    {
+      "id": "modules-odoo_connector",
+      "label": "modules/odoo_connector",
+      "path": "modules/odoo_connector",
+      "files": 4,
+      "loc": 224,
+      "fanIn": 0,
+      "fanOut": 4,
+      "instability": 1,
+      "entry": [
+        "modules/odoo_connector/__init__.py",
+        "modules/odoo_connector/client.py",
+        "modules/odoo_connector/plugin.py"
+      ]
+    }
+  ],
+  "fileModules": {
+    "cli/__init__.py": "cli",
+    "cli/aifw.py": "cli",
+    "framework/__init__.py": "framework",
+    "framework/ai/__init__.py": "framework-ai",
+    "framework/ai/llm_gateway.py": "framework-ai",
+    "framework/ai/mcp_server.py": "framework-ai",
+    "framework/ai/models.py": "framework-ai",
+    "framework/ai/rag.py": "framework-ai",
+    "framework/ai/runtime.py": "framework-ai",
+    "framework/i18n/__init__.py": "framework-i18n",
+    "framework/i18n/catalogs.py": "framework-i18n",
+    "framework/i18n/context.py": "framework-i18n",
+    "framework/kernel/__init__.py": "framework-kernel",
+    "framework/kernel/context.py": "framework-kernel",
+    "framework/kernel/errors.py": "framework-kernel",
+    "framework/kernel/events.py": "framework-kernel",
+    "framework/kernel/hooks.py": "framework-kernel",
+    "framework/kernel/loader.py": "framework-kernel",
+    "framework/kernel/manifest.py": "framework-kernel",
+    "framework/kernel/ports.py": "framework-kernel",
+    "framework/kernel/registry.py": "framework-kernel",
+    "framework/runtime/__init__.py": "framework-runtime",
+    "framework/runtime/config.py": "framework-runtime",
+    "framework/runtime/db.py": "framework-runtime",
+    "framework/runtime/migrations.py": "framework-runtime",
+    "framework/security/__init__.py": "framework-security",
+    "framework/security/models.py": "framework-security",
+    "framework/security/passwords.py": "framework-security",
+    "framework/security/rbac.py": "framework-security",
+    "framework/security/service.py": "framework-security",
+    "framework/security/tokens.py": "framework-security",
+    "framework/security/vault.py": "framework-security",
+    "framework/templates/__init__.py": "framework-templates",
+    "framework/templates/engine.py": "framework-templates",
+    "framework/web/__init__.py": "framework-web",
+    "framework/web/admin.py": "framework-web",
+    "framework/web/app.py": "framework-web",
+    "framework/web/auth_deps.py": "framework-web",
+    "framework/web/middleware.py": "framework-web",
+    "framework/web/routes_ai.py": "framework-web",
+    "framework/web/routes_auth.py": "framework-web",
+    "framework/web/routes_web.py": "framework-web",
+    "migrations/core/versions/0001_phase0_foundation.py": "migrations-core",
+    "migrations/core/versions/0002_phase1_auth_rbac_rls.py": "migrations-core",
+    "migrations/core/versions/0003_phase4_ai_engine.py": "migrations-core",
+    "migrations/env.py": "migrations",
+    "modules/__init__.py": "modules",
+    "modules/contacts_demo/__init__.py": "modules-contacts_demo",
+    "modules/contacts_demo/migrations/versions/contacts_0001_init.py": "modules-contacts_demo",
+    "modules/contacts_demo/models.py": "modules-contacts_demo",
+    "modules/contacts_demo/plugin.py": "modules-contacts_demo",
+    "modules/contacts_demo/routes.py": "modules-contacts_demo",
+    "modules/contacts_demo/service.py": "modules-contacts_demo",
+    "modules/odoo_connector/__init__.py": "modules-odoo_connector",
+    "modules/odoo_connector/client.py": "modules-odoo_connector",
+    "modules/odoo_connector/plugin.py": "modules-odoo_connector",
+    "modules/odoo_connector/routes.py": "modules-odoo_connector"
+  },
+  "edges": [
+    {
+      "from": "cli",
+      "to": "framework",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "implicit": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cli/aifw.py",
+          "line": 9,
+          "to": "framework/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "cli",
+      "to": "framework-runtime",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cli/aifw.py",
+          "line": 9,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "cli/aifw.py",
+          "line": 9,
+          "to": "framework/runtime/migrations.py"
+        }
+      ]
+    },
+    {
+      "from": "framework-ai",
+      "to": "framework-kernel",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "implicit": 3,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "framework/ai/llm_gateway.py",
+          "line": 11,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/ai/llm_gateway.py",
+          "line": 11,
+          "to": "framework/kernel/errors.py"
+        },
+        {
+          "file": "framework/ai/mcp_server.py",
+          "line": 11,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/ai/mcp_server.py",
+          "line": 11,
+          "to": "framework/kernel/ports.py"
+        },
+        {
+          "file": "framework/ai/runtime.py",
+          "line": 17,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-ai",
+      "to": "framework-runtime",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "implicit": 5,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "framework/ai/llm_gateway.py",
+          "line": 12,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/ai/llm_gateway.py",
+          "line": 12,
+          "to": "framework/runtime/config.py"
+        },
+        {
+          "file": "framework/ai/models.py",
+          "line": 13,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/ai/models.py",
+          "line": 13,
+          "to": "framework/runtime/db.py"
+        },
+        {
+          "file": "framework/ai/rag.py",
+          "line": 14,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-security",
+      "to": "framework-kernel",
+      "weight": 8,
+      "kinds": {
+        "eager": 8,
+        "implicit": 4,
+        "static": 8
+      },
+      "evidence": [
+        {
+          "file": "framework/security/service.py",
+          "line": 10,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/security/service.py",
+          "line": 10,
+          "to": "framework/kernel/context.py"
+        },
+        {
+          "file": "framework/security/service.py",
+          "line": 11,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/security/service.py",
+          "line": 11,
+          "to": "framework/kernel/errors.py"
+        },
+        {
+          "file": "framework/security/tokens.py",
+          "line": 11,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-security",
+      "to": "framework-runtime",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "implicit": 5,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "framework/security/models.py",
+          "line": 12,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/security/models.py",
+          "line": 12,
+          "to": "framework/runtime/db.py"
+        },
+        {
+          "file": "framework/security/service.py",
+          "line": 12,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/security/service.py",
+          "line": 12,
+          "to": "framework/runtime/config.py"
+        },
+        {
+          "file": "framework/security/service.py",
+          "line": 13,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-templates",
+      "to": "framework-i18n",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 2,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "framework/templates/engine.py",
+          "line": 8,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/templates/engine.py",
+          "line": 8,
+          "to": "framework/i18n/catalogs.py"
+        },
+        {
+          "file": "framework/templates/engine.py",
+          "line": 9,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/templates/engine.py",
+          "line": 9,
+          "to": "framework/i18n/context.py"
+        }
+      ]
+    },
+    {
+      "from": "framework-templates",
+      "to": "framework-kernel",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "framework/templates/engine.py",
+          "line": 10,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/templates/engine.py",
+          "line": 10,
+          "to": "framework/kernel/manifest.py"
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-ai",
+      "weight": 14,
+      "kinds": {
+        "eager": 14,
+        "implicit": 7,
+        "static": 14
+      },
+      "evidence": [
+        {
+          "file": "framework/web/app.py",
+          "line": 13,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 13,
+          "to": "framework/ai/llm_gateway.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 14,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 14,
+          "to": "framework/ai/mcp_server.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 15,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-i18n",
+      "weight": 8,
+      "kinds": {
+        "eager": 8,
+        "implicit": 4,
+        "static": 8
+      },
+      "evidence": [
+        {
+          "file": "framework/web/app.py",
+          "line": 17,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 17,
+          "to": "framework/i18n/catalogs.py"
+        },
+        {
+          "file": "framework/web/middleware.py",
+          "line": 7,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/middleware.py",
+          "line": 7,
+          "to": "framework/i18n/catalogs.py"
+        },
+        {
+          "file": "framework/web/middleware.py",
+          "line": 8,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-kernel",
+      "weight": 24,
+      "kinds": {
+        "eager": 24,
+        "implicit": 12,
+        "static": 24
+      },
+      "evidence": [
+        {
+          "file": "framework/web/app.py",
+          "line": 18,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 18,
+          "to": "framework/kernel/errors.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 19,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 19,
+          "to": "framework/kernel/events.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 20,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-runtime",
+      "weight": 12,
+      "kinds": {
+        "eager": 12,
+        "implicit": 6,
+        "static": 12
+      },
+      "evidence": [
+        {
+          "file": "framework/web/admin.py",
+          "line": 13,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 13,
+          "to": "framework/runtime/config.py"
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 14,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 14,
+          "to": "framework/runtime/db.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 23,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-security",
+      "weight": 14,
+      "kinds": {
+        "eager": 14,
+        "implicit": 7,
+        "static": 14
+      },
+      "evidence": [
+        {
+          "file": "framework/web/admin.py",
+          "line": 15,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 15,
+          "to": "framework/security/models.py"
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 16,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 16,
+          "to": "framework/security/passwords.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 25,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-templates",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 2,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "framework/web/app.py",
+          "line": 26,
+          "to": "framework/templates/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 26,
+          "to": "framework/templates/engine.py"
+        },
+        {
+          "file": "framework/web/routes_web.py",
+          "line": 18,
+          "to": "framework/templates/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/routes_web.py",
+          "line": 18,
+          "to": "framework/templates/engine.py"
+        }
+      ]
+    },
+    {
+      "from": "migrations",
+      "to": "framework",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "migrations/env.py",
+          "line": 10,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 11,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 12,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 13,
+          "to": "framework/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "migrations",
+      "to": "framework-ai",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "migrations/env.py",
+          "line": 10,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 10,
+          "to": "framework/ai/models.py"
+        }
+      ]
+    },
+    {
+      "from": "migrations",
+      "to": "framework-runtime",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 2,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "migrations/env.py",
+          "line": 11,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 11,
+          "to": "framework/runtime/config.py"
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 12,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 12,
+          "to": "framework/runtime/db.py"
+        }
+      ]
+    },
+    {
+      "from": "migrations",
+      "to": "framework-security",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "migrations/env.py",
+          "line": 13,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 13,
+          "to": "framework/security/models.py"
+        }
+      ]
+    },
+    {
+      "from": "modules-contacts_demo",
+      "to": "framework",
+      "weight": 11,
+      "kinds": {
+        "eager": 11,
+        "implicit": 11,
+        "static": 11
+      },
+      "evidence": [
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 9,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 7,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 8,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 9,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 10,
+          "to": "framework/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-contacts_demo",
+      "to": "framework-kernel",
+      "weight": 14,
+      "kinds": {
+        "eager": 14,
+        "implicit": 7,
+        "static": 14
+      },
+      "evidence": [
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 7,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 7,
+          "to": "framework/kernel/context.py"
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 8,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 8,
+          "to": "framework/kernel/hooks.py"
+        },
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 10,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-contacts_demo",
+      "to": "framework-runtime",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 2,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 9,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 9,
+          "to": "framework/runtime/db.py"
+        },
+        {
+          "file": "modules/contacts_demo/service.py",
+          "line": 12,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/service.py",
+          "line": 12,
+          "to": "framework/runtime/db.py"
+        }
+      ]
+    },
+    {
+      "from": "modules-contacts_demo",
+      "to": "framework-web",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 2,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 9,
+          "to": "framework/web/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 9,
+          "to": "framework/web/routes_web.py"
+        },
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 12,
+          "to": "framework/web/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 12,
+          "to": "framework/web/auth_deps.py"
+        }
+      ]
+    },
+    {
+      "from": "modules-odoo_connector",
+      "to": "framework",
+      "weight": 7,
+      "kinds": {
+        "eager": 7,
+        "implicit": 7,
+        "static": 7
+      },
+      "evidence": [
+        {
+          "file": "modules/odoo_connector/client.py",
+          "line": 11,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/plugin.py",
+          "line": 5,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/plugin.py",
+          "line": 6,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 8,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 9,
+          "to": "framework/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-odoo_connector",
+      "to": "framework-kernel",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "implicit": 5,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "modules/odoo_connector/client.py",
+          "line": 11,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/client.py",
+          "line": 11,
+          "to": "framework/kernel/errors.py"
+        },
+        {
+          "file": "modules/odoo_connector/plugin.py",
+          "line": 5,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/plugin.py",
+          "line": 5,
+          "to": "framework/kernel/hooks.py"
+        },
+        {
+          "file": "modules/odoo_connector/plugin.py",
+          "line": 6,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-odoo_connector",
+      "to": "framework-security",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 10,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 10,
+          "to": "framework/security/service.py"
+        }
+      ]
+    },
+    {
+      "from": "modules-odoo_connector",
+      "to": "framework-web",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 11,
+          "to": "framework/web/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 11,
+          "to": "framework/web/auth_deps.py"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 314,
+    "outside": 0,
+    "unknown": 0,
+    "opaque": 0
+  }
+}

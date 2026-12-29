@@ -1,0 +1,568 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-overview-20261229-171500/candidate.json",
+    "sha256": "5b231efe15c2991467e2dea6d448a6eea940200a486c5086e81b58b600350208",
+    "bytes": 7603
+  },
+  "artifact": {
+    "path": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-overview-20261229-171500/platform-overview.html",
+    "sha256": "7a4fb6623e6099fc68c01d0684297a60889edc8ca7cd897a6c4ce82fb5d48c5d",
+    "bytes": 896866
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Verify JWT/Key + RBAC\" line runs 2 px from the top edge of \"Composable FastAPI Core (7-Layer Clean Contract)\" for 464 px (closest of 4 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 1,
+        "id": "web_to_auth",
+        "from": "web_gateway",
+        "to": "auth_rbac",
+        "path": "/connections/1"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "Composable FastAPI Core (7-Layer Clean Contract)",
+            "frameKind": "region",
+            "frameIndex": 0,
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 2,
+            "overlapLengthPx": 464
+          },
+          {
+            "frameLabel": "Composable FastAPI Core (7-Layer Clean Contract)",
+            "frameKind": "region",
+            "frameIndex": 0,
+            "side": "left",
+            "segmentIndex": 1,
+            "distancePx": 6,
+            "overlapLengthPx": 16.480000000000004
+          },
+          {
+            "componentId": "web_gateway",
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 24,
+            "overlapLengthPx": 212
+          },
+          {
+            "componentId": "auth_rbac",
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 24,
+            "overlapLengthPx": 100
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"set_config app.org_id\" line runs 6 px from the bottom edge of \"3-Role PostgreSQL Isolation (NOBYPASSRLS)\" for 118 px (closest of 4 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 2,
+        "id": "auth_to_pg",
+        "from": "auth_rbac",
+        "to": "postgres_rls",
+        "path": "/connections/2"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "3-Role PostgreSQL Isolation (NOBYPASSRLS)",
+            "frameKind": "security-group",
+            "frameIndex": 1,
+            "side": "bottom",
+            "segmentIndex": 2,
+            "distancePx": 6,
+            "overlapLengthPx": 118
+          },
+          {
+            "frameLabel": "Composable FastAPI Core (7-Layer Clean Contract)",
+            "frameKind": "region",
+            "frameIndex": 0,
+            "side": "right",
+            "segmentIndex": 1,
+            "distancePx": 6,
+            "overlapLengthPx": 38.480000000000004
+          },
+          {
+            "componentId": "postgres_rls",
+            "side": "bottom",
+            "segmentIndex": 2,
+            "distancePx": 24,
+            "overlapLengthPx": 100
+          },
+          {
+            "componentId": "auth_rbac",
+            "side": "right",
+            "segmentIndex": 1,
+            "distancePx": 24,
+            "overlapLengthPx": 18.480000000000004
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Isolated BYPASSRLS pool\" line runs 8 px from the left edge of \"Composable FastAPI Core (7-Layer Clean Contract)\" for 96 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 3,
+        "id": "admin_to_pg",
+        "from": "admin_panel",
+        "to": "postgres_rls",
+        "path": "/connections/3"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "Composable FastAPI Core (7-Layer Clean Contract)",
+            "frameKind": "region",
+            "frameIndex": 0,
+            "side": "left",
+            "segmentIndex": 1,
+            "distancePx": 8,
+            "overlapLengthPx": 96
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Checkpoints & Pre-ACL RRF\" line runs 16 px from the top edge of \"LiteLLM Model Gateway\" for 116 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 7,
+        "id": "ai_to_pg",
+        "from": "ai_engine",
+        "to": "postgres_rls",
+        "path": "/connections/7"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "llm_provider",
+            "side": "top",
+            "segmentIndex": 1,
+            "distancePx": 16,
+            "overlapLengthPx": 116
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"/json/2 or XML-RPC\" line runs 3 px from the top edge of \"Platform MCPServer\" for 211 px (closest of 3 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 10,
+        "id": "modules_to_odoo",
+        "from": "biz_modules",
+        "to": "odoo_erp",
+        "path": "/connections/10"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "mcp_server",
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 3,
+            "overlapLengthPx": 211
+          },
+          {
+            "componentId": "mcp_server",
+            "side": "left",
+            "segmentIndex": 1,
+            "distancePx": 3,
+            "overlapLengthPx": 17
+          },
+          {
+            "componentId": "odoo_erp",
+            "side": "left",
+            "segmentIndex": 3,
+            "distancePx": 24,
+            "overlapLengthPx": 23
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Owner multi-branch DDL\" line runs 3 px from the bottom edge of \"Pure Kernel & ModuleLoader\" for 212 px (closest of 3 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 11,
+        "id": "cli_to_pg",
+        "from": "aifw_cli",
+        "to": "postgres_rls",
+        "path": "/connections/11"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "module_kernel",
+            "side": "bottom",
+            "segmentIndex": 2,
+            "distancePx": 3,
+            "overlapLengthPx": 212
+          },
+          {
+            "componentId": "ai_engine",
+            "side": "left",
+            "segmentIndex": 3,
+            "distancePx": 3,
+            "overlapLengthPx": 59
+          },
+          {
+            "frameLabel": "Composable FastAPI Core (7-Layer Clean Contract)",
+            "frameKind": "region",
+            "frameIndex": 0,
+            "side": "bottom",
+            "segmentIndex": 2,
+            "distancePx": 15,
+            "overlapLengthPx": 341
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 6,
+    "shown": 6,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-overview-20261229-171500/platform-overview.finalize.json",
+    "summaryReceipt": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-overview-20261229-171500/platform-overview.finalize-summary.json",
+    "browserCheckReceipt": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-overview-20261229-171500/platform-overview.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-29T15:12:51.204Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4718,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 7,
+      "routesOverSuggestedBends": 5
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "auth_to_pg",
+            "from": "auth_rbac",
+            "to": "postgres_rls",
+            "label": "set_config app.org_id",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "admin_to_pg",
+            "from": "admin_panel",
+            "to": "postgres_rls",
+            "label": "Isolated BYPASSRLS pool",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "point": [
+            1049,
+            164
+          ],
+          "sharedNode": "postgres_rls"
+        },
+        {
+          "left": {
+            "id": "auth_to_pg",
+            "from": "auth_rbac",
+            "to": "postgres_rls",
+            "label": "set_config app.org_id",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "cli_to_pg",
+            "from": "aifw_cli",
+            "to": "postgres_rls",
+            "label": "Owner multi-branch DDL",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "point": [
+            1053,
+            164
+          ],
+          "sharedNode": "postgres_rls"
+        },
+        {
+          "left": {
+            "id": "admin_to_pg",
+            "from": "admin_panel",
+            "to": "postgres_rls",
+            "label": "Isolated BYPASSRLS pool",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "right": {
+            "id": "web_to_kernel",
+            "from": "web_gateway",
+            "to": "module_kernel",
+            "label": "Load pluggy hooks",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "point": [
+            522,
+            190
+          ]
+        },
+        {
+          "left": {
+            "id": "admin_to_pg",
+            "from": "admin_panel",
+            "to": "postgres_rls",
+            "label": "Isolated BYPASSRLS pool",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "right": {
+            "id": "web_to_ai",
+            "from": "web_gateway",
+            "to": "ai_engine",
+            "label": "Start/Resume HITL &amp; RAG",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "point": [
+            697,
+            190
+          ]
+        },
+        {
+          "left": {
+            "id": "kernel_to_modules",
+            "from": "module_kernel",
+            "to": "biz_modules",
+            "label": "Dynamic spec load",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "right": {
+            "id": "cli_to_pg",
+            "from": "aifw_cli",
+            "to": "postgres_rls",
+            "label": "Owner multi-branch DDL",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "point": [
+            522,
+            351
+          ]
+        },
+        {
+          "left": {
+            "id": "web_to_ai",
+            "from": "web_gateway",
+            "to": "ai_engine",
+            "label": "Start/Resume HITL &amp; RAG",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "right": {
+            "id": "cli_to_pg",
+            "from": "aifw_cli",
+            "to": "postgres_rls",
+            "label": "Owner multi-branch DDL",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "point": [
+            755,
+            310
+          ]
+        },
+        {
+          "left": {
+            "id": "mcp_to_ai",
+            "from": "mcp_server",
+            "to": "ai_engine",
+            "label": "Governed tool invoke",
+            "collectionIndex": 9,
+            "artifactIndex": 10
+          },
+          "right": {
+            "id": "modules_to_odoo",
+            "from": "biz_modules",
+            "to": "odoo_erp",
+            "label": "/json/2 or XML-RPC",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "point": [
+            872,
+            477
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "web_to_auth",
+            "from": "web_gateway",
+            "to": "auth_rbac",
+            "label": "Verify JWT/Key + RBAC",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "bends": 3,
+          "stretch": 1.2
+        },
+        {
+          "relationship": {
+            "id": "auth_to_pg",
+            "from": "auth_rbac",
+            "to": "postgres_rls",
+            "label": "set_config app.org_id",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "bends": 3,
+          "stretch": 1.155
+        },
+        {
+          "relationship": {
+            "id": "admin_to_pg",
+            "from": "admin_panel",
+            "to": "postgres_rls",
+            "label": "Isolated BYPASSRLS pool",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "bends": 4,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "modules_to_odoo",
+            "from": "biz_modules",
+            "to": "odoo_erp",
+            "label": "/json/2 or XML-RPC",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 4,
+          "stretch": 1.161,
+          "directCorridorBlockers": [
+            {
+              "id": "mcp_server",
+              "label": "Platform MCPServer",
+              "box": [
+                758,
+                480,
+                228,
+                76
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "cli_to_pg",
+            "from": "aifw_cli",
+            "to": "postgres_rls",
+            "label": "Owner multi-branch DDL",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "bends": 6,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "auth_rbac → postgres_rls and admin_panel → postgres_rls cross next to postgres_rls. If the approaches are hard to distinguish, move node auth_rbac or admin_panel so the two reach postgres_rls from different sides.",
+      "auth_rbac → postgres_rls and aifw_cli → postgres_rls cross next to postgres_rls. If the approaches are hard to distinguish, move node auth_rbac or aifw_cli so the two reach postgres_rls from different sides.",
+      "admin_panel → postgres_rls crosses web_gateway → module_kernel. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "admin_panel → postgres_rls crosses web_gateway → ai_engine. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "module_kernel → biz_modules crosses aifw_cli → postgres_rls. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "web_gateway → ai_engine crosses aifw_cli → postgres_rls. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "mcp_server → ai_engine crosses biz_modules → odoo_erp. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "web_gateway → auth_rbac needs 3 bends. If the detour is confusing, move node web_gateway or auth_rbac to align their centers on one row or column."
+    ],
+    "repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
+  }
+}

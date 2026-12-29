@@ -1,0 +1,1074 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "02cf147eca7ca47322abdd61e5b9e52f96a7ad22",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": null,
+    "language": "py",
+    "adapter": "pyright-parser@1.1.414/python-3.14",
+    "adapterRevision": 18,
+    "snapshotId": "180e7b7fad2ccc9cefb8d5e11551afc448bc11d89a6626b5db28e7ae9fce03da"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "coupling/internal-leak",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 0,
+    "info": 10,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "py",
+    "adapter": "pyright-parser@1.1.414/python-3.14",
+    "adapterRevision": 18,
+    "configDigest": "6352ac7c60ad60d648d6bc7c05bf1960a6db7ad20370d972b422f9e8c9d446a2",
+    "ruleVersions": {
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3,
+      "coupling/internal-leak": 1
+    },
+    "coverage": {
+      "files": 57,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-f1cb4142eb99",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "_load_action_records in framework/web/routes_web.py has cyclomatic complexity 18 (76 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "framework/web/routes_web.py",
+        "function": "_load_action_records",
+        "line": 178,
+        "endLine": 253
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 2,
+        "deepestLine": 214,
+        "length": 76
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "framework/web/routes_web.py"
+        ],
+        "lines": [
+          178,
+          253
+        ],
+        "sha256": "07bfe211cb954139e5394e586c92de8446cbe57075bcf16f29e70d5813620ed3"
+      }
+    },
+    {
+      "id": "COUP-e3156dbba52d",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "framework/kernel: 7 of the other 13 modules depend on it directly or through other modules (54%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "subject": {
+        "module": "framework-kernel"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 7,
+          "direct": 6,
+          "dependencies": 0,
+          "modules": 13,
+          "share": 0.54,
+          "sample": [
+            "framework-ai",
+            "framework-security",
+            "framework-templates",
+            "framework-web",
+            "migrations",
+            "modules-contacts_demo",
+            "modules-odoo_connector"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "framework/kernel/__init__.py",
+          "framework/kernel/context.py",
+          "framework/kernel/errors.py",
+          "framework/kernel/events.py",
+          "framework/kernel/hooks.py",
+          "framework/kernel/loader.py",
+          "framework/kernel/manifest.py",
+          "framework/kernel/ports.py",
+          "framework/kernel/registry.py"
+        ],
+        "sha256": "97f38117a7c72c91aec1b888bf9261a1729aa622d26113f4d4a4568e29cd188b"
+      }
+    },
+    {
+      "id": "COUP-60dc4b80c209",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "framework/runtime: 7 of the other 13 modules depend on it directly or through other modules (54%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "subject": {
+        "module": "framework-runtime"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 7,
+          "direct": 6,
+          "dependencies": 0,
+          "modules": 13,
+          "share": 0.54,
+          "sample": [
+            "cli",
+            "framework-ai",
+            "framework-security",
+            "framework-web",
+            "migrations",
+            "modules-contacts_demo",
+            "modules-odoo_connector"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "framework/runtime/__init__.py",
+          "framework/runtime/config.py",
+          "framework/runtime/db.py",
+          "framework/runtime/migrations.py"
+        ],
+        "sha256": "c3d70f367984017ee7552d5deca012ca3f8e5b34c87a89cd0dbc2fc19215c364"
+      }
+    },
+    {
+      "id": "COUP-4287c52f5f26",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "framework/ai has an entry point (framework/ai/__init__.py), but 8 imports from 2 modules reach 5 of its internal files directly.",
+      "subject": {
+        "module": "framework-ai"
+      },
+      "evidence": {
+        "entries": [
+          "framework/ai/__init__.py"
+        ],
+        "entrySource": "detected",
+        "internalFiles": [
+          "framework/ai/llm_gateway.py",
+          "framework/ai/mcp_server.py",
+          "framework/ai/models.py",
+          "framework/ai/rag.py",
+          "framework/ai/runtime.py"
+        ],
+        "moduleFiles": 6,
+        "consumers": [
+          "framework-web",
+          "migrations"
+        ],
+        "viaEntry": 8,
+        "totalImports": 8,
+        "files": [
+          "framework/web/app.py",
+          "framework/web/routes_ai.py",
+          "migrations/env.py"
+        ],
+        "imports": [
+          {
+            "file": "framework/web/app.py",
+            "line": 13,
+            "to": "framework/ai/llm_gateway.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 14,
+            "to": "framework/ai/mcp_server.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 15,
+            "to": "framework/ai/rag.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 16,
+            "to": "framework/ai/runtime.py"
+          },
+          {
+            "file": "framework/web/routes_ai.py",
+            "line": 8,
+            "to": "framework/ai/mcp_server.py"
+          },
+          {
+            "file": "framework/web/routes_ai.py",
+            "line": 9,
+            "to": "framework/ai/rag.py"
+          },
+          {
+            "file": "framework/web/routes_ai.py",
+            "line": 10,
+            "to": "framework/ai/runtime.py"
+          },
+          {
+            "file": "migrations/env.py",
+            "line": 10,
+            "to": "framework/ai/models.py"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "export what consumers need from framework/ai/__init__.py and change the cited imports to use it",
+        "if a file is meant to be public, add it to rules.coupling.internalLeak.entries"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "framework/ai/llm_gateway.py",
+          "framework/ai/mcp_server.py",
+          "framework/ai/models.py",
+          "framework/ai/rag.py",
+          "framework/ai/runtime.py",
+          "framework/web/app.py",
+          "framework/web/routes_ai.py",
+          "migrations/env.py"
+        ],
+        "sha256": "20177389e8fba226a48b76a45813a44524da621ee561a377e862c75545bc56a4"
+      }
+    },
+    {
+      "id": "COUP-a057d9ae380b",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "framework/i18n has an entry point (framework/i18n/__init__.py), but 6 imports from 2 modules reach 2 of its internal files directly.",
+      "subject": {
+        "module": "framework-i18n"
+      },
+      "evidence": {
+        "entries": [
+          "framework/i18n/__init__.py"
+        ],
+        "entrySource": "detected",
+        "internalFiles": [
+          "framework/i18n/catalogs.py",
+          "framework/i18n/context.py"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "framework-templates",
+          "framework-web"
+        ],
+        "viaEntry": 6,
+        "totalImports": 6,
+        "files": [
+          "framework/templates/engine.py",
+          "framework/web/app.py",
+          "framework/web/middleware.py",
+          "framework/web/routes_web.py"
+        ],
+        "imports": [
+          {
+            "file": "framework/templates/engine.py",
+            "line": 8,
+            "to": "framework/i18n/catalogs.py"
+          },
+          {
+            "file": "framework/templates/engine.py",
+            "line": 9,
+            "to": "framework/i18n/context.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 17,
+            "to": "framework/i18n/catalogs.py"
+          },
+          {
+            "file": "framework/web/middleware.py",
+            "line": 7,
+            "to": "framework/i18n/catalogs.py"
+          },
+          {
+            "file": "framework/web/middleware.py",
+            "line": 8,
+            "to": "framework/i18n/context.py"
+          },
+          {
+            "file": "framework/web/routes_web.py",
+            "line": 11,
+            "to": "framework/i18n/catalogs.py"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "export what consumers need from framework/i18n/__init__.py and change the cited imports to use it",
+        "if a file is meant to be public, add it to rules.coupling.internalLeak.entries"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "framework/i18n/catalogs.py",
+          "framework/i18n/context.py",
+          "framework/templates/engine.py",
+          "framework/web/app.py",
+          "framework/web/middleware.py",
+          "framework/web/routes_web.py"
+        ],
+        "sha256": "98b3d6bc3ae88cf1d851f7946ffbf4820893af9cbd2e8432d409d4d4880c0d46"
+      }
+    },
+    {
+      "id": "COUP-8849ac2d8695",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "framework/kernel has an entry point (framework/kernel/__init__.py), but 32 imports from 6 modules reach 8 of its internal files directly.",
+      "subject": {
+        "module": "framework-kernel"
+      },
+      "evidence": {
+        "entries": [
+          "framework/kernel/__init__.py"
+        ],
+        "entrySource": "detected",
+        "internalFiles": [
+          "framework/kernel/context.py",
+          "framework/kernel/errors.py",
+          "framework/kernel/events.py",
+          "framework/kernel/hooks.py",
+          "framework/kernel/loader.py",
+          "framework/kernel/manifest.py",
+          "framework/kernel/ports.py",
+          "framework/kernel/registry.py"
+        ],
+        "moduleFiles": 9,
+        "consumers": [
+          "framework-ai",
+          "framework-security",
+          "framework-templates",
+          "framework-web",
+          "modules-contacts_demo",
+          "modules-odoo_connector"
+        ],
+        "viaEntry": 32,
+        "totalImports": 32,
+        "files": [
+          "framework/ai/llm_gateway.py",
+          "framework/ai/mcp_server.py",
+          "framework/ai/runtime.py",
+          "framework/security/service.py",
+          "framework/security/tokens.py",
+          "framework/security/vault.py",
+          "framework/templates/engine.py",
+          "framework/web/app.py",
+          "framework/web/auth_deps.py",
+          "framework/web/routes_ai.py",
+          "framework/web/routes_auth.py",
+          "framework/web/routes_web.py",
+          "modules/contacts_demo/plugin.py",
+          "modules/contacts_demo/routes.py",
+          "modules/contacts_demo/service.py",
+          "modules/odoo_connector/client.py",
+          "modules/odoo_connector/plugin.py",
+          "modules/odoo_connector/routes.py"
+        ],
+        "imports": [
+          {
+            "file": "framework/ai/llm_gateway.py",
+            "line": 11,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "framework/ai/mcp_server.py",
+            "line": 11,
+            "to": "framework/kernel/ports.py"
+          },
+          {
+            "file": "framework/ai/runtime.py",
+            "line": 17,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "framework/security/service.py",
+            "line": 10,
+            "to": "framework/kernel/context.py"
+          },
+          {
+            "file": "framework/security/service.py",
+            "line": 11,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "framework/security/tokens.py",
+            "line": 11,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "framework/security/vault.py",
+            "line": 10,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "framework/templates/engine.py",
+            "line": 10,
+            "to": "framework/kernel/manifest.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 18,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 19,
+            "to": "framework/kernel/events.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 20,
+            "to": "framework/kernel/loader.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 21,
+            "to": "framework/kernel/manifest.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 22,
+            "to": "framework/kernel/registry.py"
+          },
+          {
+            "file": "framework/web/auth_deps.py",
+            "line": 8,
+            "to": "framework/kernel/context.py"
+          },
+          {
+            "file": "framework/web/auth_deps.py",
+            "line": 9,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "framework/web/routes_ai.py",
+            "line": 11,
+            "to": "framework/kernel/context.py"
+          },
+          {
+            "file": "framework/web/routes_auth.py",
+            "line": 8,
+            "to": "framework/kernel/context.py"
+          },
+          {
+            "file": "framework/web/routes_web.py",
+            "line": 12,
+            "to": "framework/kernel/context.py"
+          },
+          {
+            "file": "framework/web/routes_web.py",
+            "line": 13,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "framework/web/routes_web.py",
+            "line": 14,
+            "to": "framework/kernel/manifest.py"
+          },
+          {
+            "file": "modules/contacts_demo/plugin.py",
+            "line": 7,
+            "to": "framework/kernel/context.py"
+          },
+          {
+            "file": "modules/contacts_demo/plugin.py",
+            "line": 8,
+            "to": "framework/kernel/hooks.py"
+          },
+          {
+            "file": "modules/contacts_demo/routes.py",
+            "line": 10,
+            "to": "framework/kernel/context.py"
+          },
+          {
+            "file": "modules/contacts_demo/routes.py",
+            "line": 11,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "modules/contacts_demo/service.py",
+            "line": 9,
+            "to": "framework/kernel/context.py"
+          },
+          {
+            "file": "modules/contacts_demo/service.py",
+            "line": 10,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "modules/contacts_demo/service.py",
+            "line": 11,
+            "to": "framework/kernel/events.py"
+          },
+          {
+            "file": "modules/odoo_connector/client.py",
+            "line": 11,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "modules/odoo_connector/plugin.py",
+            "line": 5,
+            "to": "framework/kernel/hooks.py"
+          },
+          {
+            "file": "modules/odoo_connector/plugin.py",
+            "line": 6,
+            "to": "framework/kernel/registry.py"
+          },
+          {
+            "file": "modules/odoo_connector/routes.py",
+            "line": 8,
+            "to": "framework/kernel/context.py"
+          },
+          {
+            "file": "modules/odoo_connector/routes.py",
+            "line": 9,
+            "to": "framework/kernel/errors.py"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "export what consumers need from framework/kernel/__init__.py and change the cited imports to use it",
+        "if a file is meant to be public, add it to rules.coupling.internalLeak.entries"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "framework/ai/llm_gateway.py",
+          "framework/ai/mcp_server.py",
+          "framework/ai/runtime.py",
+          "framework/kernel/context.py",
+          "framework/kernel/errors.py",
+          "framework/kernel/events.py",
+          "framework/kernel/hooks.py",
+          "framework/kernel/loader.py",
+          "framework/kernel/manifest.py",
+          "framework/kernel/ports.py",
+          "framework/kernel/registry.py",
+          "framework/security/service.py",
+          "framework/security/tokens.py",
+          "framework/security/vault.py",
+          "framework/templates/engine.py",
+          "framework/web/app.py",
+          "framework/web/auth_deps.py",
+          "framework/web/routes_ai.py",
+          "framework/web/routes_auth.py",
+          "framework/web/routes_web.py",
+          "modules/contacts_demo/plugin.py",
+          "modules/contacts_demo/routes.py",
+          "modules/contacts_demo/service.py",
+          "modules/odoo_connector/client.py",
+          "modules/odoo_connector/plugin.py",
+          "modules/odoo_connector/routes.py"
+        ],
+        "sha256": "942f2ef78d2c436de8108c19e09ceee7c20fa7883cea48ab61ec45b6f669dde5"
+      }
+    },
+    {
+      "id": "COUP-1f382144d71e",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "framework/runtime has an entry point (framework/runtime/__init__.py), but 21 imports from 6 modules reach 3 of its internal files directly.",
+      "subject": {
+        "module": "framework-runtime"
+      },
+      "evidence": {
+        "entries": [
+          "framework/runtime/__init__.py"
+        ],
+        "entrySource": "detected",
+        "internalFiles": [
+          "framework/runtime/config.py",
+          "framework/runtime/db.py",
+          "framework/runtime/migrations.py"
+        ],
+        "moduleFiles": 4,
+        "consumers": [
+          "cli",
+          "framework-ai",
+          "framework-security",
+          "framework-web",
+          "migrations",
+          "modules-contacts_demo"
+        ],
+        "viaEntry": 21,
+        "totalImports": 21,
+        "files": [
+          "cli/aifw.py",
+          "framework/ai/llm_gateway.py",
+          "framework/ai/models.py",
+          "framework/ai/rag.py",
+          "framework/ai/runtime.py",
+          "framework/security/models.py",
+          "framework/security/service.py",
+          "framework/security/tokens.py",
+          "framework/security/vault.py",
+          "framework/web/admin.py",
+          "framework/web/app.py",
+          "framework/web/auth_deps.py",
+          "framework/web/routes_web.py",
+          "migrations/env.py",
+          "modules/contacts_demo/models.py",
+          "modules/contacts_demo/service.py"
+        ],
+        "imports": [
+          {
+            "file": "cli/aifw.py",
+            "line": 9,
+            "to": "framework/runtime/migrations.py"
+          },
+          {
+            "file": "framework/ai/llm_gateway.py",
+            "line": 12,
+            "to": "framework/runtime/config.py"
+          },
+          {
+            "file": "framework/ai/models.py",
+            "line": 13,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "framework/ai/rag.py",
+            "line": 14,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "framework/ai/runtime.py",
+            "line": 18,
+            "to": "framework/runtime/config.py"
+          },
+          {
+            "file": "framework/ai/runtime.py",
+            "line": 19,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "framework/security/models.py",
+            "line": 12,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "framework/security/service.py",
+            "line": 12,
+            "to": "framework/runtime/config.py"
+          },
+          {
+            "file": "framework/security/service.py",
+            "line": 13,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "framework/security/tokens.py",
+            "line": 12,
+            "to": "framework/runtime/config.py"
+          },
+          {
+            "file": "framework/security/vault.py",
+            "line": 11,
+            "to": "framework/runtime/config.py"
+          },
+          {
+            "file": "framework/web/admin.py",
+            "line": 13,
+            "to": "framework/runtime/config.py"
+          },
+          {
+            "file": "framework/web/admin.py",
+            "line": 14,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 23,
+            "to": "framework/runtime/config.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 24,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "framework/web/auth_deps.py",
+            "line": 10,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "framework/web/routes_web.py",
+            "line": 15,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "migrations/env.py",
+            "line": 11,
+            "to": "framework/runtime/config.py"
+          },
+          {
+            "file": "migrations/env.py",
+            "line": 12,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "modules/contacts_demo/models.py",
+            "line": 9,
+            "to": "framework/runtime/db.py"
+          },
+          {
+            "file": "modules/contacts_demo/service.py",
+            "line": 12,
+            "to": "framework/runtime/db.py"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "export what consumers need from framework/runtime/__init__.py and change the cited imports to use it",
+        "if a file is meant to be public, add it to rules.coupling.internalLeak.entries"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cli/aifw.py",
+          "framework/ai/llm_gateway.py",
+          "framework/ai/models.py",
+          "framework/ai/rag.py",
+          "framework/ai/runtime.py",
+          "framework/runtime/config.py",
+          "framework/runtime/db.py",
+          "framework/runtime/migrations.py",
+          "framework/security/models.py",
+          "framework/security/service.py",
+          "framework/security/tokens.py",
+          "framework/security/vault.py",
+          "framework/web/admin.py",
+          "framework/web/app.py",
+          "framework/web/auth_deps.py",
+          "framework/web/routes_web.py",
+          "migrations/env.py",
+          "modules/contacts_demo/models.py",
+          "modules/contacts_demo/service.py"
+        ],
+        "sha256": "60fd89773960676fc662609a22bb134088f65282b27a58fe67f8e89e6cd3ab4b"
+      }
+    },
+    {
+      "id": "COUP-6641ca983fef",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "framework/security has an entry point (framework/security/__init__.py), but 9 imports from 3 modules reach 3 of its internal files directly.",
+      "subject": {
+        "module": "framework-security"
+      },
+      "evidence": {
+        "entries": [
+          "framework/security/__init__.py"
+        ],
+        "entrySource": "detected",
+        "internalFiles": [
+          "framework/security/models.py",
+          "framework/security/passwords.py",
+          "framework/security/service.py"
+        ],
+        "moduleFiles": 7,
+        "consumers": [
+          "framework-web",
+          "migrations",
+          "modules-odoo_connector"
+        ],
+        "viaEntry": 9,
+        "totalImports": 9,
+        "files": [
+          "framework/web/admin.py",
+          "framework/web/app.py",
+          "framework/web/auth_deps.py",
+          "framework/web/routes_auth.py",
+          "framework/web/routes_web.py",
+          "migrations/env.py",
+          "modules/odoo_connector/routes.py"
+        ],
+        "imports": [
+          {
+            "file": "framework/web/admin.py",
+            "line": 15,
+            "to": "framework/security/models.py"
+          },
+          {
+            "file": "framework/web/admin.py",
+            "line": 16,
+            "to": "framework/security/passwords.py"
+          },
+          {
+            "file": "framework/web/app.py",
+            "line": 25,
+            "to": "framework/security/service.py"
+          },
+          {
+            "file": "framework/web/auth_deps.py",
+            "line": 11,
+            "to": "framework/security/service.py"
+          },
+          {
+            "file": "framework/web/routes_auth.py",
+            "line": 9,
+            "to": "framework/security/service.py"
+          },
+          {
+            "file": "framework/web/routes_web.py",
+            "line": 16,
+            "to": "framework/security/models.py"
+          },
+          {
+            "file": "framework/web/routes_web.py",
+            "line": 17,
+            "to": "framework/security/service.py"
+          },
+          {
+            "file": "migrations/env.py",
+            "line": 13,
+            "to": "framework/security/models.py"
+          },
+          {
+            "file": "modules/odoo_connector/routes.py",
+            "line": 10,
+            "to": "framework/security/service.py"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "export what consumers need from framework/security/__init__.py and change the cited imports to use it",
+        "if a file is meant to be public, add it to rules.coupling.internalLeak.entries"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "framework/security/models.py",
+          "framework/security/passwords.py",
+          "framework/security/service.py",
+          "framework/web/admin.py",
+          "framework/web/app.py",
+          "framework/web/auth_deps.py",
+          "framework/web/routes_auth.py",
+          "framework/web/routes_web.py",
+          "migrations/env.py",
+          "modules/odoo_connector/routes.py"
+        ],
+        "sha256": "d204ed3596de1d3a92fd20a8fd3837d5aaae08833c75a03357f0eba4f977c520"
+      }
+    },
+    {
+      "id": "COUP-ae24be4d68b8",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "framework/templates has an entry point (framework/templates/__init__.py), but 2 imports from 1 module reach 1 of its internal files directly.",
+      "subject": {
+        "module": "framework-templates"
+      },
+      "evidence": {
+        "entries": [
+          "framework/templates/__init__.py"
+        ],
+        "entrySource": "detected",
+        "internalFiles": [
+          "framework/templates/engine.py"
+        ],
+        "moduleFiles": 2,
+        "consumers": [
+          "framework-web"
+        ],
+        "viaEntry": 2,
+        "totalImports": 2,
+        "files": [
+          "framework/web/app.py",
+          "framework/web/routes_web.py"
+        ],
+        "imports": [
+          {
+            "file": "framework/web/app.py",
+            "line": 26,
+            "to": "framework/templates/engine.py"
+          },
+          {
+            "file": "framework/web/routes_web.py",
+            "line": 18,
+            "to": "framework/templates/engine.py"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "export what consumers need from framework/templates/__init__.py and change the cited imports to use it",
+        "if a file is meant to be public, add it to rules.coupling.internalLeak.entries"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "framework/templates/engine.py",
+          "framework/web/app.py",
+          "framework/web/routes_web.py"
+        ],
+        "sha256": "dc3c97495e6404b79fc0ee1fd2d3f1130715299bcde3ebbfe81f180c19e904f1"
+      }
+    },
+    {
+      "id": "COUP-e3651f216205",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "framework/web has an entry point (framework/web/__init__.py), but 3 imports from 2 modules reach 2 of its internal files directly.",
+      "subject": {
+        "module": "framework-web"
+      },
+      "evidence": {
+        "entries": [
+          "framework/web/__init__.py"
+        ],
+        "entrySource": "detected",
+        "internalFiles": [
+          "framework/web/auth_deps.py",
+          "framework/web/routes_web.py"
+        ],
+        "moduleFiles": 8,
+        "consumers": [
+          "modules-contacts_demo",
+          "modules-odoo_connector"
+        ],
+        "viaEntry": 3,
+        "totalImports": 3,
+        "files": [
+          "modules/contacts_demo/plugin.py",
+          "modules/contacts_demo/routes.py",
+          "modules/odoo_connector/routes.py"
+        ],
+        "imports": [
+          {
+            "file": "modules/contacts_demo/plugin.py",
+            "line": 9,
+            "to": "framework/web/routes_web.py"
+          },
+          {
+            "file": "modules/contacts_demo/routes.py",
+            "line": 12,
+            "to": "framework/web/auth_deps.py"
+          },
+          {
+            "file": "modules/odoo_connector/routes.py",
+            "line": 11,
+            "to": "framework/web/auth_deps.py"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "export what consumers need from framework/web/__init__.py and change the cited imports to use it",
+        "if a file is meant to be public, add it to rules.coupling.internalLeak.entries"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "framework/web/auth_deps.py",
+          "framework/web/routes_web.py",
+          "modules/contacts_demo/plugin.py",
+          "modules/contacts_demo/routes.py",
+          "modules/odoo_connector/routes.py"
+        ],
+        "sha256": "26f6432f71aadabd345246d4c1f6a1aca01a63ca96186925420788b65e9af509"
+      }
+    }
+  ]
+}

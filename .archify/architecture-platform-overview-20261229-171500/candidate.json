@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AI-First Application Platform Architecture",
+    "locale": "en",
+    "output": ".archify/architecture-platform-overview-20261229-171500/platform-overview.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4
+  },
+  "components": [
+    {
+      "id": "web_ui",
+      "type": "frontend",
+      "icon": "globe",
+      "label": "Tabler RTL / HTMX UI",
+      "sublabel": "/app/* SSR & partial OOB",
+      "row": 0,
+      "col": 0,
+      "detail": "Source: themes/tabler_rtl/templates/base.html:1-48, framework/web/routes_web.py:124-165"
+    },
+    {
+      "id": "web_gateway",
+      "type": "backend",
+      "icon": "gateway",
+      "label": "FastAPI Web & i18n",
+      "sublabel": "LocaleMiddleware, /api/v1, /app",
+      "row": 0,
+      "col": 1,
+      "detail": "Source: framework/web/app.py:42-125, framework/web/middleware.py:22-63"
+    },
+    {
+      "id": "auth_rbac",
+      "type": "security",
+      "icon": "lock",
+      "label": "Auth, PyCasbin & Vault",
+      "sublabel": "Argon2id, JWT, MultiFernet",
+      "row": 0,
+      "col": 2,
+      "detail": "Source: framework/security/service.py:39-240, framework/security/rbac.py:69-144"
+    },
+    {
+      "id": "postgres_rls",
+      "type": "database",
+      "icon": "database",
+      "label": "PostgreSQL 16 + pgvector",
+      "sublabel": "3-Role FORCE RLS & langgraph_state",
+      "row": 0,
+      "col": 3,
+      "detail": "Source: framework/runtime/db.py:18-93, migrations/core/versions/0003_phase4_ai_engine.py:28-115"
+    },
+    {
+      "id": "admin_panel",
+      "type": "security",
+      "icon": "key",
+      "label": "Starlette-Admin (/admin)",
+      "sublabel": "Superadmin + DATABASE_ADMIN_URL",
+      "row": 1,
+      "col": 0,
+      "detail": "Source: framework/web/admin.py:18-84"
+    },
+    {
+      "id": "module_kernel",
+      "type": "backend",
+      "icon": "sync",
+      "label": "Pure Kernel & ModuleLoader",
+      "sublabel": "DAG, pluggy, EventBus, Registry",
+      "row": 1,
+      "col": 1,
+      "detail": "Source: framework/kernel/loader.py:103-168, framework/kernel/manifest.py:60-114"
+    },
+    {
+      "id": "ai_engine",
+      "type": "backend",
+      "icon": "bot",
+      "label": "LangGraph HITL & RAG",
+      "sublabel": "AsyncPostgresSaver + Pre-ACL RRF",
+      "row": 1,
+      "col": 2,
+      "detail": "Source: framework/ai/runtime.py:133-250, framework/ai/rag.py:71-205"
+    },
+    {
+      "id": "llm_provider",
+      "type": "cloud",
+      "icon": "ai",
+      "label": "LiteLLM Model Gateway",
+      "sublabel": "Pydantic v2 structured retry",
+      "row": 1,
+      "col": 3,
+      "detail": "Source: framework/ai/llm_gateway.py:26-135"
+    },
+    {
+      "id": "aifw_cli",
+      "type": "backend",
+      "icon": "terminal",
+      "tone": "amber",
+      "label": "aifw Scaffold & DB CLI",
+      "sublabel": "new-module & multi-branch migrate",
+      "row": 2,
+      "col": 0,
+      "detail": "Source: cli/aifw.py:15-175"
+    },
+    {
+      "id": "biz_modules",
+      "type": "backend",
+      "icon": "server",
+      "label": "Isolated Business Modules",
+      "sublabel": "contacts_demo & odoo_connector",
+      "row": 2,
+      "col": 1,
+      "detail": "Source: modules/contacts_demo/plugin.py:14-52, modules/odoo_connector/plugin.py:11-39"
+    },
+    {
+      "id": "mcp_server",
+      "type": "backend",
+      "icon": "tool",
+      "label": "Platform MCPServer",
+      "sublabel": "READ_ONLY & HITL write tools",
+      "row": 2,
+      "col": 2,
+      "detail": "Source: framework/ai/mcp_server.py:20-78"
+    },
+    {
+      "id": "odoo_erp",
+      "type": "external",
+      "icon": "webhook",
+      "label": "External Odoo 19 ERP",
+      "sublabel": "/json/2 + XML-RPC fallback",
+      "row": 2,
+      "col": 3,
+      "detail": "Source: modules/odoo_connector/client.py:25-108"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "core_runtime",
+      "kind": "region",
+      "label": "Composable FastAPI Core (7-Layer Clean Contract)",
+      "wraps": [
+        "web_gateway",
+        "auth_rbac",
+        "module_kernel",
+        "ai_engine"
+      ]
+    },
+    {
+      "id": "data_boundary",
+      "kind": "security-group",
+      "label": "3-Role PostgreSQL Isolation (NOBYPASSRLS)",
+      "wraps": [
+        "postgres_rls"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "ui_to_web",
+      "from": "web_ui",
+      "to": "web_gateway",
+      "label": "SSR F5 / HX-Request",
+      "variant": "emphasis",
+      "detail": "Verified at framework/web/routes_web.py:124-165"
+    },
+    {
+      "id": "web_to_auth",
+      "from": "web_gateway",
+      "to": "auth_rbac",
+      "label": "Verify JWT/Key + RBAC",
+      "variant": "security",
+      "detail": "Verified at framework/web/auth_deps.py:21-71"
+    },
+    {
+      "id": "auth_to_pg",
+      "from": "auth_rbac",
+      "to": "postgres_rls",
+      "label": "set_config app.org_id",
+      "variant": "security",
+      "detail": "Verified at framework/runtime/db.py:56-71"
+    },
+    {
+      "id": "admin_to_pg",
+      "from": "admin_panel",
+      "to": "postgres_rls",
+      "label": "Isolated BYPASSRLS pool",
+      "variant": "security",
+      "detail": "Verified at framework/web/admin.py:56-84"
+    },
+    {
+      "id": "web_to_kernel",
+      "from": "web_gateway",
+      "to": "module_kernel",
+      "label": "Load pluggy hooks",
+      "variant": "emphasis",
+      "detail": "Verified at framework/web/app.py:68-84"
+    },
+    {
+      "id": "kernel_to_modules",
+      "from": "module_kernel",
+      "to": "biz_modules",
+      "label": "Dynamic spec load",
+      "variant": "dashed",
+      "detail": "Verified at framework/kernel/loader.py:85-100"
+    },
+    {
+      "id": "web_to_ai",
+      "from": "web_gateway",
+      "to": "ai_engine",
+      "label": "Start/Resume HITL & RAG",
+      "variant": "emphasis",
+      "detail": "Verified at framework/web/routes_ai.py:58-136"
+    },
+    {
+      "id": "ai_to_pg",
+      "from": "ai_engine",
+      "to": "postgres_rls",
+      "label": "Checkpoints & Pre-ACL RRF",
+      "variant": "emphasis",
+      "detail": "Verified at framework/ai/rag.py:122-190"
+    },
+    {
+      "id": "ai_to_llm",
+      "from": "ai_engine",
+      "to": "llm_provider",
+      "label": "Structured JSON call",
+      "detail": "Verified at framework/ai/llm_gateway.py:84-135"
+    },
+    {
+      "id": "mcp_to_ai",
+      "from": "mcp_server",
+      "to": "ai_engine",
+      "label": "Governed tool invoke",
+      "detail": "Verified at framework/ai/mcp_server.py:46-69"
+    },
+    {
+      "id": "modules_to_odoo",
+      "from": "biz_modules",
+      "to": "odoo_erp",
+      "label": "/json/2 or XML-RPC",
+      "variant": "security",
+      "detail": "Verified at modules/odoo_connector/client.py:44-69"
+    },
+    {
+      "id": "cli_to_pg",
+      "from": "aifw_cli",
+      "to": "postgres_rls",
+      "label": "Owner multi-branch DDL",
+      "variant": "dashed",
+      "detail": "Verified at cli/aifw.py:165-173"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Zero-Trust Tenant Isolation",
+      "items": [
+        "Runtime queries run as NOSUPERUSER NOBYPASSRLS (app_user).",
+        "CI RLS Guard fails immediately if any public table outside GLOBAL_TABLES lacks FORCE RLS."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Modular & Restart-Safe AI",
+      "items": [
+        "import-linter enforces 0 imports from framework to modules and 0 circular dependencies.",
+        "LangGraph interrupt() checkpoints persist in langgraph_state across full app restarts."
+      ]
+    }
+  ]
+}

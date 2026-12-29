@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a541389d-ce5f-4a8c-aafb-4ee52feeb487",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-overview-20261229-171500/candidate.json",
+  "output": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-overview-20261229-171500/platform-overview.html",
+  "specification": {
+    "sha256": "5b231efe15c2991467e2dea6d448a6eea940200a486c5086e81b58b600350208",
+    "bytes": 7603
+  },
+  "artifact": {
+    "sha256": "7a4fb6623e6099fc68c01d0684297a60889edc8ca7cd897a6c4ce82fb5d48c5d",
+    "bytes": 896866
+  }
+}

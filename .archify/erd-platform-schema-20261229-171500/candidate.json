@@ -1,0 +1,675 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Platform Multi-Tenant Schema (3-Role FORCE RLS)",
+    "locale": "en",
+    "output": ".archify/erd-platform-schema-20261229-171500/platform-schema.html",
+    "quality_profile": "standard"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "organizations",
+      "label": "organizations",
+      "sublabel": "GLOBAL_TABLES allowlist",
+      "tag": "Global Identity",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "slug",
+          "type": "varchar(80)",
+          "key": "uk"
+        },
+        {
+          "name": "name",
+          "type": "varchar(160)"
+        },
+        {
+          "name": "plan_tier",
+          "type": "varchar(40)"
+        },
+        {
+          "name": "default_locale",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "is_active",
+          "type": "boolean"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/security/models.py:22-32"
+    },
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "GLOBAL_TABLES allowlist",
+      "tag": "Global Identity",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)",
+          "key": "uk"
+        },
+        {
+          "name": "full_name",
+          "type": "varchar(160)"
+        },
+        {
+          "name": "password_hash",
+          "type": "text"
+        },
+        {
+          "name": "locale",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "is_active",
+          "type": "boolean"
+        },
+        {
+          "name": "is_superadmin",
+          "type": "boolean"
+        },
+        {
+          "name": "last_login_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/security/models.py:35-47"
+    },
+    {
+      "id": "memberships",
+      "label": "memberships",
+      "sublabel": "GLOBAL_TABLES allowlist",
+      "tag": "Global Identity",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "org_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "organizations.id"
+        },
+        {
+          "name": "role",
+          "type": "varchar(64)"
+        },
+        {
+          "name": "is_active",
+          "type": "boolean"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/security/models.py:50-59"
+    },
+    {
+      "id": "refresh_tokens",
+      "label": "refresh_tokens",
+      "sublabel": "Rotating family revocation",
+      "tag": "Global Identity",
+      "row": 3,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "org_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "organizations.id"
+        },
+        {
+          "name": "token_hash",
+          "type": "varchar(128)",
+          "key": "uk"
+        },
+        {
+          "name": "family_id",
+          "type": "uuid"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "replaced_by_id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/security/models.py:62-73"
+    },
+    {
+      "id": "role_permissions",
+      "label": "role_permissions",
+      "sublabel": "ENABLE + FORCE RLS",
+      "tag": "Tenant Security",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "org_id",
+          "type": "uuid"
+        },
+        {
+          "name": "role_name",
+          "type": "varchar(64)"
+        },
+        {
+          "name": "resource",
+          "type": "varchar(80)"
+        },
+        {
+          "name": "action",
+          "type": "varchar(64)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/security/models.py:79-86"
+    },
+    {
+      "id": "api_keys",
+      "label": "api_keys",
+      "sublabel": "ENABLE + FORCE RLS",
+      "tag": "Tenant Security",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "org_id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_by_user_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "name",
+          "type": "varchar(120)"
+        },
+        {
+          "name": "key_prefix",
+          "type": "varchar(24)"
+        },
+        {
+          "name": "key_hash",
+          "type": "varchar(128)",
+          "key": "uk"
+        },
+        {
+          "name": "scopes_json",
+          "type": "jsonb"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "last_used_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/security/models.py:89-100"
+    },
+    {
+      "id": "tenant_secrets",
+      "label": "tenant_secrets",
+      "sublabel": "MultiFernet + FORCE RLS",
+      "tag": "Tenant Security",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "org_id",
+          "type": "uuid"
+        },
+        {
+          "name": "namespace",
+          "type": "varchar(80)"
+        },
+        {
+          "name": "secret_key",
+          "type": "varchar(120)"
+        },
+        {
+          "name": "ciphertext",
+          "type": "bytea"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/security/models.py:103-110"
+    },
+    {
+      "id": "audit_logs",
+      "label": "audit_logs",
+      "sublabel": "ENABLE + FORCE RLS",
+      "tag": "Tenant Security",
+      "row": 3,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "org_id",
+          "type": "uuid"
+        },
+        {
+          "name": "actor_user_id",
+          "type": "uuid"
+        },
+        {
+          "name": "action",
+          "type": "varchar(80)"
+        },
+        {
+          "name": "resource",
+          "type": "varchar(80)"
+        },
+        {
+          "name": "resource_id",
+          "type": "varchar(120)"
+        },
+        {
+          "name": "metadata_json",
+          "type": "jsonb"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/security/models.py:113-121"
+    },
+    {
+      "id": "agent_runs",
+      "label": "agent_runs",
+      "sublabel": "HITL State + FORCE RLS",
+      "tag": "AI & Modules",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "org_id",
+          "type": "uuid"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid"
+        },
+        {
+          "name": "thread_id",
+          "type": "varchar(160)",
+          "key": "uk"
+        },
+        {
+          "name": "graph_name",
+          "type": "varchar(120)"
+        },
+        {
+          "name": "status",
+          "type": "varchar(32)"
+        },
+        {
+          "name": "input_json",
+          "type": "jsonb"
+        },
+        {
+          "name": "pending_approval_json",
+          "type": "jsonb"
+        },
+        {
+          "name": "output_json",
+          "type": "jsonb"
+        },
+        {
+          "name": "total_tokens",
+          "type": "integer"
+        },
+        {
+          "name": "estimated_cost_usd",
+          "type": "numeric(10,6)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/ai/models.py:18-32"
+    },
+    {
+      "id": "rag_documents",
+      "label": "rag_documents",
+      "sublabel": "Pre-Retrieval ACL + RLS",
+      "tag": "AI & Modules",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "org_id",
+          "type": "uuid"
+        },
+        {
+          "name": "title",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "source_uri",
+          "type": "varchar(512)"
+        },
+        {
+          "name": "allowed_roles_json",
+          "type": "jsonb"
+        },
+        {
+          "name": "metadata_json",
+          "type": "jsonb"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/ai/models.py:35-44"
+    },
+    {
+      "id": "rag_chunks",
+      "label": "rag_chunks",
+      "sublabel": "vector(128) HNSW + FTS + RLS",
+      "tag": "AI & Modules",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "org_id",
+          "type": "uuid"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "rag_documents.id"
+        },
+        {
+          "name": "chunk_index",
+          "type": "integer"
+        },
+        {
+          "name": "content",
+          "type": "text"
+        },
+        {
+          "name": "allowed_roles_json",
+          "type": "jsonb"
+        },
+        {
+          "name": "embedding",
+          "type": "vector(128)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: framework/ai/models.py:47-62"
+    },
+    {
+      "id": "mod_contacts_demo_contacts",
+      "label": "mod_contacts_demo_contacts",
+      "sublabel": "Module Branch + FORCE RLS",
+      "tag": "AI & Modules",
+      "row": 3,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "org_id",
+          "type": "uuid"
+        },
+        {
+          "name": "full_name",
+          "type": "varchar(160)"
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "phone",
+          "type": "varchar(64)"
+        },
+        {
+          "name": "company",
+          "type": "varchar(160)"
+        },
+        {
+          "name": "stage",
+          "type": "varchar(32)"
+        },
+        {
+          "name": "notes",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ],
+      "detail": "Source: modules/contacts_demo/models.py:12-22"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "membership_user_fk",
+      "from": "memberships",
+      "to": "users",
+      "label": "declared FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at framework/security/models.py:55"
+    },
+    {
+      "id": "membership_org_fk",
+      "from": "memberships",
+      "to": "organizations",
+      "label": "declared FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at framework/security/models.py:56"
+    },
+    {
+      "id": "refresh_user_fk",
+      "from": "refresh_tokens",
+      "to": "users",
+      "label": "declared FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at framework/security/models.py:66"
+    },
+    {
+      "id": "apikey_user_fk",
+      "from": "api_keys",
+      "to": "users",
+      "label": "created by FK",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "detail": "Verified at framework/security/models.py:93"
+    },
+    {
+      "id": "rag_chunk_doc_fk",
+      "from": "rag_chunks",
+      "to": "rag_documents",
+      "label": "cascade FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at framework/ai/models.py:53-57"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "FORCE RLS Coverage Guard",
+      "items": [
+        "All 8 tables in Tenant Security and AI & Modules enforce ENABLE + FORCE ROW LEVEL SECURITY on app.org_id.",
+        "Only 4 Global Identity tables (+ alembic_version) are exempt."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Isolated LangGraph Schema",
+      "items": [
+        "LangGraph AsyncPostgresSaver checkpoints live in dedicated schema langgraph_state.",
+        "Every thread_id is checked against agent_runs (FORCE RLS) before resume."
+      ]
+    }
+  ]
+}
