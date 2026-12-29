@@ -3,29 +3,53 @@
   "project_name": "ai_first_platform",
   "repo_root": "/home/ahmed/projects/ai_first_platform",
   "initialized_at": "2026-12-29T14:09:00Z",
-  "last_audit_at": "2026-12-29T14:09:00Z",
-  "last_audit_commit": "0d8549dfb379fa1dca8e1a2dfbac1a41a5d2e408",
+  "last_audit_at": "2026-12-29T16:35:00Z",
+  "last_audit_commit": "d65d455bcc7760af3d08d66020c15c1de1a90ab8",
   "last_audit_branch": "main",
-  "current_phase": "phase0_complete",
+  "current_phase": "phase1_complete",
   "components": [
     {
       "name": "Pure Kernel Contracts & Odoo 18+ ActionRegistry",
       "status": "VERIFIED_WORKING",
-      "evidence": "lint-imports 3/3 kept; pytest unit tests 5/5 passed"
+      "evidence": "lint-imports 3/3 kept; pytest unit tests passed @ d65d455"
     },
     {
       "name": "Runtime Config (Fail-Fast) & 3-Role RLS DB Foundation",
       "status": "VERIFIED_WORKING",
-      "evidence": "alembic upgrade heads + /health + CI RLS Coverage Guard passed on PG16"
+      "evidence": "alembic upgrade heads + /health + CI RLS Coverage Guard passed on PG16 @ d65d455"
+    },
+    {
+      "name": "Argon2id Auth, Rotating Refresh Cookies & Reuse Detection",
+      "status": "VERIFIED_WORKING",
+      "evidence": "pytest integration test proved replay returns 401 and commits full family revocation @ d65d455"
+    },
+    {
+      "name": "PostgreSQL FORCE RLS Cross-Tenant Isolation (NOBYPASSRLS)",
+      "status": "VERIFIED_WORKING",
+      "evidence": "Verified under ai_first_app_user (rolsuper=false, rolbypassrls=false) with 0 cross-tenant rows @ d65d455"
+    },
+    {
+      "name": "PyCasbin Domain RBAC, Scoped API Keys & MultiFernet Vault",
+      "status": "VERIFIED_WORKING",
+      "evidence": "Unit + integration tests proved 403 RBAC/scope enforcement, tampered key 401, and zero-downtime key rotation @ d65d455"
     }
   ],
   "test_runs": [
     {
       "timestamp": "2026-12-29T14:08:00Z",
       "commit_sha": "0d8549dfb379fa1dca8e1a2dfbac1a41a5d2e408",
-      "suite": "make check (ruff + mypy + lint-imports + pytest)",
+      "suite": "make check (Phase 0)",
       "exit_code": 0,
       "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "timestamp": "2026-12-29T16:34:00Z",
+      "commit_sha": "d65d455bcc7760af3d08d66020c15c1de1a90ab8",
+      "suite": "make check (Phase 1: ruff + mypy + lint-imports + pytest)",
+      "exit_code": 0,
+      "passed": 13,
       "failed": 0,
       "skipped": 0
     }
