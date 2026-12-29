@@ -1,0 +1,97 @@
+<section aria-labelledby="approvals-heading">
+  <div class="o-form-controlbar" style="margin-block-end:1rem">
+    <div>
+      <span style="font-size:0.78rem;color:var(--text-muted);font-weight:700">{{ _('ai_sales.approvals_kicker') }}</span>
+      <h1 id="approvals-heading" style="margin:0;font-size:1.35rem">{{ _('ai_sales.approvals_title') }}</h1>
+    </div>
+    <div class="toolbar-group">
+      <a class="btn" href="/app/approvals" hx-get="/app/approvals" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <i class="ti ti-robot" aria-hidden="true"></i>
+        <span>{{ _('nav.approvals') }}</span>
+      </a>
+      <a class="btn btn-primary" href="/app/ai-sales?view=kanban" hx-get="/app/ai-sales?view=kanban" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <i class="ti ti-layout-kanban" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.open_pipeline') }}</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Info Banner -->
+  <div class="card" style="padding:0.75rem 1rem;margin-block-end:1rem;border-color:var(--accent);font-size:0.86rem">
+    <i class="ti ti-info-circle" aria-hidden="true" style="color:var(--accent)"></i>
+    <span>{{ _('ai_sales.approvals_banner') }}</span>
+  </div>
+
+  <!-- Review Summary Stats -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.75rem;margin-block-end:1rem">
+    <div class="card" style="padding:0.9rem">
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ _('ai_sales.approvals_pending_lbl') }}</div>
+      <div style="font-size:1.5rem;font-weight:800;color:var(--accent)">{{ stats.pending }}</div>
+    </div>
+    <div class="card" style="padding:0.9rem">
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ _('ai_sales.approvals_approved_lbl') }}</div>
+      <div style="font-size:1.5rem;font-weight:800;color:var(--success)">{{ stats.approved }}</div>
+    </div>
+    <div class="card" style="padding:0.9rem">
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ _('ai_sales.approvals_deferred_lbl') }}</div>
+      <div style="font-size:1.5rem;font-weight:800">{{ stats.deferred }}</div>
+    </div>
+    <div class="card" style="padding:0.9rem">
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ _('ai_sales.approvals_rejected_lbl') }}</div>
+      <div style="font-size:1.5rem;font-weight:800;color:var(--danger)">{{ stats.rejected }}</div>
+    </div>
+    <div class="card" style="padding:0.9rem">
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ _('ai_sales.dash_acceptance_rate') }}</div>
+      <div style="font-size:1.5rem;font-weight:800">{{ stats.acceptance_rate_pct }}%</div>
+    </div>
+  </div>
+
+  <!-- Pending Decisions Table -->
+  <div class="card" style="padding:1rem">
+    <h2 style="margin:0 0 0.75rem;font-size:1.02rem">
+      <i class="ti ti-shield-check" aria-hidden="true" style="color:var(--accent)"></i>
+      <span>{{ _('ai_sales.approvals_queue_title') }}</span>
+    </h2>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ _('ai_sales.inbox_col_company') }}</th>
+            <th scope="col">{{ _('ai_sales.approvals_col_priority') }}</th>
+            <th scope="col">{{ _('ai_sales.approvals_col_evidence') }}</th>
+            <th scope="col">{{ _('ai_sales.approvals_col_decision') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in pending %}
+          <tr>
+            <th scope="row">
+              <a href="/app/ai-sales/{{ item.id }}" hx-get="/app/ai-sales/{{ item.id }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+                {{ item.company_name }}
+              </a>
+              <div style="font-size:0.78rem;color:var(--text-muted)">{{ item.domain }} · <span class="badge">{{ item.total_score }}/100</span></div>
+            </th>
+            <td><span class="badge">{{ item.priority }}</span></td>
+            <td style="max-inline-size:24rem;white-space:normal;word-break:break-word">
+              <div style="font-size:0.84rem">{{ item.evidence }}</div>
+              <div style="font-size:0.76rem;color:var(--text-muted)">{{ item.source_provider }}</div>
+            </td>
+            <td>
+              <form method="post" action="/app/ai-sales-approvals/{{ item.id }}/decide" style="display:flex;flex-direction:column;gap:0.4rem;min-inline-size:13rem">
+                <input class="input" type="text" name="note" placeholder="{{ _('ai_sales.approvals_note_ph') }}" style="padding:0.32rem 0.55rem;font-size:0.82rem">
+                <div style="display:flex;gap:0.35rem;flex-wrap:wrap">
+                  <button type="submit" name="decision" value="approved" class="btn btn-primary" style="padding:0.3rem 0.65rem;font-size:0.82rem">{{ _('ai_sales.btn_approve') }}</button>
+                  <button type="submit" name="decision" value="deferred" class="btn" style="padding:0.3rem 0.65rem;font-size:0.82rem">{{ _('ai_sales.btn_defer') }}</button>
+                  <button type="submit" name="decision" value="rejected" class="btn" style="padding:0.3rem 0.65rem;font-size:0.82rem;border-color:var(--danger);color:var(--danger)">{{ _('ai_sales.btn_reject') }}</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="color:var(--text-muted)">{{ _('ai_sales.approvals_empty') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

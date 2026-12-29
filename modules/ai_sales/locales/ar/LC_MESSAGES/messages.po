@@ -534,3 +534,213 @@ msgstr "بطاقة التسليم وصندوق الوارد"
 
 msgid "ai_sales.wf_inbox_handover_hint"
 msgstr "إنشاء ملخص تسليم تلقائي وإشعار في Chatter"
+
+msgid "ai_sales.dashboard_kicker"
+msgstr "الرئيسية · لوحة القيادة"
+
+msgid "ai_sales.dashboard_title"
+msgstr "مقصورة قيادة المبيعات الذكية"
+
+msgid "ai_sales.dash_launch_campaign"
+msgstr "تشغيل حملة الآن"
+
+msgid "ai_sales.dash_journey_title"
+msgstr "مسار العمل الموحّد (من الفكرة إلى صفقة مغلقة في 5 خطوات)"
+
+msgid "ai_sales.dash_step_1"
+msgstr "عرّف شركتك"
+
+msgid "ai_sales.dash_step_1_sub"
+msgstr "عقل الوكيل ومكتبة المستندات"
+
+msgid "ai_sales.dash_step_2"
+msgstr "أطلق حملة"
+
+msgid "ai_sales.dash_step_2_sub"
+msgstr "قوالب جاهزة و8 مراحل"
+
+msgid "ai_sales.dash_step_3"
+msgstr "راجع واعتمد"
+
+msgid "ai_sales.dash_step_3_sub"
+msgstr "موافقة بشرية بأدلة"
+
+msgid "ai_sales.dash_step_4"
+msgstr "تواصل وتابع"
+
+msgid "ai_sales.dash_step_4_sub"
+msgstr "صندوق الوارد والتسلسلات"
+
+msgid "ai_sales.dash_step_5"
+msgstr "أغلق الصفقة"
+
+msgid "ai_sales.dash_step_5_sub"
+msgstr "Kanban وOdoo 19 CRM"
+
+msgid "ai_sales.dash_discovered_value"
+msgstr "الشركات المكتشفة والقيمة المتوقعة"
+
+msgid "ai_sales.dash_expected_rev"
+msgstr "بقيمة متوقعة"
+
+msgid "ai_sales.dash_acceptance_rate"
+msgstr "دقة ترشيح الذكاء (القبول)"
+
+msgid "ai_sales.unit_docs"
+msgstr "مستندات"
+
+msgid "ai_sales.dash_recent_runs"
+msgstr "آخر تشغيلات الحملات"
+
+msgid "ai_sales.dash_inspect_stages"
+msgstr "مفتّش المراحل ←"
+
+msgid "ai_sales.dash_markets_title"
+msgstr "توزيع الأسواق المستهدفة"
+
+msgid "ai_sales.dash_funnel_title"
+msgstr "تقدّم الصفقات حسب المرحلة"
+
+msgid "ai_sales.approvals_kicker"
+msgstr "الاعتماد البشري (HITL)"
+
+msgid "ai_sales.approvals_title"
+msgstr "مركز الموافقات الموحّد"
+
+msgid "ai_sales.approvals_banner"
+msgstr "مصدر حقيقة واحد: جميع الفرص المتوقفة في المرحلة 6 أو طلبات عروض الأسعار تظهر هنا لمراجعتك البشرية قبل أي تواصل أو مزامنة مع Odoo 19."
+
+msgid "ai_sales.approvals_pending_lbl"
+msgstr "معلّق"
+
+msgid "ai_sales.approvals_approved_lbl"
+msgstr "معتمد"
+
+msgid "ai_sales.approvals_deferred_lbl"
+msgstr "مؤجّل"
+
+msgid "ai_sales.approvals_rejected_lbl"
+msgstr "مرفوض"
+
+msgid "ai_sales.approvals_queue_title"
+msgstr "قرارات بانتظار موافقتك"
+
+msgid "ai_sales.approvals_col_priority"
+msgstr "الأولوية"
+
+msgid "ai_sales.approvals_col_evidence"
+msgstr "الأدلة وسبب المراجعة"
+
+msgid "ai_sales.approvals_col_decision"
+msgstr "قرارك"
+
+msgid "ai_sales.approvals_note_ph"
+msgstr "ملاحظة اختيارية..."
+
+msgid "ai_sales.btn_approve"
+msgstr "اعتماد"
+
+msgid "ai_sales.btn_defer"
+msgstr "تأجيل"
+
+msgid "ai_sales.btn_reject"
+msgstr "رفض"
+
+msgid "ai_sales.approvals_empty"
+msgstr "لا توجد قرارات معلّقة حالياً — جميع الفرص تمت مراجعتها."
+
+msgid "ai_sales.tab_brain_knowledge"
+msgstr "عقل الوكيل والمعرفة"
+
+msgid "ai_sales.tab_feature_flags"
+msgstr "تفعيل الميزات والأدوات"
+
+msgid "ai_sales.tab_tools_connectivity"
+msgstr "الأدوات والاتصال والخزنة"
+
+msgid "ai_sales.brain_company_title"
+msgstr "تعريف شركتك للوكيل (يُحفظ مباشرة في قاعدة البيانات)"
+
+msgid "ai_sales.brain_analyze_btn"
+msgstr "تحليل الموقع وتحديث عقل الوكيل"
+
+msgid "ai_sales.brain_add_doc_title"
+msgstr "إضافة مستند لمعرفة الوكيل (PostgreSQL + pgvector)"
+
+msgid "ai_sales.brain_doc_title_ph"
+msgstr "عنوان المستند (مثلاً: دراسة حالة مقاولات 2026)"
+
+msgid "ai_sales.brain_vis_team"
+msgstr "فريق المبيعات والإدارة (sales, presales, admin)"
+
+msgid "ai_sales.brain_vis_admin"
+msgstr "للإدارة العليا فقط (admin — محجوب عن المندوب)"
+
+msgid "ai_sales.brain_doc_sector_ph"
+msgstr "القطاع (construction / real_estate / general)"
+
+msgid "ai_sales.brain_doc_content_ph"
+msgstr "محتوى المستند أو السياسة التجارية..."
+
+msgid "ai_sales.brain_save_doc_btn"
+msgstr "حفظ المستند في قاعدة البيانات"
+
+msgid "ai_sales.brain_rag_test_title"
+msgstr "اختبر إجابة الوكيل من مستنداتك (ACL + pgvector)"
+
+msgid "ai_sales.brain_rag_q_ph"
+msgstr "سؤال تجريبي (مثلاً: ما الحد الأقصى للخصم؟)"
+
+msgid "ai_sales.brain_role_sales"
+msgstr "بصلاحية: مندوب مبيعات"
+
+msgid "ai_sales.brain_role_admin"
+msgstr "بصلاحية: مدير (Admin)"
+
+msgid "ai_sales.brain_rag_test_btn"
+msgstr "اختبر"
+
+msgid "ai_sales.brain_rag_no_hits"
+msgstr "لم يُسمح بعرض أي نتائج مطابقة لهذه الصلاحية (Pre-Retrieval ACL فعّال)."
+
+msgid "ai_sales.brain_docs_library_title"
+msgstr "مكتبة مستندات الشركة (قاعدة البيانات)"
+
+msgid "ai_sales.brain_col_doc"
+msgstr "المستند والمقتطف"
+
+msgid "ai_sales.brain_col_acl"
+msgstr "الصلاحية (ACL)"
+
+msgid "ai_sales.pdpl_registry_title"
+msgstr "سجل الخصوصية ومنع الإزعاج (PDPL)"
+
+msgid "ai_sales.pdpl_suppressed"
+msgstr "موقوف"
+
+msgid "ai_sales.pdpl_allowed"
+msgstr "مسموح"
+
+msgid "ai_sales.pdpl_reason_ph"
+msgstr "السبب (مثل: طلب إلغاء اشتراك)"
+
+msgid "ai_sales.pdpl_col_contact"
+msgstr "جهة الاتصال"
+
+msgid "ai_sales.pdpl_col_channel"
+msgstr "القناة"
+
+msgid "ai_sales.conn_title"
+msgstr "فاحص الاتصال الحي بالبيئة الفعلية"
+
+msgid "ai_sales.alerts_title"
+msgstr "التنبيهات الفورية (Telegram + Webhook) ونافذة ساعات العمل الآمنة"
+
+msgid "ai_sales.alerts_start_hour"
+msgstr "بدء الإرسال (ساعة)"
+
+msgid "ai_sales.alerts_end_hour"
+msgstr "نهاية الإرسال (ساعة)"
+
+msgid "ai_sales.snippet_title"
+msgstr "كود التقاط عملاء موقعك (Website Live Lead Snippet)"

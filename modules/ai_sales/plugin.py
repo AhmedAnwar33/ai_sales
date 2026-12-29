@@ -8,6 +8,7 @@ from framework.kernel.context import OrgContext
 from framework.kernel.hooks import hookimpl
 from framework.kernel.menus import MenuItem
 from framework.web.routes_web import ViewRecord
+from modules.ai_sales.brain_routes import brain_api_router, brain_web_router
 from modules.ai_sales.routes import api_router, web_router
 from modules.ai_sales.service import AISalesService
 from modules.ai_sales.studio_routes import studio_api_router, studio_web_router
@@ -86,8 +87,10 @@ class AISalesPlugin:
     def register_routes(self, app: Any) -> None:
         app.include_router(api_router)
         app.include_router(studio_api_router)
+        app.include_router(brain_api_router)
         app.include_router(web_router)
         app.include_router(studio_web_router)
+        app.include_router(brain_web_router)
 
     @hookimpl
     def register_action_handlers(self, handlers: dict[str, Any]) -> None:
@@ -106,24 +109,46 @@ class AISalesPlugin:
     def register_menus(self, registry: Any) -> None:
         registry.register(
             MenuItem(
-                id="crm.ai_sales_studio",
-                label="استوديو الحملات والورك فلو",
-                label_en="Campaigns & Workflow Studio",
-                icon="ti-git-branch",
-                url="/app/ai-sales-studio",
+                id="crm.ai_sales_dashboard",
+                label="مقصورة المبيعات الذكية",
+                label_en="AI Sales Cockpit",
+                icon="ti-gauge",
+                url="/app/ai-sales-dashboard",
                 parent_id="crm",
                 sequence=1,
             )
         )
         registry.register(
             MenuItem(
+                id="crm.ai_sales_studio",
+                label="الحملات والورك فلو (8 مراحل)",
+                label_en="Campaigns & 8-Stage Studio",
+                icon="ti-git-branch",
+                url="/app/ai-sales-studio",
+                parent_id="crm",
+                sequence=2,
+            )
+        )
+        registry.register(
+            MenuItem(
                 id="crm.ai_sales_leads",
-                label="المبيعات الذكية (AI Sales)",
-                label_en="AI Sales Pipeline",
+                label="العملاء والصفقات 360°",
+                label_en="Leads & Deals 360°",
                 icon="ti-rocket",
                 action_id="ai_sales.leads",
                 parent_id="crm",
-                sequence=2,
+                sequence=3,
+            )
+        )
+        registry.register(
+            MenuItem(
+                id="crm.ai_sales_approvals",
+                label="مركز الموافقات الموحّد",
+                label_en="Approvals Center",
+                icon="ti-shield-check",
+                url="/app/ai-sales-approvals",
+                parent_id="crm",
+                sequence=4,
             )
         )
         registry.register(
@@ -134,29 +159,18 @@ class AISalesPlugin:
                 icon="ti-inbox",
                 url="/app/ai-sales-inbox",
                 parent_id="crm",
-                sequence=3,
-            )
-        )
-        registry.register(
-            MenuItem(
-                id="crm.ai_sales_campaigns",
-                label="قائمة الحملات (ICP)",
-                label_en="ICP Campaigns List",
-                icon="ti-target-arrow",
-                action_id="ai_sales.campaigns",
-                parent_id="crm",
-                sequence=4,
+                sequence=5,
             )
         )
         registry.register(
             MenuItem(
                 id="crm.ai_sales_settings",
-                label="إعدادات المبيعات والأدوات",
-                label_en="AI Sales Settings & Tools",
+                label="عقل الوكيل والإعدادات",
+                label_en="Agent Brain & Settings",
                 icon="ti-adjustments",
                 url="/app/ai-sales-settings",
                 parent_id="crm",
-                sequence=5,
+                sequence=6,
             )
         )
 

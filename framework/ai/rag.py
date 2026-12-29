@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from framework.ai.models import EMBEDDING_DIM, RagChunk, RagDocument
@@ -219,3 +219,33 @@ class HybridRAGService:
             }
             for r in rows
         ]
+
+    async def list_documents(self, org_id: UUID) -> list[dict[str, Any]]:
+        """List all tenant-isolated RAG documents stored in PostgreSQL with first-chunk preview."""
+        async with tenant_transaction(org_id, self._sf) as session:
+            docs = (await session.execute(select(RagDocument).order_by(RagDocument.created_at.desc()))).scalars().all()
+            chunks = (
+                await session.execute(select(RagChunk).where(RagChunk.chunk_index == 0))
+            ).scalars().all()
+        excerpt_by_doc = {str(c.document_id): c.content[:220] for c in chunks}
+        return [
+            {
+                "id": str(d.id),
+                "title": d.title,
+                "source_uri": d.source_uri,
+                "allowed_roles": list(d.allowed_roles_json or []),
+                "metadata": dict(d.metadata_json or {}),
+                "sector": str((d.metadata_json or {}).get("sector") or ""),
+                "excerpt": excerpt_by_doc.get(str(d.id), ""),
+                "created_at": d.created_at.strftime("%Y-%m-%d %H:%M") if d.created_at else "",
+            }
+            for d in docs
+        ]
+
+    async def delete_document(self, org_id: UUID, document_id: UUID) -> bool:
+        """Delete a tenant-isolated RAG document and cascade-delete its pgvector chunks."""
+        async with tenant_transaction(org_id, self._sf) as session:
+            res = await session.execute(
+                delete(RagDocument).where(RagDocument.id == document_id).returning(RagDocument.id)
+            )
+            return res.scalar_one_or_none() is not None

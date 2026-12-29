@@ -57,7 +57,19 @@ PROVIDER_SECRET_FIELDS: tuple[tuple[str, str], ...] = (
     ("smtp_user", "SMTP_USER"),
     ("smtp_password", "SMTP_PASSWORD"),
     ("smtp_from_email", "SMTP_FROM_EMAIL"),
+    ("imap_password", "IMAP_PASSWORD"),
+    ("telegram_bot_token", "TELEGRAM_BOT_TOKEN"),
 )
+
+DEFAULT_ALERT_SETTINGS: dict[str, Any] = {
+    "telegram_chat_id": "",
+    "generic_webhook_url": "",
+    "alert_on_stage6_hitl": True,
+    "alert_on_hot_reply": True,
+    "alert_on_bounce_pause": True,
+    "bounce_rate_pause_pct": 5.0,
+    "override_business_hours": False,
+}
 
 DEFAULT_WORKFLOW_CONFIG: dict[str, Any] = {
     "max_companies": 5,
@@ -87,7 +99,8 @@ class AISalesSettingsService:
         self._sf = session_factory
 
     async def load_provider_secrets(self, org_id: UUID, auth_service: AuthService | None) -> dict[str, str]:
-        resolved: dict[str, str] = {k: os.environ.get(env_k, "").strip() for k, env_k in PROVIDER_SECRET_FIELDS}
+        """Database-first encrypted MultiFernet Vault lookup (`tenant_secrets` table, zero hardcoded keys)."""
+        resolved: dict[str, str] = {k: "" for k, _ in PROVIDER_SECRET_FIELDS}
         if auth_service is not None:
             for ns, key in (("ai_sales", "search"), ("ai_sales", "providers")):
                 try:
@@ -98,22 +111,35 @@ class AISalesSettingsService:
                             resolved[field_name] = val
                 except AppError:
                     pass
+        # Optional env fallback ONLY if nothing saved in DB yet
+        for field_name, env_k in PROVIDER_SECRET_FIELDS:
+            if not resolved[field_name]:
+                resolved[field_name] = os.environ.get(env_k, "").strip()
         return resolved
 
     async def load_odoo_meta(self, org_id: UUID, auth_service: AuthService | None) -> dict[str, Any]:
-        base_url = os.environ.get("ODOO_URL", "").strip()
-        database = os.environ.get("ODOO_DB", "").strip()
-        username = os.environ.get("ODOO_USERNAME", "").strip()
-        has_api_key = bool(os.environ.get("ODOO_API_KEY", "").strip())
+        """Database-first Odoo 19 Vault metadata (`tenant_secrets`, namespace='odoo')."""
+        base_url = ""
+        database = ""
+        username = ""
+        has_api_key = False
         if auth_service is not None:
             try:
                 sec = await auth_service.get_secret(org_id=org_id, namespace="odoo", secret_key="connection")
-                base_url = str(sec.get("base_url") or "").strip() or base_url
-                database = str(sec.get("database") or "").strip() or database
-                username = str(sec.get("username") or "").strip() or username
-                has_api_key = bool(str(sec.get("api_key") or "").strip()) or has_api_key
+                base_url = str(sec.get("base_url") or "").strip()
+                database = str(sec.get("database") or "").strip()
+                username = str(sec.get("username") or "").strip()
+                has_api_key = bool(str(sec.get("api_key") or "").strip())
             except AppError:
                 pass
+        if not base_url:
+            base_url = os.environ.get("ODOO_URL", "").strip()
+        if not database:
+            database = os.environ.get("ODOO_DB", "").strip()
+        if not username:
+            username = os.environ.get("ODOO_USERNAME", "").strip()
+        if not has_api_key:
+            has_api_key = bool(os.environ.get("ODOO_API_KEY", "").strip())
         return {
             "base_url": base_url,
             "database": database,
@@ -168,6 +194,12 @@ class AISalesSettingsService:
             "timezone_name": row.timezone_name if row else "Africa/Cairo",
             "sending_start_hour": int(row.sending_start_hour) if row else 9,
             "sending_end_hour": int(row.sending_end_hour) if row else 17,
+            "smtp_port": int(row.smtp_port) if row else 587,
+            "imap_host": row.imap_host if row else "",
+            "imap_port": int(row.imap_port) if row else 993,
+            "imap_user": row.imap_user if row else "",
+            "company_profile": dict(row.company_profile_json or {}) if row else {},
+            "alerts": {**DEFAULT_ALERT_SETTINGS, **(dict(row.alert_settings_json or {}) if row else {})},
             "configured_keys": {k: bool(secrets.get(k)) for k, _ in PROVIDER_SECRET_FIELDS},
             "smtp_host": secrets.get("smtp_host", ""),
             "smtp_user": secrets.get("smtp_user", ""),
@@ -175,79 +207,109 @@ class AISalesSettingsService:
             "odoo": odoo_meta,
         }
 
+    @staticmethod
+    def _apply_row_updates(row: SalesTenantSettings, updates: dict[str, Any]) -> None:
+        if updates.get("flags") is not None:
+            row.feature_flags_json = {**DEFAULT_FEATURE_FLAGS, **dict(row.feature_flags_json or {}), **updates["flags"]}
+        if updates.get("disabled_adapters") is not None:
+            row.disabled_adapters_json = sorted(
+                {a.strip() for a in updates["disabled_adapters"] if a.strip() and adapter_registry.get(a.strip())}
+            )
+        bounds = {
+            "daily_email_cap": (1, 500),
+            "sending_start_hour": (0, 23),
+            "sending_end_hour": (1, 24),
+            "smtp_port": (1, 65535),
+            "imap_port": (1, 65535),
+        }
+        for key, (lo, hi) in bounds.items():
+            if updates.get(key) is not None:
+                setattr(row, key, max(lo, min(int(updates[key]), hi)))
+        if updates.get("email_dry_run") is not None:
+            row.email_dry_run = bool(updates["email_dry_run"])
+        if updates.get("timezone_name") is not None:
+            row.timezone_name = str(updates["timezone_name"]).strip() or "Africa/Cairo"
+        for str_key in ("imap_host", "imap_user"):
+            if updates.get(str_key) is not None:
+                setattr(row, str_key, str(updates[str_key]).strip()[:180])
+        if updates.get("company_profile") is not None:
+            row.company_profile_json = {**dict(row.company_profile_json or {}), **updates["company_profile"]}
+        if updates.get("alert_settings") is not None:
+            row.alert_settings_json = {
+                **DEFAULT_ALERT_SETTINGS,
+                **dict(row.alert_settings_json or {}),
+                **updates["alert_settings"],
+            }
+
+    @staticmethod
+    async def _merge_vault_secret(
+        *,
+        actor: OrgContext,
+        auth_service: AuthService,
+        namespace: str,
+        secret_key: str,
+        incoming: dict[str, str] | None,
+    ) -> None:
+        if not incoming or not any((v or "").strip() for v in incoming.values()):
+            return
+        existing: dict[str, Any] = {}
+        try:
+            existing = await auth_service.get_secret(org_id=actor.org_id, namespace=namespace, secret_key=secret_key)
+        except AppError:
+            existing = {}
+        for k, v in incoming.items():
+            val = (v or "").strip()
+            if val:
+                existing[k] = val
+        await auth_service.put_secret(actor=actor, namespace=namespace, secret_key=secret_key, value=existing)
+
     async def save_settings(
         self,
         *,
         actor: OrgContext,
         auth_service: AuthService,
-        flags: dict[str, Any],
-        disabled_adapters: list[str],
-        daily_email_cap: int = 20,
-        email_dry_run: bool = True,
-        timezone_name: str = "Africa/Cairo",
-        sending_start_hour: int = 9,
-        sending_end_hour: int = 17,
+        flags: dict[str, Any] | None = None,
+        disabled_adapters: list[str] | None = None,
+        daily_email_cap: int | None = None,
+        email_dry_run: bool | None = None,
+        timezone_name: str | None = None,
+        sending_start_hour: int | None = None,
+        sending_end_hour: int | None = None,
+        smtp_port: int | None = None,
+        imap_host: str | None = None,
+        imap_port: int | None = None,
+        imap_user: str | None = None,
+        company_profile: dict[str, Any] | None = None,
+        alert_settings: dict[str, Any] | None = None,
         provider_keys: dict[str, str] | None = None,
         odoo_vals: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        merged_flags = {**DEFAULT_FEATURE_FLAGS, **flags}
-        clean_disabled = sorted({a.strip() for a in disabled_adapters if a.strip() and adapter_registry.get(a.strip())})
-
+        updates: dict[str, Any] = {
+            "flags": flags,
+            "disabled_adapters": disabled_adapters,
+            "daily_email_cap": daily_email_cap,
+            "email_dry_run": email_dry_run,
+            "timezone_name": timezone_name,
+            "sending_start_hour": sending_start_hour,
+            "sending_end_hour": sending_end_hour,
+            "smtp_port": smtp_port,
+            "imap_host": imap_host,
+            "imap_port": imap_port,
+            "imap_user": imap_user,
+            "company_profile": company_profile,
+            "alert_settings": alert_settings,
+        }
         async with tenant_transaction(actor.org_id, self._sf) as session:
             row = (await session.execute(select(SalesTenantSettings).limit(1))).scalar_one_or_none()
             if row is None:
-                row = SalesTenantSettings(
-                    org_id=actor.org_id,
-                    feature_flags_json=merged_flags,
-                    disabled_adapters_json=clean_disabled,
-                    daily_email_cap=max(1, min(daily_email_cap, 500)),
-                    email_dry_run=email_dry_run,
-                    timezone_name=timezone_name.strip() or "Africa/Cairo",
-                    sending_start_hour=max(0, min(sending_start_hour, 23)),
-                    sending_end_hour=max(1, min(sending_end_hour, 24)),
-                )
+                row = SalesTenantSettings(org_id=actor.org_id, feature_flags_json=dict(DEFAULT_FEATURE_FLAGS))
                 session.add(row)
-            else:
-                row.feature_flags_json = merged_flags
-                row.disabled_adapters_json = clean_disabled
-                row.daily_email_cap = max(1, min(daily_email_cap, 500))
-                row.email_dry_run = email_dry_run
-                row.timezone_name = timezone_name.strip() or "Africa/Cairo"
-                row.sending_start_hour = max(0, min(sending_start_hour, 23))
-                row.sending_end_hour = max(1, min(sending_end_hour, 24))
+            self._apply_row_updates(row, updates)
 
-        # Preserve previously saved encrypted keys unless user supplies a new non-empty value
-        if provider_keys:
-            existing: dict[str, Any] = {}
-            try:
-                existing = await auth_service.get_secret(org_id=actor.org_id, namespace="ai_sales", secret_key="providers")
-            except AppError:
-                existing = {}
-            changed = False
-            for k, v in provider_keys.items():
-                val = (v or "").strip()
-                if val:
-                    existing[k] = val
-                    changed = True
-            if changed:
-                await auth_service.put_secret(
-                    actor=actor, namespace="ai_sales", secret_key="providers", value=existing
-                )
-
-        if odoo_vals and any((v or "").strip() for v in odoo_vals.values()):
-            existing_odoo: dict[str, Any] = {}
-            try:
-                existing_odoo = await auth_service.get_secret(
-                    org_id=actor.org_id, namespace="odoo", secret_key="connection"
-                )
-            except AppError:
-                existing_odoo = {}
-            for k in ("base_url", "database", "username", "api_key"):
-                val = (odoo_vals.get(k) or "").strip()
-                if val:
-                    existing_odoo[k] = val
-            await auth_service.put_secret(
-                actor=actor, namespace="odoo", secret_key="connection", value=existing_odoo
-            )
-
+        await self._merge_vault_secret(
+            actor=actor, auth_service=auth_service, namespace="ai_sales", secret_key="providers", incoming=provider_keys
+        )
+        await self._merge_vault_secret(
+            actor=actor, auth_service=auth_service, namespace="odoo", secret_key="connection", incoming=odoo_vals
+        )
         return await self.get_settings(actor.org_id, auth_service)

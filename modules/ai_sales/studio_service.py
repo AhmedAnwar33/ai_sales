@@ -53,7 +53,6 @@ from modules.ai_sales.providers import (
 )
 from modules.ai_sales.service import AISalesService
 from modules.ai_sales.settings_service import DEFAULT_WORKFLOW_CONFIG, AISalesSettingsService
-from modules.ai_sales.settings_service import AISalesSettingsService, DEFAULT_WORKFLOW_CONFIG
 from modules.odoo_connector.client import OdooConnectionConfig, OdooConnectorClient
 
 

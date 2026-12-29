@@ -79,6 +79,12 @@ class SalesLead(CoreBase, TenantMixin):
     suppression_reason: Mapped[str] = fields.Char(160, default="")
     handoff_summary: Mapped[str] = fields.Text(default="")
     odoo_lead_id: Mapped[str] = fields.Char(64, default="")
+    expected_revenue: Mapped[int] = fields.Integer(default=15000)
+    approval_status: Mapped[str] = fields.Selection(
+        ("none", "pending", "approved", "deferred", "rejected"),
+        default="none",
+    )
+    approval_note: Mapped[str] = fields.Text(default="")
     owner_id: Mapped[UUID | None] = fields.Many2one("users", required=False, ondelete="SET NULL")
     notes: Mapped[str] = fields.Text(default="")
 
@@ -191,3 +197,21 @@ class SalesTenantSettings(CoreBase, TenantMixin):
     timezone_name: Mapped[str] = fields.Char(64, default="Africa/Cairo")
     sending_start_hour: Mapped[int] = fields.Integer(default=9)
     sending_end_hour: Mapped[int] = fields.Integer(default=17)
+    smtp_port: Mapped[int] = fields.Integer(default=587)
+    imap_host: Mapped[str] = fields.Char(180, default="")
+    imap_port: Mapped[int] = fields.Integer(default=993)
+    imap_user: Mapped[str] = fields.Char(180, default="")
+    company_profile_json: Mapped[dict[str, Any]] = fields.Json(default_factory=dict)
+    alert_settings_json: Mapped[dict[str, Any]] = fields.Json(default_factory=dict)
+
+
+class SalesPDPLRecord(CoreBase, TenantMixin):
+    """Database-backed PDPL Privacy, Opt-In Consent & Global Suppression Registry (FORCE RLS)."""
+
+    __tablename__ = "mod_ai_sales_pdpl_registry"
+
+    id: Mapped[UUID] = fields.Id()
+    contact_identifier: Mapped[str] = fields.Char(255, index=True, required=True, default=None)
+    channel: Mapped[str] = fields.Selection(("email", "whatsapp", "linkedin"), default="email")
+    status: Mapped[str] = fields.Selection(("allowed", "suppressed"), default="suppressed")
+    reason: Mapped[str] = fields.Char(240, default="")

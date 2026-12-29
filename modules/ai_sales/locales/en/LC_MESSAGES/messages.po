@@ -534,3 +534,213 @@ msgstr "Handover Brief & Inbox"
 
 msgid "ai_sales.wf_inbox_handover_hint"
 msgstr "Create automatic handover brief & Chatter note"
+
+msgid "ai_sales.dashboard_kicker"
+msgstr "Home · Executive Cockpit"
+
+msgid "ai_sales.dashboard_title"
+msgstr "AI Sales Executive Cockpit"
+
+msgid "ai_sales.dash_launch_campaign"
+msgstr "Launch Campaign Now"
+
+msgid "ai_sales.dash_journey_title"
+msgstr "Unified Workflow Journey (From Idea to Closed Deal in 5 Steps)"
+
+msgid "ai_sales.dash_step_1"
+msgstr "Define Company"
+
+msgid "ai_sales.dash_step_1_sub"
+msgstr "Agent Brain & Docs Library"
+
+msgid "ai_sales.dash_step_2"
+msgstr "Launch Campaign"
+
+msgid "ai_sales.dash_step_2_sub"
+msgstr "Templates & 8 Stages"
+
+msgid "ai_sales.dash_step_3"
+msgstr "Review & Approve"
+
+msgid "ai_sales.dash_step_3_sub"
+msgstr "Evidence-Backed HITL"
+
+msgid "ai_sales.dash_step_4"
+msgstr "Outreach & Inbox"
+
+msgid "ai_sales.dash_step_4_sub"
+msgstr "Inbox & Sequences"
+
+msgid "ai_sales.dash_step_5"
+msgstr "Close Deal"
+
+msgid "ai_sales.dash_step_5_sub"
+msgstr "Kanban & Odoo 19 CRM"
+
+msgid "ai_sales.dash_discovered_value"
+msgstr "Discovered Companies & Pipeline Value"
+
+msgid "ai_sales.dash_expected_rev"
+msgstr "Expected value"
+
+msgid "ai_sales.dash_acceptance_rate"
+msgstr "AI Qualification Acceptance"
+
+msgid "ai_sales.unit_docs"
+msgstr "documents"
+
+msgid "ai_sales.dash_recent_runs"
+msgstr "Recent Campaign Runs"
+
+msgid "ai_sales.dash_inspect_stages"
+msgstr "Inspect Stages"
+
+msgid "ai_sales.dash_markets_title"
+msgstr "Target Markets Breakdown"
+
+msgid "ai_sales.dash_funnel_title"
+msgstr "Deals Progress by Stage"
+
+msgid "ai_sales.approvals_kicker"
+msgstr "Human-in-the-Loop (HITL)"
+
+msgid "ai_sales.approvals_title"
+msgstr "Unified Approvals Center"
+
+msgid "ai_sales.approvals_banner"
+msgstr "Single source of truth: all Stage-6 paused leads and pricing/discount escalations await your review before outreach or Odoo 19 sync."
+
+msgid "ai_sales.approvals_pending_lbl"
+msgstr "Pending"
+
+msgid "ai_sales.approvals_approved_lbl"
+msgstr "Approved"
+
+msgid "ai_sales.approvals_deferred_lbl"
+msgstr "Deferred"
+
+msgid "ai_sales.approvals_rejected_lbl"
+msgstr "Rejected"
+
+msgid "ai_sales.approvals_queue_title"
+msgstr "Decisions Awaiting Your Approval"
+
+msgid "ai_sales.approvals_col_priority"
+msgstr "Priority"
+
+msgid "ai_sales.approvals_col_evidence"
+msgstr "Evidence & Reason"
+
+msgid "ai_sales.approvals_col_decision"
+msgstr "Your Decision"
+
+msgid "ai_sales.approvals_note_ph"
+msgstr "Optional review note..."
+
+msgid "ai_sales.btn_approve"
+msgstr "Approve"
+
+msgid "ai_sales.btn_defer"
+msgstr "Defer"
+
+msgid "ai_sales.btn_reject"
+msgstr "Reject"
+
+msgid "ai_sales.approvals_empty"
+msgstr "No pending decisions right now — all leads have been reviewed."
+
+msgid "ai_sales.tab_brain_knowledge"
+msgstr "Agent Brain & Knowledge"
+
+msgid "ai_sales.tab_feature_flags"
+msgstr "Feature Flags & Tools"
+
+msgid "ai_sales.tab_tools_connectivity"
+msgstr "Connectivity, Mail & DB Vault"
+
+msgid "ai_sales.brain_company_title"
+msgstr "Define Your Company for the Agent (Stored Directly in DB)"
+
+msgid "ai_sales.brain_analyze_btn"
+msgstr "Analyze Website & Update Brain"
+
+msgid "ai_sales.brain_add_doc_title"
+msgstr "Add Knowledge Document (PostgreSQL + pgvector)"
+
+msgid "ai_sales.brain_doc_title_ph"
+msgstr "Document title (e.g. Construction Case Study 2026)"
+
+msgid "ai_sales.brain_vis_team"
+msgstr "Sales & Management (sales, presales, admin)"
+
+msgid "ai_sales.brain_vis_admin"
+msgstr "Executive Admin Only (blocked for sales reps)"
+
+msgid "ai_sales.brain_doc_sector_ph"
+msgstr "Sector (construction / real_estate / general)"
+
+msgid "ai_sales.brain_doc_content_ph"
+msgstr "Document content or commercial policy..."
+
+msgid "ai_sales.brain_save_doc_btn"
+msgstr "Save Document to Database"
+
+msgid "ai_sales.brain_rag_test_title"
+msgstr "Test Agent Answer from DB Documents (ACL + pgvector)"
+
+msgid "ai_sales.brain_rag_q_ph"
+msgstr "Test question (e.g. maximum executive discount?)"
+
+msgid "ai_sales.brain_role_sales"
+msgstr "As Role: Sales Rep"
+
+msgid "ai_sales.brain_role_admin"
+msgstr "As Role: Admin"
+
+msgid "ai_sales.brain_rag_test_btn"
+msgstr "Test"
+
+msgid "ai_sales.brain_rag_no_hits"
+msgstr "No permitted documents matched for this role (Pre-Retrieval ACL enforced)."
+
+msgid "ai_sales.brain_docs_library_title"
+msgstr "Company Document Library (Database)"
+
+msgid "ai_sales.brain_col_doc"
+msgstr "Document & Excerpt"
+
+msgid "ai_sales.brain_col_acl"
+msgstr "ACL Roles"
+
+msgid "ai_sales.pdpl_registry_title"
+msgstr "PDPL Privacy & Suppression Registry"
+
+msgid "ai_sales.pdpl_suppressed"
+msgstr "Suppressed"
+
+msgid "ai_sales.pdpl_allowed"
+msgstr "Allowed"
+
+msgid "ai_sales.pdpl_reason_ph"
+msgstr "Reason (e.g. Opt-out request)"
+
+msgid "ai_sales.pdpl_col_contact"
+msgstr "Contact"
+
+msgid "ai_sales.pdpl_col_channel"
+msgstr "Channel"
+
+msgid "ai_sales.conn_title"
+msgstr "Live Environment Connectivity Diagnostics"
+
+msgid "ai_sales.alerts_title"
+msgstr "Real-Time Alerts (Telegram + Webhook) & Business Hours"
+
+msgid "ai_sales.alerts_start_hour"
+msgstr "Start Hour"
+
+msgid "ai_sales.alerts_end_hour"
+msgstr "End Hour"
+
+msgid "ai_sales.snippet_title"
+msgstr "Website Live Lead Capture Snippet"

@@ -230,6 +230,8 @@ def build_lead_list_view() -> ListView:
             ColumnDef("domain", "النطاق", "Domain"),
             ColumnDef("temperature", "الحرارة", "Temp", widget="badge"),
             ColumnDef("total_score", "التقييم %", "Score %"),
+            ColumnDef("expected_revenue", "القيمة $", "Est. $"),
+            ColumnDef("odoo_lead_id", "Odoo 19", "Odoo 19", widget="badge"),
             ColumnDef("owner_name", "المندوب", "Owner"),
             ColumnDef(
                 "stage",

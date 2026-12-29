@@ -15,6 +15,7 @@ from framework.kernel.errors import AppError
 from framework.web.auth_deps import require_permission
 from framework.web.routes_web import _redirect_to_login, _render_dual_mode, _try_resolve_web_ctx
 from modules.ai_sales.adapters import adapter_registry
+from modules.ai_sales.brain_service import AISalesBrainService
 from modules.ai_sales.engine import SIGNAL_CATALOG
 from modules.ai_sales.providers import CAMPAIGN_TEMPLATES
 from modules.ai_sales.service import AISalesService
@@ -427,13 +428,33 @@ async def studio_create_campaign_web(request: Request) -> Response:
 
 
 @studio_web_router.get("/app/ai-sales-settings")
-async def ai_sales_settings_web(request: Request, saved: int = 0) -> Response:
+async def ai_sales_settings_web(
+    request: Request,
+    tab: str = "brain",
+    saved: int = 0,
+    rag_q: str = "",
+    rag_role: str = "member",
+) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
     i18n: I18nService = request.app.state.i18n
     locale = getattr(request.state, "locale", "ar")
     settings_data = await _get_settings_service(request).get_settings(ctx.org_id, request.app.state.auth_service)
+    brain = AISalesBrainService(
+        request.app.state.session_factory,
+        rag_service=getattr(request.app.state, "rag_service", None),
+    )
+    docs = await brain.list_company_docs(ctx.org_id)
+    pdpl_entries = await brain.list_pdpl_entries(ctx.org_id)
+    connectivity = await brain.run_connectivity_check(ctx.org_id, request.app.state.auth_service)
+    rag_result = (
+        await brain.test_rag_with_role(org_id=ctx.org_id, query=rag_q, test_role=rag_role)
+        if rag_q.strip()
+        else None
+    )
+    active_tab = tab if tab in {"brain", "features", "tools"} else "brain"
+    base_url = str(request.base_url).rstrip("/")
     title = i18n.gettext("ai_sales.settings_title", locale=locale)
     return await _render_dual_mode(
         request,
@@ -446,8 +467,16 @@ async def ai_sales_settings_web(request: Request, saved: int = 0) -> Response:
             {"label": title, "url": "/app/ai-sales-settings"},
         ],
         extra_context={
+            "active_tab": active_tab,
             "settings": settings_data,
             "bool_flag_keys": BOOL_FEATURE_FLAG_KEYS,
+            "docs": docs,
+            "pdpl_entries": pdpl_entries,
+            "connectivity": connectivity,
+            "rag_q": rag_q.strip(),
+            "rag_role": rag_role,
+            "rag_result": rag_result,
+            "capture_url": f"{base_url}/api/v1/ai-sales/inbound/capture",
             "saved": bool(saved),
         },
     )
@@ -459,6 +488,7 @@ async def ai_sales_settings_save_web(request: Request) -> Response:
     if ctx is None:
         return _redirect_to_login(request)
     form = await request.form()
+    return_tab = str(form.get("return_tab") or "features")
     flags: dict[str, Any] = {fkey: (str(form.get(f"flag_{fkey}") or "") == "1") for fkey in BOOL_FEATURE_FLAG_KEYS}
     flags["feat_autonomy_mode"] = str(form.get("feat_autonomy_mode") or "copilot")
 
@@ -472,6 +502,10 @@ async def ai_sales_settings_save_web(request: Request) -> Response:
         "username": str(form.get("odoo_username") or ""),
         "api_key": str(form.get("odoo_api_key") or ""),
     }
+    alert_settings = {
+        "telegram_chat_id": str(form.get("alert_telegram_chat_id") or "").strip(),
+        "generic_webhook_url": str(form.get("alert_webhook_url") or "").strip(),
+    }
 
     await _get_settings_service(request).save_settings(
         actor=ctx,
@@ -481,10 +515,17 @@ async def ai_sales_settings_save_web(request: Request) -> Response:
         daily_email_cap=int(str(form.get("daily_email_cap") or 20)),
         email_dry_run=str(form.get("email_dry_run") or "") == "1",
         timezone_name=str(form.get("timezone_name") or "Africa/Cairo"),
+        sending_start_hour=int(str(form.get("sending_start_hour") or 9)),
+        sending_end_hour=int(str(form.get("sending_end_hour") or 17)),
+        smtp_port=int(str(form.get("smtp_port") or 587)),
+        imap_host=str(form.get("imap_host") or ""),
+        imap_port=int(str(form.get("imap_port") or 993)),
+        imap_user=str(form.get("imap_user") or ""),
+        alert_settings=alert_settings,
         provider_keys=provider_keys,
         odoo_vals=odoo_vals,
     )
-    return _web_redirect(request, "/app/ai-sales-settings?saved=1")
+    return _web_redirect(request, f"/app/ai-sales-settings?tab={return_tab}&saved=1")
 
 
 @studio_web_router.post("/app/ai-sales-studio/templates/{template_id}")

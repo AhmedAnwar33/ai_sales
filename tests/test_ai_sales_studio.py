@@ -418,3 +418,134 @@ async def test_pluggable_adapters_and_tenant_settings_switchboard_rls(migrated_t
         assert body_b["disabled_adapters"] == []
         assert body_b["configured_keys"]["brave_api_key"] is False
         assert body_b["daily_email_cap"] == 20
+
+
+@pytest.mark.asyncio
+async def test_db_backed_company_docs_rag_acl_pdpl_approvals_and_cockpit(migrated_test_db: str) -> None:
+    cfg = Settings(
+        app_env="test",
+        database_url=migrated_test_db,
+        jwt_secret="ai-sales-brain-secret-0123456789-abcdef",
+        enable_scheduler=False,
+        _env_file=None,
+    )
+    app = create_app(cfg)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await client.post(
+            "/api/v1/auth/bootstrap",
+            json={
+                "org_name": "Brain Alpha",
+                "org_slug": "brain-alpha",
+                "admin_email": "alpha@brain.eg",
+                "admin_password": "Password#1234",
+                "admin_name": "Brain Admin",
+            },
+        )
+        tok_a = (
+            await client.post("/api/v1/auth/login", json={"email": "alpha@brain.eg", "password": "Password#1234", "org_slug": "brain-alpha"})
+        ).json()["access_token"]
+        headers_a = {"Authorization": f"Bearer {tok_a}"}
+
+        await client.post(
+            "/api/v1/auth/bootstrap",
+            json={
+                "org_name": "Brain Beta",
+                "org_slug": "brain-beta",
+                "admin_email": "beta@brain.eg",
+                "admin_password": "Password#1234",
+                "admin_name": "Beta Admin",
+            },
+        )
+        tok_b = (
+            await client.post("/api/v1/auth/login", json={"email": "beta@brain.eg", "password": "Password#1234", "org_slug": "brain-beta"})
+        ).json()["access_token"]
+        headers_b = {"Authorization": f"Bearer {tok_b}"}
+
+        # 1. Ingest DB-backed team doc + admin-only secret discount policy
+        d1 = await client.post(
+            "/api/v1/ai-sales/knowledge",
+            headers=headers_a,
+            json={
+                "title": "Construction_Case_Study.pdf",
+                "sector": "construction",
+                "visibility": "team",
+                "content": "نجحنا في تطبيق Odoo 19 للمقاولات وإدارة المستخلصات ومراكز التكلفة.",
+            },
+        )
+        assert d1.status_code == 201
+
+        d2 = await client.post(
+            "/api/v1/ai-sales/knowledge",
+            headers=headers_a,
+            json={
+                "title": "Secret_Discount_Policy.pdf",
+                "sector": "general",
+                "visibility": "admin_only",
+                "content": "الحد الأقصى للخصم التنفيذي السري هو 22% لصفقات Enterprise.",
+            },
+        )
+        assert d2.status_code == 201
+
+        # Pre-Retrieval ACL: sales rep cannot see Secret_Discount_Policy, admin can!
+        sales_res = (
+            await client.post(
+                "/api/v1/ai-sales/knowledge/test",
+                headers=headers_a,
+                json={"query": "الخصم التنفيذي السري", "test_role": "member"},
+            )
+        ).json()
+        assert all(h["title"] != "Secret_Discount_Policy.pdf" for h in sales_res["hits"])
+
+        admin_res = (
+            await client.post(
+                "/api/v1/ai-sales/knowledge/test",
+                headers=headers_a,
+                json={"query": "الخصم التنفيذي السري", "test_role": "admin"},
+            )
+        ).json()
+        assert any(h["title"] == "Secret_Discount_Policy.pdf" for h in admin_res["hits"])
+
+        # 2. PDPL Registry + RLS Isolation
+        p1 = await client.post(
+            "/api/v1/ai-sales/pdpl",
+            headers=headers_a,
+            json={"contact_identifier": "blocked@competitor.eg", "channel": "email", "status": "suppressed", "reason": "STOP"},
+        )
+        assert p1.status_code == 201
+        assert len((await client.get("/api/v1/ai-sales/pdpl", headers=headers_a)).json()["entries"]) == 1
+        assert (await client.get("/api/v1/ai-sales/pdpl", headers=headers_b)).json()["entries"] == []
+        assert (await client.get("/api/v1/ai-sales/knowledge", headers=headers_b)).json()["documents"] == []
+
+        # 3. Website Live Lead Capture -> Pending in Unified Approvals Center -> Approve
+        cap = await client.post(
+            "/api/v1/ai-sales/inbound/capture",
+            headers=headers_a,
+            json={
+                "company_name": "Nile Towers Contracting",
+                "contact_name": "Eng. Ahmed",
+                "contact_email": "ahmed@niletowers.eg",
+                "message": "نحتاج عرض سعر لنظام مستخلصات المقاولات",
+            },
+        )
+        assert cap.status_code == 201
+        lead_id = cap.json()["id"]
+
+        approvals = (await client.get("/api/v1/ai-sales/approvals", headers=headers_a)).json()
+        assert approvals["stats"]["pending"] >= 1
+
+        dec = await client.post(
+            f"/api/v1/ai-sales/approvals/{lead_id}/decide",
+            headers=headers_a,
+            json={"decision": "approved", "note": "Verified fit"},
+        )
+        assert dec.status_code == 200
+
+        # 4. Executive Cockpit & Connectivity Check
+        dash = (await client.get("/api/v1/ai-sales/dashboard", headers=headers_a)).json()
+        assert dash["total_leads"] >= 1
+        assert dash["docs_count"] == 2
+        assert dash["acceptance_rate_pct"] == 100.0
+
+        conn = (await client.get("/api/v1/ai-sales/connectivity", headers=headers_a)).json()
+        assert conn["postgres_rls_ok"] is True
+        assert conn["rag_docs_count"] == 2

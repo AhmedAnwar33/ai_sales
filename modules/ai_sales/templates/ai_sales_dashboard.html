@@ -1,0 +1,147 @@
+<section aria-labelledby="cockpit-heading">
+  <div class="o-form-controlbar" style="margin-block-end:1rem">
+    <div>
+      <span style="font-size:0.78rem;color:var(--text-muted);font-weight:700">{{ _('ai_sales.dashboard_kicker') }}</span>
+      <h1 id="cockpit-heading" style="margin:0;font-size:1.35rem">{{ _('ai_sales.dashboard_title') }}</h1>
+    </div>
+    <div class="toolbar-group">
+      <a class="btn btn-primary" href="/app/ai-sales-studio?open_builder=1" hx-get="/app/ai-sales-studio?open_builder=1" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <i class="ti ti-player-play" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.dash_launch_campaign') }}</span>
+      </a>
+      <a class="btn" href="/app/ai-sales-approvals" hx-get="/app/ai-sales-approvals" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <i class="ti ti-shield-check" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('ai_sales.approvals_title') }} ({{ dash.pending_approvals }})</span>
+      </a>
+      <a class="btn" href="/app/ai-sales?view=kanban" hx-get="/app/ai-sales?view=kanban" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <i class="ti ti-layout-kanban" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.open_pipeline') }}</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 5-Step Unified Workflow Strip -->
+  <div class="card" style="padding:0.95rem;margin-block-end:1rem">
+    <div style="font-size:0.84rem;font-weight:700;margin-block-end:0.65rem;color:var(--text-muted)">
+      <i class="ti ti-route" aria-hidden="true" style="color:var(--accent)"></i>
+      <span>{{ _('ai_sales.dash_journey_title') }}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.6rem">
+      <a class="card" style="padding:0.7rem;text-decoration:none;color:inherit" href="/app/ai-sales-settings?tab=brain" hx-get="/app/ai-sales-settings?tab=brain" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <span class="badge">1</span> <strong>{{ _('ai_sales.dash_step_1') }}</strong>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.2rem">{{ _('ai_sales.dash_step_1_sub') }}</div>
+      </a>
+      <a class="card" style="padding:0.7rem;text-decoration:none;color:inherit" href="/app/ai-sales-studio" hx-get="/app/ai-sales-studio" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <span class="badge">2</span> <strong>{{ _('ai_sales.dash_step_2') }}</strong>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.2rem">{{ _('ai_sales.dash_step_2_sub') }}</div>
+      </a>
+      <a class="card" style="padding:0.7rem;text-decoration:none;color:inherit" href="/app/ai-sales-approvals" hx-get="/app/ai-sales-approvals" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <span class="badge">3</span> <strong>{{ _('ai_sales.dash_step_3') }}</strong>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.2rem">{{ _('ai_sales.dash_step_3_sub') }}</div>
+      </a>
+      <a class="card" style="padding:0.7rem;text-decoration:none;color:inherit" href="/app/ai-sales-inbox" hx-get="/app/ai-sales-inbox" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <span class="badge">4</span> <strong>{{ _('ai_sales.dash_step_4') }}</strong>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.2rem">{{ _('ai_sales.dash_step_4_sub') }}</div>
+      </a>
+      <a class="card" style="padding:0.7rem;text-decoration:none;color:inherit" href="/app/ai-sales?view=kanban" hx-get="/app/ai-sales?view=kanban" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <span class="badge">5</span> <strong>{{ _('ai_sales.dash_step_5') }}</strong>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.2rem">{{ _('ai_sales.dash_step_5_sub') }}</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Executive KPI Row -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0.85rem;margin-block-end:1rem">
+    <div class="card" style="padding:1rem">
+      <div style="font-size:0.82rem;color:var(--text-muted)">{{ _('ai_sales.kpi_stage1_progress') }}</div>
+      <div style="font-size:1.65rem;font-weight:800;margin-block:0.25rem">{{ dash.total_leads }} / {{ dash.stage1_target }}</div>
+      <div style="height:8px;background:var(--border);border-radius:999px;overflow:hidden;margin-bottom:0.25rem">
+        <div style="height:100%;width:{{ dash.stage1_pct }}%;background:var(--accent)"></div>
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-muted)">{{ dash.stage1_pct }}%</div>
+    </div>
+    <div class="card" style="padding:1rem">
+      <div style="font-size:0.82rem;color:var(--text-muted)">{{ _('ai_sales.dash_discovered_value') }}</div>
+      <div style="font-size:1.65rem;font-weight:800;color:var(--success);margin-block:0.25rem">{{ dash.total_leads }}</div>
+      <div style="font-size:0.84rem;color:var(--text-muted)">{{ _('ai_sales.dash_expected_rev') }}: <strong>${{ "{:,}".format(dash.expected_revenue) }}</strong></div>
+    </div>
+    <div class="card" style="padding:1rem">
+      <div style="font-size:0.82rem;color:var(--text-muted)">{{ _('ai_sales.dash_acceptance_rate') }}</div>
+      <div style="font-size:1.65rem;font-weight:800;color:var(--accent);margin-block:0.25rem">{{ dash.acceptance_rate_pct }}%</div>
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ dash.campaigns_count }} {{ _('ai_sales.tab_campaigns') }} · {{ dash.docs_count }} {{ _('ai_sales.unit_docs') }}</div>
+    </div>
+    <div class="card" style="padding:1rem">
+      <div style="font-size:0.82rem;color:var(--text-muted)">{{ _('ai_sales.kpi_odoo_synced') }}</div>
+      <div style="font-size:1.65rem;font-weight:800;color:var(--success);margin-block:0.25rem">{{ dash.odoo_synced }}</div>
+      <div style="font-size:0.8rem;color:var(--text-muted)">{{ dash.pending_approvals }} {{ _('ai_sales.approvals_pending_lbl') }}</div>
+    </div>
+  </div>
+
+  <!-- Recent Campaign Runs Table -->
+  <div class="card" style="padding:1rem;margin-block-end:1rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-block-end:0.75rem">
+      <h2 style="margin:0;font-size:1.02rem">{{ _('ai_sales.dash_recent_runs') }}</h2>
+      <a class="btn" href="/app/ai-sales-studio?tab=runs" hx-get="/app/ai-sales-studio?tab=runs" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <span>{{ _('ai_sales.dash_inspect_stages') }}</span>
+      </a>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ _('ai_sales.field_campaign_name') }}</th>
+            <th scope="col">{{ _('ai_sales.field_autonomy') }}</th>
+            <th scope="col">{{ _('ai_sales.settings_col_stage') }}</th>
+            <th scope="col">{{ _('ai_sales.col_smart_counts') }}</th>
+            <th scope="col">{{ _('ai_sales.inbox_col_status') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in dash.recent_runs %}
+          <tr>
+            <th scope="row">{{ r.campaign_name }}</th>
+            <td><span class="badge">{{ r.autonomy_mode }}</span></td>
+            <td>{{ r.current_stage }} / 8</td>
+            <td>{{ r.discovered_count }} → {{ r.qualified_count }}</td>
+            <td><span class="badge">{{ r.status }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Markets & Pipeline Stage Distribution -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0.85rem">
+    <div class="card" style="padding:1rem">
+      <h2 style="margin:0 0 0.75rem;font-size:1rem">{{ _('ai_sales.dash_markets_title') }}</h2>
+      {% for m in dash.markets %}
+      <div style="margin-block-end:0.65rem">
+        <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:0.2rem">
+          <strong>{{ m.code }}</strong>
+          <span>{{ m.count }} ({{ m.pct }}%)</span>
+        </div>
+        <div style="height:8px;background:var(--border);border-radius:999px;overflow:hidden">
+          <div style="height:100%;width:{{ m.pct }}%;background:var(--accent)"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card" style="padding:1rem">
+      <h2 style="margin:0 0 0.75rem;font-size:1rem">{{ _('ai_sales.dash_funnel_title') }}</h2>
+      {% for s in dash.stages %}
+      <div style="margin-block-end:0.55rem">
+        <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.18rem">
+          <span>{{ s.stage }}</span>
+          <strong>{{ s.count }}</strong>
+        </div>
+        <div style="height:7px;background:var(--border);border-radius:999px;overflow:hidden">
+          <div style="height:100%;width:{{ s.pct }}%;background:var(--success)"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
