@@ -1,27 +1,30 @@
 {
-  "verdict": "attention",
+  "verdict": "signals-only",
   "counts": {
-    "findings": 13,
+    "findings": 12,
     "error": 0,
-    "warning": 1,
+    "warning": 0,
     "info": 12,
     "accepted": 0,
     "acceptedErrors": 0,
     "offDiagram": null
   },
-  "review": null,
+  "review": {
+    "baseline": null,
+    "comparison": {
+      "comparable": true,
+      "reasons": [],
+      "new": [],
+      "notDetected": [],
+      "fixed": [],
+      "evidenceChanged": [
+        "COUP-8849ac2d8695",
+        "COUP-ae24be4d68b8"
+      ],
+      "unchanged": 10
+    }
+  },
   "groups": [
-    {
-      "code": "complexity/function",
-      "severity": "warning",
-      "count": 4,
-      "ids": [
-        "COMP-a1d5769d0bd7",
-        "COMP-a37aef2f586d",
-        "COMP-f1cb4142eb99",
-        "COMP-6f6716c8de06"
-      ]
-    },
     {
       "code": "coupling/internal-leak",
       "severity": "info",
@@ -37,6 +40,16 @@
       ]
     },
     {
+      "code": "complexity/function",
+      "severity": "info",
+      "count": 3,
+      "ids": [
+        "COMP-a37aef2f586d",
+        "COMP-f1cb4142eb99",
+        "COMP-6f6716c8de06"
+      ]
+    },
+    {
       "code": "coupling/concentration",
       "severity": "info",
       "count": 2,
@@ -47,26 +60,12 @@
     }
   ],
   "priorities": [
-    "COMP-a1d5769d0bd7",
     "COMP-a37aef2f586d",
-    "COMP-f1cb4142eb99"
+    "COUP-8849ac2d8695",
+    "COUP-e3156dbba52d"
   ],
   "investigation": {
     "leads": [
-      {
-        "id": "COMP-a1d5769d0bd7",
-        "code": "complexity/function",
-        "severity": "warning",
-        "message": "_handle_user_form_submit in framework/web/routes_users_web.py has cyclomatic complexity 26 (64 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
-        "where": "framework/web/routes_users_web.py:153",
-        "symbol": "_handle_user_form_submit",
-        "impact": {
-          "modules": 1,
-          "size": 26,
-          "fanIn": 2,
-          "files": 11
-        }
-      },
       {
         "id": "COMP-a37aef2f586d",
         "code": "complexity/function",
@@ -82,16 +81,30 @@
         }
       },
       {
-        "id": "COMP-f1cb4142eb99",
-        "code": "complexity/function",
+        "id": "COUP-8849ac2d8695",
+        "code": "coupling/internal-leak",
         "severity": "info",
-        "message": "_load_action_records in framework/web/routes_web.py has cyclomatic complexity 18 (76 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
-        "where": "framework/web/routes_web.py:224",
-        "symbol": "_load_action_records",
+        "message": "framework/kernel has an entry point (framework/kernel/__init__.py), but 49 imports from 6 modules reach 10 of its internal files directly.",
+        "where": "framework/ai/automation.py:17",
+        "symbol": null,
         "impact": {
           "modules": 1,
-          "size": 18,
-          "fanIn": 2,
+          "size": 0,
+          "fanIn": 6,
+          "files": 11
+        }
+      },
+      {
+        "id": "COUP-e3156dbba52d",
+        "code": "coupling/concentration",
+        "severity": "info",
+        "message": "framework/kernel: 7 of the other 13 modules depend on it directly or through other modules (54%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+        "where": "module framework-kernel",
+        "symbol": null,
+        "impact": {
+          "modules": 1,
+          "size": 0,
+          "fanIn": 6,
           "files": 11
         }
       }
@@ -103,8 +116,8 @@
         {
           "id": "framework-web",
           "path": "framework/web",
-          "files": 11,
-          "loc": 2514,
+          "files": 12,
+          "loc": 2640,
           "fanIn": 2,
           "fanOut": 6,
           "instability": 0.75,
@@ -113,7 +126,7 @@
             "framework/web/auth_deps.py",
             "framework/web/routes_web.py"
           ],
-          "readingWeight": 6498.596
+          "readingWeight": 6824.301
         },
         {
           "id": "framework-security",
@@ -181,7 +194,7 @@
         {
           "from": "framework-web",
           "to": "framework-kernel",
-          "weight": 42,
+          "weight": 44,
           "sample": "framework/web/app.py:20"
         },
         {
@@ -210,32 +223,6 @@
         }
       ],
       "structuralSignals": [
-        {
-          "id": "COUP-8849ac2d8695",
-          "code": "coupling/internal-leak",
-          "severity": "info",
-          "message": "framework/kernel has an entry point (framework/kernel/__init__.py), but 48 imports from 6 modules reach 10 of its internal files directly.",
-          "where": "framework/ai/automation.py:17",
-          "impact": {
-            "modules": 1,
-            "size": 0,
-            "fanIn": 6,
-            "files": 11
-          }
-        },
-        {
-          "id": "COUP-e3156dbba52d",
-          "code": "coupling/concentration",
-          "severity": "info",
-          "message": "framework/kernel: 7 of the other 13 modules depend on it directly or through other modules (54%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
-          "where": "module framework-kernel",
-          "impact": {
-            "modules": 1,
-            "size": 0,
-            "fanIn": 6,
-            "files": 11
-          }
-        },
         {
           "id": "COUP-1f382144d71e",
           "code": "coupling/internal-leak",
@@ -274,28 +261,37 @@
             "fanIn": 5,
             "files": 8
           }
+        },
+        {
+          "id": "COUP-a057d9ae380b",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "framework/i18n has an entry point (framework/i18n/__init__.py), but 10 imports from 3 modules reach 2 of its internal files directly.",
+          "where": "framework/templates/engine.py:8",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 3,
+            "files": 3
+          }
+        },
+        {
+          "id": "COUP-e3651f216205",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "framework/web has an entry point (framework/web/__init__.py), but 4 imports from 2 modules reach 2 of its internal files directly.",
+          "where": "modules/contacts_demo/plugin.py:10",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 12
+          }
         }
       ]
     }
   },
   "findings": [
-    {
-      "id": "COMP-a1d5769d0bd7",
-      "code": "complexity/function",
-      "severity": "warning",
-      "componentIds": [],
-      "moduleIds": [
-        "framework-web"
-      ],
-      "impact": {
-        "modules": 1,
-        "size": 26,
-        "fanIn": 2,
-        "files": 11
-      },
-      "relatedIds": [],
-      "status": "open"
-    },
     {
       "id": "COMP-a37aef2f586d",
       "code": "complexity/function",
@@ -311,7 +307,8 @@
         "files": 11
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COMP-f1cb4142eb99",
@@ -325,10 +322,11 @@
         "modules": 1,
         "size": 18,
         "fanIn": 2,
-        "files": 11
+        "files": 12
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COMP-6f6716c8de06",
@@ -342,10 +340,11 @@
         "modules": 1,
         "size": 17,
         "fanIn": 2,
-        "files": 11
+        "files": 12
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COUP-8849ac2d8695",
@@ -362,7 +361,8 @@
         "files": 11
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "evidence-changed"
     },
     {
       "id": "COUP-e3156dbba52d",
@@ -379,7 +379,8 @@
         "files": 11
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COUP-1f382144d71e",
@@ -396,7 +397,8 @@
         "files": 10
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COUP-60dc4b80c209",
@@ -413,7 +415,8 @@
         "files": 10
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COUP-6641ca983fef",
@@ -430,7 +433,8 @@
         "files": 8
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COUP-a057d9ae380b",
@@ -447,7 +451,8 @@
         "files": 3
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COUP-e3651f216205",
@@ -461,10 +466,11 @@
         "modules": 1,
         "size": 0,
         "fanIn": 2,
-        "files": 11
+        "files": 12
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COUP-4287c52f5f26",
@@ -481,7 +487,8 @@
         "files": 7
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COUP-ae24be4d68b8",
@@ -498,15 +505,16 @@
         "files": 3
       },
       "relatedIds": [],
-      "status": "open"
+      "status": "open",
+      "since": "evidence-changed"
     }
   ],
   "coverage": {
     "language": "py",
     "adapter": "pyright-parser@1.1.414/python-3.14",
     "files": {
-      "analyzed": 77,
-      "excludedByRole": 17,
+      "analyzed": 78,
+      "excludedByRole": 18,
       "excludedRoles": [
         "generated",
         "test"
@@ -533,11 +541,11 @@
     "otherLanguages": [
       {
         "adapter": "ts",
-        "files": 3
+        "files": 6
       }
     ],
     "unresolved": {
-      "external": 443,
+      "external": 455,
       "outside": 0,
       "unknown": 0,
       "opaque": 0

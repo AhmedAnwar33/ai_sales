@@ -25,11 +25,15 @@ class DocumentService:
         subject: str,
         context: dict[str, Any],
     ) -> dict[str, str]:
-        html = self._templates.render_ui(template_name, {"subject": subject, **context})
+        loc = str(context.get("locale") or self._templates.i18n.default_locale)
+        direction = self._templates.i18n.direction(loc)
+        html = self._templates.render_ui(template_name, {"subject": subject, "dir": direction, **context})
         return {"subject": subject, "html": html}
 
     async def render_pdf(self, template_name: str, context: dict[str, Any]) -> bytes:
-        html = self._templates.render_ui(template_name, context)
+        loc = str(context.get("locale") or self._templates.i18n.default_locale)
+        direction = self._templates.i18n.direction(loc)
+        html = self._templates.render_ui(template_name, {"dir": direction, **context})
         try:
             from weasyprint import HTML  # type: ignore[import-untyped]
         except ImportError as exc:

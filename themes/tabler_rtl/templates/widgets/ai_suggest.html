@@ -12,7 +12,7 @@
   <button
     type="button"
     class="btn o-ai-btn"
-    title="{{ 'اقتراح بالذكاء الاصطناعي' if locale == 'ar' else 'AI Suggest' }}"
+    title="{{ _('ui.ai_suggest_title') }}"
     {% if field.ai_endpoint %}hx-post="{{ field.ai_endpoint }}" hx-target="#fld_{{ field.name }}" hx-swap="outerHTML"{% endif %}
   >
     <i class="ti ti-sparkles" aria-hidden="true"></i>

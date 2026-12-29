@@ -3,75 +3,73 @@
     <div>
       <h1 id="automations-heading" style="margin:0;font-size:1.35rem;display:flex;align-items:center;gap:0.5rem">
         <i class="ti ti-bolt" aria-hidden="true" style="color:var(--accent)"></i>
-        <span>{{ 'قواعد أتمتة الأحداث (Event Automation Rules)' if locale == 'ar' else 'Event Automation Rules' }}</span>
+        <span>{{ _('automations.heading') }}</span>
       </h1>
       <div style="font-size:0.84rem;color:var(--text-muted);margin-block-start:0.2rem">
-        {{ 'اربط أي حدث في النظام (مثل نقل بطاقة في الكانبان) بتشغيل وكيل LangGraph أو Webhook أو ملاحظة Chatter تلقائياً' if locale == 'ar' else 'Bind any DomainEvent (e.g. Kanban stage drop) to a LangGraph Agent, Webhook, or Chatter AI note automatically.' }}
+        {{ _('automations.subtitle') }}
       </div>
     </div>
 
     <div class="toolbar-group">
       <button type="button" class="btn btn-primary" @click="showNew = !showNew">
         <i class="ti ti-plus" aria-hidden="true"></i>
-        <span>{{ 'قاعدة أتمتة جديدة' if locale == 'ar' else 'New Automation Rule' }}</span>
+        <span>{{ _('automations.new_btn') }}</span>
       </button>
     </div>
   </div>
 
-  <!-- Create Automation Rule Drawer Card -->
   <div class="o-form-sheet" style="margin-block-end:1.15rem" x-show="showNew">
-    <h2 style="margin:0 0 0.9rem;font-size:1.05rem">{{ 'إنشاء قاعدة أتمتة فورية' if locale == 'ar' else 'Create Automation Rule' }}</h2>
+    <h2 style="margin:0 0 0.9rem;font-size:1.05rem">{{ _('automations.create_title') }}</h2>
     <form method="post" action="/app/automations/new" hx-post="/app/automations/new" novalidate>
       <div class="o-group-grid">
         <div class="o-field-row">
-          <label for="ar_name">{{ 'اسم القاعدة' if locale == 'ar' else 'Rule Name' }}</label>
-          <input class="input" id="ar_name" name="name" type="text" placeholder="تأهيل العميل بوكيل الذكاء الاصطناعي" required>
+          <label for="ar_name">{{ _('automations.rule_name') }}</label>
+          <input class="input" id="ar_name" name="name" type="text" required>
         </div>
         <div class="o-field-row">
-          <label for="ar_trigger">{{ 'الحدث المُشغّل' if locale == 'ar' else 'Trigger Event' }}</label>
+          <label for="ar_trigger">{{ _('automations.trigger_event') }}</label>
           <select class="input" id="ar_trigger" name="trigger_event">
-            <option value="contacts.stage_changed">contacts.stage_changed (تغيّر مرحلة جهة اتصال)</option>
-            <option value="contacts.created">contacts.created (إنشاء جهة اتصال)</option>
-            <option value="*">* (جميع الأحداث)</option>
+            <option value="contacts.stage_changed">contacts.stage_changed</option>
+            <option value="contacts.created">contacts.created</option>
+            <option value="*">*</option>
           </select>
         </div>
         <div class="o-field-row">
-          <label for="ar_action">{{ 'نوع الإجراء' if locale == 'ar' else 'Action Type' }}</label>
+          <label for="ar_action">{{ _('automations.action_type') }}</label>
           <select class="input" id="ar_action" name="action_type">
-            <option value="run_agent">run_agent — تشغيل وكيل LangGraph (HITL)</option>
-            <option value="post_chatter">post_chatter — إضافة ملاحظة AI في Chatter</option>
-            <option value="webhook">webhook — إرسال Webhook خارجي</option>
-            <option value="emit_event">emit_event — إطلاق حدث متسلسل</option>
+            <option value="run_agent">run_agent (LangGraph HITL)</option>
+            <option value="post_chatter">post_chatter (Chatter AI Note)</option>
+            <option value="webhook">webhook (Outbound HTTP)</option>
+            <option value="emit_event">emit_event (Chained Event)</option>
           </select>
         </div>
         <div class="o-field-row">
-          <label for="ar_cond">{{ 'الشرط (JSON)' if locale == 'ar' else 'Condition (JSON)' }}</label>
+          <label for="ar_cond">{{ _('automations.condition_json') }}</label>
           <input class="input" id="ar_cond" name="condition_json" type="text" value='{"to_stage": "qualified"}' dir="ltr">
         </div>
       </div>
       <div style="margin-block-end:0.9rem">
-        <label for="ar_cfg" style="display:block;font-weight:700;font-size:0.86rem;color:var(--text-muted);margin-block-end:0.35rem">{{ 'إعدادات الإجراء (JSON)' if locale == 'ar' else 'Action Config (JSON)' }}</label>
+        <label for="ar_cfg" style="display:block;font-weight:700;font-size:0.86rem;color:var(--text-muted);margin-block-end:0.35rem">{{ _('automations.action_config_json') }}</label>
         <textarea class="input" id="ar_cfg" name="action_config_json" rows="2" style="inline-size:100%" dir="ltr">{"graph_name": "lead_qualifier_agent", "prompt_template": "Prepare tailored proposal for {full_name}"}</textarea>
       </div>
       <button type="submit" class="btn btn-primary">
         <i class="ti ti-device-floppy" aria-hidden="true"></i>
-        <span>{{ 'حفظ القاعدة' if locale == 'ar' else 'Save Rule' }}</span>
+        <span>{{ _('automations.save_btn') }}</span>
       </button>
     </form>
   </div>
 
-  <!-- Active Rules Table -->
-  <div tabindex="0" role="region" aria-label="{{ 'قواعد الأتمتة' if locale == 'ar' else 'Automation Rules' }}" class="table-wrapper" style="margin-block-end:1.35rem">
+  <div tabindex="0" role="region" aria-label="{{ _('nav.automations') }}" class="table-wrapper" style="margin-block-end:1.35rem">
     <table class="data-table">
       <thead>
         <tr>
-          <th scope="col">{{ 'القاعدة' if locale == 'ar' else 'Rule' }}</th>
-          <th scope="col">{{ 'الحدث' if locale == 'ar' else 'Trigger Event' }}</th>
-          <th scope="col">{{ 'الشرط' if locale == 'ar' else 'Condition' }}</th>
-          <th scope="col">{{ 'الإجراء' if locale == 'ar' else 'Action' }}</th>
-          <th scope="col">{{ 'التنفيذات' if locale == 'ar' else 'Runs' }}</th>
-          <th scope="col">{{ 'الحالة' if locale == 'ar' else 'Status' }}</th>
-          <th scope="col">{{ 'إجراءات' if locale == 'ar' else 'Actions' }}</th>
+          <th scope="col">{{ _('automations.col_rule') }}</th>
+          <th scope="col">{{ _('automations.col_event') }}</th>
+          <th scope="col">{{ _('automations.col_condition') }}</th>
+          <th scope="col">{{ _('automations.col_action') }}</th>
+          <th scope="col">{{ _('automations.col_runs') }}</th>
+          <th scope="col">{{ _('ui.status') }}</th>
+          <th scope="col">{{ _('ui.actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -84,9 +82,9 @@
           <td><strong>{{ r.run_count }}</strong></td>
           <td>
             {% if r.is_active %}
-            <span style="color:var(--success);font-weight:700">● {{ 'مفعّلة' if locale == 'ar' else 'Active' }}</span>
+            <span style="color:var(--success);font-weight:700">● {{ _('ui.active') }}</span>
             {% else %}
-            <span style="color:var(--text-muted)">○ {{ 'متوقفة' if locale == 'ar' else 'Paused' }}</span>
+            <span style="color:var(--text-muted)">○ {{ _('ui.paused') }}</span>
             {% endif %}
           </td>
           <td>
@@ -111,20 +109,19 @@
     </table>
   </div>
 
-  <!-- Live Automation Execution Telemetry -->
   <h2 style="margin:0 0 0.7rem;font-size:1.08rem;display:flex;align-items:center;gap:0.45rem">
     <i class="ti ti-activity" aria-hidden="true" style="color:var(--accent)"></i>
-    <span>{{ 'سجل تنفيذ القواعد الحي (Telemetry)' if locale == 'ar' else 'Live Execution Log (Telemetry)' }}</span>
+    <span>{{ _('automations.telemetry_heading') }}</span>
   </h2>
-  <div tabindex="0" role="region" aria-label="Automation Runs" class="table-wrapper">
+  <div tabindex="0" role="region" aria-label="{{ _('automations.telemetry_heading') }}" class="table-wrapper">
     <table class="data-table">
       <thead>
         <tr>
-          <th scope="col">{{ 'الحدث' if locale == 'ar' else 'Event' }}</th>
-          <th scope="col">{{ 'الحالة' if locale == 'ar' else 'Status' }}</th>
-          <th scope="col">{{ 'السرعة (ms)' if locale == 'ar' else 'Latency' }}</th>
-          <th scope="col">{{ 'النتيجة' if locale == 'ar' else 'Result' }}</th>
-          <th scope="col">{{ 'التوقيت' if locale == 'ar' else 'Time' }}</th>
+          <th scope="col">{{ _('automations.col_event') }}</th>
+          <th scope="col">{{ _('ui.status') }}</th>
+          <th scope="col">{{ _('automations.col_latency') }}</th>
+          <th scope="col">{{ _('automations.col_result') }}</th>
+          <th scope="col">{{ _('automations.col_time') }}</th>
         </tr>
       </thead>
       <tbody>

@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": {
     "revision": null,
-    "baseRevision": "09b43bbb316db18b35a65643d6b4a9615ec5d91a",
+    "baseRevision": "80dcc1a6c6b0e105ed7804c3e1d15c12f7088973",
     "sourceKind": "working-tree",
     "root": ".",
     "url": null,
     "language": "py",
     "adapter": "pyright-parser@1.1.414/python-3.14",
     "adapterRevision": 18,
-    "snapshotId": "cd4f6c729c7e85e2f15fac77ca709233174c336e0c669e8c61ca7f112b0e2230"
+    "snapshotId": "5d7a5885b4002273d6381885c90266f76cb83d89027f9f7ca3423ab497931e1b"
   },
   "grouping": {
     "depth": 2,
@@ -21,7 +21,7 @@
       "generated",
       "test"
     ],
-    "files": 17
+    "files": 18
   },
   "modules": [
     {
@@ -131,7 +131,7 @@
       "label": "framework/templates",
       "path": "framework/templates",
       "files": 3,
-      "loc": 175,
+      "loc": 179,
       "fanIn": 1,
       "fanOut": 2,
       "instability": 0.667,
@@ -145,8 +145,8 @@
       "id": "framework-web",
       "label": "framework/web",
       "path": "framework/web",
-      "files": 11,
-      "loc": 2514,
+      "files": 12,
+      "loc": 2640,
       "fanIn": 2,
       "fanOut": 6,
       "instability": 0.75,
@@ -278,6 +278,7 @@
     "framework/web/admin.py": "framework-web",
     "framework/web/app.py": "framework-web",
     "framework/web/auth_deps.py": "framework-web",
+    "framework/web/csrf.py": "framework-web",
     "framework/web/error_wizard.py": "framework-web",
     "framework/web/middleware.py": "framework-web",
     "framework/web/routes_ai.py": "framework-web",
@@ -689,11 +690,11 @@
     {
       "from": "framework-web",
       "to": "framework-kernel",
-      "weight": 42,
+      "weight": 44,
       "kinds": {
-        "eager": 42,
-        "implicit": 21,
-        "static": 42
+        "eager": 44,
+        "implicit": 22,
+        "static": 44
       },
       "evidence": [
         {
@@ -1317,7 +1318,7 @@
     }
   ],
   "unresolved": {
-    "external": 443,
+    "external": 455,
     "outside": 0,
     "unknown": 0,
     "opaque": 0

@@ -46,14 +46,14 @@
         <select
           class="input"
           name="group_by"
-          aria-label="{{ 'تجميع حسب' if locale == 'ar' else 'Group By' }}"
+          aria-label="{{ _('ui.group_by') }}"
           style="padding:0.42rem 0.65rem;font-size:0.84rem"
           onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"
         >
-          <option value="">{{ 'تجميع حسب: بدون' if locale == 'ar' else 'Group By: None' }}</option>
+          <option value="">{{ _('ui.group_by_none') }}</option>
           {% for gopt in list_view.group_by_options %}
           <option value="{{ gopt.value }}" {% if active_group_by == gopt.value %}selected{% endif %}>
-            {{ ('تجميع: ' if locale == 'ar' else 'Group: ') ~ tr_label(gopt.label, gopt.label_en) }}
+            {{ _('ui.group_prefix') ~ tr_label(gopt.label, gopt.label_en) }}
           </option>
           {% endfor %}
         </select>
@@ -64,7 +64,7 @@
       <div class="o-fav-wrap">
         <button type="button" class="btn" @click="favOpen = !favOpen" :aria-expanded="favOpen ? 'true' : 'false'">
           <i class="ti ti-star" aria-hidden="true" style="color:#f59f00"></i>
-          <span>{{ 'المفضلة' if locale == 'ar' else 'Favorites' }}</span>
+          <span>{{ _('ui.favorites') }}</span>
           {% if saved_filters %}
           <span class="badge" style="padding:0.05rem 0.4rem;font-size:0.74rem">{{ saved_filters | length }}</span>
           {% endif %}
@@ -72,7 +72,7 @@
 
         <div class="o-fav-menu" x-show="favOpen" @click.outside="favOpen = false">
           <div style="font-weight:800;font-size:0.84rem;margin-block-end:0.5rem">
-            {{ 'عمليات البحث المحفوظة' if locale == 'ar' else 'Saved Searches' }}
+            {{ _('ui.saved_searches') }}
           </div>
 
           {% if saved_filters %}
@@ -87,7 +87,7 @@
               </a>
               <form method="post" action="/app/saved-filters/{{ sf.id }}/delete" hx-post="/app/saved-filters/{{ sf.id }}/delete" style="margin:0">
                 <input type="hidden" name="next_url" value="{{ current_url }}">
-                <button type="submit" class="o-icon-del" title="{{ 'حذف' if locale == 'ar' else 'Delete' }}">
+                <button type="submit" class="o-icon-del" title="{{ _('ui.delete') }}">
                   <i class="ti ti-x" aria-hidden="true"></i>
                 </button>
               </form>
@@ -96,7 +96,7 @@
           </ul>
           {% else %}
           <div style="font-size:0.8rem;color:var(--text-muted);margin-block-end:0.65rem">
-            {{ 'لا توجد مفضلات محفوظة بعد.' if locale == 'ar' else 'No saved favorites yet.' }}
+            {{ _('ui.no_favorites') }}
           </div>
           {% endif %}
 
@@ -107,14 +107,14 @@
             <input type="hidden" name="group_by" value="{{ active_group_by }}">
             <input type="hidden" name="mine" value="{{ '1' if mine_only else '' }}">
             <input type="hidden" name="next_url" value="{{ current_url }}">
-            <input class="input" type="text" name="name" placeholder="{{ 'اسم البحث المفضل...' if locale == 'ar' else 'Favorite search name...' }}" style="padding:0.36rem 0.55rem;font-size:0.82rem" required>
+            <input class="input" type="text" name="name" placeholder="{{ _('ui.favorite_name_placeholder') }}" style="padding:0.36rem 0.55rem;font-size:0.82rem" required>
             <label style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted)">
               <input type="checkbox" name="is_shared" value="true">
-              <span>{{ 'مشاركة مع الفريق' if locale == 'ar' else 'Share with team' }}</span>
+              <span>{{ _('ui.share_with_team') }}</span>
             </label>
             <button type="submit" class="btn btn-primary" style="padding:0.35rem 0.65rem;font-size:0.82rem">
               <i class="ti ti-star" aria-hidden="true"></i>
-              <span>{{ 'حفظ البحث الحالي' if locale == 'ar' else 'Save current search' }}</span>
+              <span>{{ _('ui.save_current_search') }}</span>
             </button>
           </form>
         </div>
@@ -153,7 +153,7 @@
   </div>
 
   {% if list_view.filters %}
-  <div class="o-filter-bar" role="group" aria-label="{{ 'تصفية سريعة' if locale == 'ar' else 'Quick filters' }}">
+  <div class="o-filter-bar" role="group" aria-label="{{ _('ui.quick_filters') }}">
     <a
       class="o-filter-pill"
       href="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_group_by %}&group_by={{ active_group_by | urlencode }}{% endif %}{% if mine_only %}&mine=1{% endif %}"
@@ -162,7 +162,7 @@
       hx-swap="outerHTML"
       hx-push-url="true"
       aria-current="{{ 'true' if not active_filter else 'false' }}"
-    >{{ 'الكل' if locale == 'ar' else 'All' }}</a>
+    >{{ _('ui.all') }}</a>
     {% for flt in list_view.filters %}
     <a
       class="o-filter-pill"
@@ -189,7 +189,7 @@
       aria-current="{{ 'true' if mine_only else 'false' }}"
     >
       <i class="ti ti-user-check" aria-hidden="true"></i>
-      <span>{{ 'سجلاتي فقط' if locale == 'ar' else 'My Records' }}</span>
+      <span>{{ _('ui.my_records') }}</span>
     </a>
   </div>
   {% endif %}
@@ -211,7 +211,7 @@
       >{{ val }}</a>
     </th>
     {% elif col.widget == 'badge' %}
-    <td><span class="badge">{{ col.value_map.get(val, val) if locale == 'ar' else val }}</span></td>
+    <td><span class="badge">{{ col.value_map.get(val, val) if (locale == 'ar' and col.value_map) else val }}</span></td>
     {% elif col.widget == 'tags' %}
     <td>
       <div class="o-tag-pills">

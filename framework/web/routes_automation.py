@@ -274,7 +274,7 @@ async def automations_page(request: Request) -> Response:
     locale = getattr(request.state, "locale", "ar")
     rules = await engine.list_rules(ctx.org_id)
     runs = await engine.list_runs(ctx.org_id, limit=25)
-    title = "قواعد الأتمتة" if locale == "ar" else "Automation Rules"
+    title = i18n.gettext("nav.automations", locale=locale)
     return await _render_dual_mode(
         request,
         ctx=ctx,
@@ -350,7 +350,7 @@ async def jobs_page(request: Request) -> Response:
     i18n: I18nService = request.app.state.i18n
     locale = getattr(request.state, "locale", "ar")
     jobs = await scheduler.list_jobs(ctx.org_id)
-    title = "المهام المجدولة" if locale == "ar" else "Scheduled Jobs"
+    title = i18n.gettext("nav.jobs", locale=locale)
     return await _render_dual_mode(
         request,
         ctx=ctx,

@@ -242,3 +242,261 @@ msgstr "قواعد الأتمتة"
 
 msgid "nav.jobs"
 msgstr "المهام المجدولة"
+
+msgid "ui.all"
+msgstr "الكل"
+
+msgid "ui.delete"
+msgstr "حذف"
+
+msgid "ui.actions"
+msgstr "إجراءات"
+
+msgid "ui.status"
+msgstr "الحالة"
+
+msgid "ui.type"
+msgstr "النوع"
+
+msgid "ui.summary"
+msgstr "الملخص"
+
+msgid "ui.enabled"
+msgstr "مفعّل"
+
+msgid "ui.active"
+msgstr "مفعّلة"
+
+msgid "ui.paused"
+msgstr "متوقفة"
+
+msgid "ui.done"
+msgstr "مكتمل"
+
+msgid "ui.open"
+msgstr "مفتوح"
+
+msgid "ui.done_badge"
+msgstr "✓ مكتمل"
+
+msgid "ui.open_badge"
+msgstr "● مفتوح"
+
+msgid "ui.toggle_status"
+msgstr "تبديل الحالة"
+
+msgid "ui.unassigned"
+msgstr "غير محدد"
+
+msgid "ui.quick_filters"
+msgstr "تصفية سريعة"
+
+msgid "ui.my_records"
+msgstr "سجلاتي فقط"
+
+msgid "ui.group_by"
+msgstr "تجميع حسب"
+
+msgid "ui.group_by_none"
+msgstr "تجميع حسب: بدون"
+
+msgid "ui.group_prefix"
+msgstr "تجميع: "
+
+msgid "ui.favorites"
+msgstr "المفضلة"
+
+msgid "ui.saved_searches"
+msgstr "عمليات البحث المحفوظة"
+
+msgid "ui.no_favorites"
+msgstr "لا توجد مفضلات محفوظة بعد."
+
+msgid "ui.favorite_name_placeholder"
+msgstr "اسم البحث المفضل..."
+
+msgid "ui.share_with_team"
+msgstr "مشاركة مع الفريق"
+
+msgid "ui.save_current_search"
+msgstr "حفظ البحث الحالي"
+
+msgid "ui.print_pdf"
+msgstr "طباعة PDF"
+
+msgid "ui.kanban_drag_hint"
+msgstr "اسحب البطاقات بين الأعمدة لتحديث المرحلة تلقائياً"
+
+msgid "ui.kanban_drag_title"
+msgstr "اسحب لتغيير المرحلة"
+
+msgid "ui.ai_suggest_title"
+msgstr "اقتراح بالذكاء الاصطناعي"
+
+msgid "chatter.title"
+msgstr "سجل المحادثات والتتبع (Chatter)"
+
+msgid "chatter.add_note_placeholder"
+msgstr "أضف ملاحظة داخلية..."
+
+msgid "chatter.empty"
+msgstr "لا توجد رسائل أو تغييرات مسجّلة بعد."
+
+msgid "automations.heading"
+msgstr "قواعد أتمتة الأحداث (Event Automation Rules)"
+
+msgid "automations.subtitle"
+msgstr "اربط أي حدث في النظام (مثل نقل بطاقة في الكانبان) بتشغيل وكيل LangGraph أو Webhook أو ملاحظة Chatter تلقائياً"
+
+msgid "automations.new_btn"
+msgstr "قاعدة أتمتة جديدة"
+
+msgid "automations.create_title"
+msgstr "إنشاء قاعدة أتمتة فورية"
+
+msgid "automations.rule_name"
+msgstr "اسم القاعدة"
+
+msgid "automations.trigger_event"
+msgstr "الحدث المُشغّل"
+
+msgid "automations.action_type"
+msgstr "نوع الإجراء"
+
+msgid "automations.condition_json"
+msgstr "الشرط (JSON)"
+
+msgid "automations.action_config_json"
+msgstr "إعدادات الإجراء (JSON)"
+
+msgid "automations.save_btn"
+msgstr "حفظ القاعدة"
+
+msgid "automations.col_rule"
+msgstr "القاعدة"
+
+msgid "automations.col_event"
+msgstr "الحدث"
+
+msgid "automations.col_condition"
+msgstr "الشرط"
+
+msgid "automations.col_action"
+msgstr "الإجراء"
+
+msgid "automations.col_runs"
+msgstr "التنفيذات"
+
+msgid "automations.telemetry_heading"
+msgstr "سجل تنفيذ القواعد الحي (Telemetry)"
+
+msgid "automations.col_latency"
+msgstr "السرعة (ms)"
+
+msgid "automations.col_result"
+msgstr "النتيجة"
+
+msgid "automations.col_time"
+msgstr "التوقيت"
+
+msgid "jobs.heading"
+msgstr "المهام المجدولة والطوابير (Scheduled Jobs / Cron)"
+
+msgid "jobs.subtitle"
+msgstr "مهام دورية محمية بـ PostgreSQL FOR UPDATE SKIP LOCKED وFORCE RLS لتشغيل وكلاء AI والـ Webhooks دون Redis"
+
+msgid "jobs.new_btn"
+msgstr "مهمة مجدولة جديدة"
+
+msgid "jobs.create_title"
+msgstr "إنشاء مهمة مجدولة"
+
+msgid "jobs.job_name"
+msgstr "اسم المهمة"
+
+msgid "jobs.schedule_type"
+msgstr "نوع الجدولة"
+
+msgid "jobs.interval_sec"
+msgstr "الفاصل (ثانية)"
+
+msgid "jobs.cron_expr"
+msgstr "تعبير Cron"
+
+msgid "jobs.config_json"
+msgstr "الإعدادات (JSON)"
+
+msgid "jobs.save_btn"
+msgstr "حفظ المهمة"
+
+msgid "jobs.col_job"
+msgstr "المهمة"
+
+msgid "jobs.col_schedule"
+msgstr "الجدولة"
+
+msgid "jobs.col_next_run"
+msgstr "التشغيل القادم"
+
+msgid "jobs.col_last_status"
+msgstr "آخر حالة"
+
+msgid "jobs.col_runs"
+msgstr "العداد"
+
+msgid "jobs.run_now"
+msgstr "تشغيل الآن"
+
+msgid "docs.email"
+msgstr "البريد الإلكتروني"
+
+msgid "docs.phone"
+msgstr "الهاتف"
+
+msgid "docs.company"
+msgstr "الشركة"
+
+msgid "docs.stage"
+msgstr "المرحلة"
+
+msgid "docs.owner"
+msgstr "مسؤول المبيعات"
+
+msgid "docs.notes"
+msgstr "ملاحظات داخلية"
+
+msgid "docs.activities"
+msgstr "الأنشطة والمهام"
+
+msgid "docs.no_activities"
+msgstr "لا توجد أنشطة مسجلة"
+
+msgid "docs.pdf_footer"
+msgstr "تم توليد هذا المستند آلياً عبر محرك المستندات في منصة تطبيقات الذكاء الاصطناعي (WeasyPrint RTL)"
+
+msgid "docs.greeting_prefix"
+msgstr "مرحباً"
+
+msgid "docs.reference"
+msgstr "الرقم المرجعي:"
+
+msgid "users.summary_title"
+msgstr "ملخص الصلاحيات"
+
+msgid "users.status_active"
+msgstr "نشط"
+
+msgid "users.status_inactive"
+msgstr "معطّل"
+
+msgid "users.mode_label"
+msgstr "الوضع"
+
+msgid "users.mode_custom"
+msgstr "صلاحيات مخصصة (PyCasbin)"
+
+msgid "users.mode_default"
+msgstr "صلاحيات الدور الافتراضية"
+
+msgid "users.allowed_count_label"
+msgstr "الشركات المسموحة"

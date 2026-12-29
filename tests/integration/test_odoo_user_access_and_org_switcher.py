@@ -98,7 +98,7 @@ async def test_odoo_style_user_form_multi_company_module_permissions_and_org_swi
             #    - Custom per-user permissions: ONLY contacts:read + agents:run (contacts:write UNCHECKED!)
             create_res = await client.post(
                 "/app/users/new",
-                headers={"HX-Request": "true"},
+                headers={"HX-Request": "true", "X-CSRF-Token": client.cookies.get("aifw_csrftoken", "")},
                 data={
                     "full_name": "Mona El-Sayed",
                     "email": "mona@grouphq.eg",
@@ -220,8 +220,10 @@ async def test_odoo_style_user_form_multi_company_module_permissions_and_org_swi
             assert write_denied.status_code == 403
 
             # Switch active organization to Branch KSA via POST /switch-org
+            mona_csrf = mona_client.cookies.get("aifw_csrftoken", "")
             sw_ok = await mona_client.post(
                 "/switch-org",
+                headers={"X-CSRF-Token": mona_csrf},
                 data={"org_id": org2["org_id"], "next": "/app"},
             )
             assert sw_ok.status_code == 303
@@ -233,6 +235,7 @@ async def test_odoo_style_user_form_multi_company_module_permissions_and_org_swi
             # Attempting to switch to unauthorized Org 3 MUST fail with 403!
             sw_denied = await mona_client.post(
                 "/switch-org",
+                headers={"X-CSRF-Token": mona_csrf},
                 data={"org_id": org3["org_id"], "next": "/app"},
             )
             assert sw_denied.status_code == 403

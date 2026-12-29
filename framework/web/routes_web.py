@@ -425,15 +425,15 @@ def _group_dict_records(
     group_by: str,
     *,
     locale: str,
+    empty_label: str,
     stage_labels: dict[str, str],
 ) -> list[tuple[str, list[dict[str, Any]]]]:
     buckets: dict[str, list[dict[str, Any]]] = {}
-    empty_lbl = "غير محدد" if locale == "ar" else "Unassigned"
     for rec in records:
         raw = str(rec.get(group_by) or "").strip()
-        label = stage_labels.get(raw, raw) if (group_by == "stage" and locale == "ar") else (raw or empty_lbl)
+        label = stage_labels.get(raw, raw) if (group_by == "stage" and locale == "ar") else (raw or empty_label)
         if not label:
-            label = empty_lbl
+            label = empty_label
         buckets.setdefault(label, []).append(rec)
     return list(buckets.items())
 
@@ -501,7 +501,13 @@ async def app_action_list(
                 active_group_by = group_by.strip()
                 stage_map = {f.value: f.label for f in list_view.filters}
                 grouped_records = (
-                    _group_dict_records(dict_records, active_group_by, locale=locale, stage_labels=stage_map)
+                    _group_dict_records(
+                        dict_records,
+                        active_group_by,
+                        locale=locale,
+                        empty_label=i18n.gettext("ui.unassigned", locale=locale),
+                        stage_labels=stage_map,
+                    )
                     if active_group_by
                     else []
                 )

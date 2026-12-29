@@ -1,55 +1,54 @@
-# Verified Operations & Usage Runbook — `ai_first_platform` (`v1.5.0`)
+# دليل التشغيل والاستخدام الموثّق — Verified Operations Runbook (`v1.5.1`)
 
-## 1. Prerequisites
+## 1) المتطلبات الأساسية | Prerequisites
 - **Python:** `3.12+`
-- **PostgreSQL:** `16+` with `pgvector` extension (`CREATE EXTENSION IF NOT EXISTS vector;`)
-- **System Libraries (WeasyPrint PDF):** `libpango-1.0-0`, `libpangocairo-1.0-0`, `libcairo2`
+- **PostgreSQL:** `16+` مع إضافة `pgvector` (`CREATE EXTENSION IF NOT EXISTS vector;`)
+- **مكتبات النظام لـ WeasyPrint PDF:** `libpango-1.0-0`, `libpangocairo-1.0-0`, `libcairo2`
 
-## 2. Environment Setup & Install `[VERIFIED @ 09b43bb]`
+## 2) التشغيل الفوري عبر Docker Compose | One-Command Docker Compose
+```bash
+docker compose up --build
+```
+يقوم `docker-compose.yml` تلقائياً بتشغيل `pgvector/pgvector:pg16` وتنفيذ [`infra/postgres/init-roles.sql`](../infra/postgres/init-roles.sql) لإنشاء الأدوار الثلاثة (`app_owner`, `app_user NOBYPASSRLS`, `app_admin`) ثم تشغيل `aifw db-upgrade` وخادم FastAPI على المنفذ `8090`.
 
+## 3) التثبيت المحلي وتجهيز البيئة `[VERIFIED @ 80dcc1a]`
 ```bash
 cp .env.example .env
 python3 -m venv .venv
 .venv/bin/pip install -e ".[ai,admin,dev]"
 ```
+متغيرات البيئة الأساسية (راجع `.env.example`):
+- `DATABASE_OWNER_URL`: دور المالك لترقيات Alembic DDL
+- `DATABASE_URL`: دور التشغيل (`NOSUPERUSER NOBYPASSRLS`)
+- `DATABASE_ADMIN_URL`: دور لوحة `/admin` المعزولة
+- `JWT_SECRET` (32+ حرفاً في الإنتاج) و`FERNET_MASTER_KEY`
 
-Required environment variables (see `.env.example`):
-- `DATABASE_OWNER_URL`: PostgreSQL owner role for Alembic DDL migrations
-- `DATABASE_URL`: Runtime `NOSUPERUSER NOBYPASSRLS` role (`app_user`)
-- `DATABASE_ADMIN_URL`: Superadmin pool strictly for `/admin`
-- `JWT_SECRET` (32+ chars in prod) & `FERNET_MASTER_KEY` (required in staging/production)
-
-## 3. Database Migrations (Core + All Module Branches) `[VERIFIED @ 09b43bb]`
-
+## 4) ترقية قواعد البيانات (النواة + كل الوحدات) `[VERIFIED @ 80dcc1a]`
 ```bash
 .venv/bin/aifw db-upgrade
 ```
 
-## 4. Full Quality & Security Verification Gate `[VERIFIED @ 09b43bb]`
-
+## 5) تجميع ملفات الترجمة وتشغيل بوابة الجودة `[VERIFIED @ v1.5.1]`
 ```bash
+.venv/bin/pybabel compile -d framework/i18n/locales
 make check
 ```
-Runs `ruff check`, `mypy`, `lint-imports` (3 architectural contracts), and `pytest -v` (37 tests including PostgreSQL `FORCE RLS` Coverage Guard & WeasyPrint PDF export).
+ينفّذ `ruff check` + `mypy` + `lint-imports` + `pytest -v` (جميع اختبارات الوحدة والتكامل وحارس `FORCE RLS` وCSRF وi18n وWeasyPrint PDF).
 
-## 5. Start Local Server `[VERIFIED @ 09b43bb]`
-
+## 6) تشغيل السيرفر المحلي والروابط الحية `[VERIFIED @ v1.5.1]`
 ```bash
 .venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090
 ```
+- **فحص الصحة (Health):** `http://127.0.0.1:8090/health`
+- **واجهة التطبيق الرئيسية:** `http://127.0.0.1:8090/app`
+- **جهات الاتصال (بحث + تجميع + مفضلة):** `http://127.0.0.1:8090/app/contacts?view=list&group_by=stage`
+- **لوحة كانبان بالسحب والإفلات:** `http://127.0.0.1:8090/app/contacts?view=kanban`
+- **قواعد الأتمتة الفورية:** `http://127.0.0.1:8090/app/automations`
+- **المهام المجدولة (Cron / Interval):** `http://127.0.0.1:8090/app/jobs`
+- **لوحة الإدارة المعزولة (Superadmin):** `http://127.0.0.1:8090/admin`
+- **توثيق OpenAPI التفاعلي:** `http://127.0.0.1:8090/docs`
 
-Key Live Endpoints:
-- Health Check: `http://127.0.0.1:8090/health`
-- Main Web App (Odoo 18+ Clean URLs): `http://127.0.0.1:8090/app`
-- Contacts List (Search / Group By / Favorites): `http://127.0.0.1:8090/app/contacts?view=list&group_by=stage`
-- Contacts Drag & Drop Kanban: `http://127.0.0.1:8090/app/contacts?view=kanban`
-- Event Automation Rules & Telemetry: `http://127.0.0.1:8090/app/automations`
-- Scheduled Jobs (Cron / Interval + Run Now): `http://127.0.0.1:8090/app/jobs`
-- Superadmin Console: `http://127.0.0.1:8090/admin`
-- OpenAPI Docs: `http://127.0.0.1:8090/docs`
-
-## 6. Scaffold a New Business Module `[VERIFIED @ 09b43bb]`
-
+## 7) توليد وحدة أعمال جديدة | Scaffold a New Module
 ```bash
 .venv/bin/aifw new-module my_module --title-ar "وحدتي" --title-en "My Module" --path my-module
 .venv/bin/aifw db-upgrade

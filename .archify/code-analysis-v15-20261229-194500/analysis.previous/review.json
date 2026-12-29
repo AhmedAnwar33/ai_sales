@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "baseline": null,
+  "comparison": {
+    "previousSnapshot": "e9e1fbecbf93f97a153f867bda8b5db13e49690b1a97cd198dda7cc97e2e7a5d",
+    "comparable": true,
+    "reasons": [],
+    "new": [],
+    "evidenceChanged": [
+      "COUP-6641ca983fef",
+      "COUP-8849ac2d8695",
+      "COUP-a057d9ae380b",
+      "COUP-ae24be4d68b8"
+    ],
+    "notDetected": [
+      {
+        "id": "COMP-e94767f48e8f",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "_parse_user_form_payload in framework/web/routes_users_web.py has cyclomatic complexity 25 (48 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect."
+      }
+    ],
+    "fixed": [
+      {
+        "id": "COMP-e94767f48e8f",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "_parse_user_form_payload in framework/web/routes_users_web.py has cyclomatic complexity 25 (48 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect."
+      }
+    ],
+    "unchanged": 8
+  },
+  "findings": {
+    "COMP-a37aef2f586d": {
+      "status": "open",
+      "since": "unchanged"
+    },
+    "COMP-f1cb4142eb99": {
+      "status": "open",
+      "since": "unchanged"
+    },
+    "COMP-6f6716c8de06": {
+      "status": "open",
+      "since": "unchanged"
+    },
+    "COUP-e3156dbba52d": {
+      "status": "open",
+      "since": "unchanged"
+    },
+    "COUP-60dc4b80c209": {
+      "status": "open",
+      "since": "unchanged"
+    },
+    "COUP-4287c52f5f26": {
+      "status": "open",
+      "since": "unchanged"
+    },
+    "COUP-a057d9ae380b": {
+      "status": "open",
+      "since": "evidence-changed"
+    },
+    "COUP-8849ac2d8695": {
+      "status": "open",
+      "since": "evidence-changed"
+    },
+    "COUP-1f382144d71e": {
+      "status": "open",
+      "since": "unchanged"
+    },
+    "COUP-6641ca983fef": {
+      "status": "open",
+      "since": "evidence-changed"
+    },
+    "COUP-ae24be4d68b8": {
+      "status": "open",
+      "since": "evidence-changed"
+    },
+    "COUP-e3651f216205": {
+      "status": "open",
+      "since": "unchanged"
+    }
+  },
+  "findingsSha256": "fbcb11d15a1b8b6fd0f349b4f9957913d20b88013627ee2d09509f7dfbc69daf"
+}

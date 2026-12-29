@@ -33,6 +33,7 @@ from framework.security.service import AuthService
 from framework.templates.documents import DocumentService
 from framework.templates.engine import TemplateEngine
 from framework.web.admin import mount_admin
+from framework.web.csrf import CSRFMiddleware
 from framework.web.error_wizard import (
     make_app_error_response,
     make_unhandled_error_response,
@@ -171,6 +172,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.automation_engine = automation_engine
     app.state.scheduler_service = scheduler_service
 
+    app.add_middleware(CSRFMiddleware)
     app.add_middleware(LocaleMiddleware, i18n=i18n_service)
 
     static_dir = _REPO_ROOT / "themes" / "tabler_rtl" / "static"

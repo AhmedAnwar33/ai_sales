@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": {
     "revision": null,
-    "baseRevision": "09b43bbb316db18b35a65643d6b4a9615ec5d91a",
+    "baseRevision": "80dcc1a6c6b0e105ed7804c3e1d15c12f7088973",
     "sourceKind": "working-tree",
     "root": ".",
     "url": null,
     "language": "py",
     "adapter": "pyright-parser@1.1.414/python-3.14",
     "adapterRevision": 18,
-    "snapshotId": "cd4f6c729c7e85e2f15fac77ca709233174c336e0c669e8c61ca7f112b0e2230"
+    "snapshotId": "5d7a5885b4002273d6381885c90266f76cb83d89027f9f7ca3423ab497931e1b"
   },
   "rules": [
     "coupling/import-cycle",
@@ -21,7 +21,7 @@
   ],
   "summary": {
     "errors": 0,
-    "warnings": 1,
+    "warnings": 0,
     "info": 12,
     "suppressed": 0
   },
@@ -43,7 +43,7 @@
       "coupling/internal-leak": 1
     },
     "coverage": {
-      "files": 77,
+      "files": 78,
       "excludedRoles": [
         "generated",
         "test"
@@ -103,56 +103,6 @@
       }
     },
     {
-      "id": "COMP-a1d5769d0bd7",
-      "code": "complexity/function",
-      "dimension": "complexity",
-      "severity": "warning",
-      "confidence": 1,
-      "message": "_handle_user_form_submit in framework/web/routes_users_web.py has cyclomatic complexity 26 (64 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
-      "subject": {
-        "file": "framework/web/routes_users_web.py",
-        "function": "_handle_user_form_submit",
-        "line": 153,
-        "endLine": 216
-      },
-      "evidence": {
-        "threshold": {
-          "complexity": 25,
-          "nesting": 6
-        },
-        "thresholds": {
-          "info": {
-            "complexity": 15,
-            "nesting": 5
-          },
-          "warning": {
-            "complexity": 25,
-            "nesting": 6
-          }
-        },
-        "complexity": 26,
-        "nesting": 1,
-        "deepestLine": 169,
-        "length": 64
-      },
-      "supportedFixes": [
-        "start at the deepest nested block: extract it into a named helper with its own tests",
-        "replace long if/elif chains on one value with a lookup table or dispatch",
-        "return early for edge cases so the main path is not nested",
-        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
-      ],
-      "evidenceDigest": {
-        "files": [
-          "framework/web/routes_users_web.py"
-        ],
-        "lines": [
-          153,
-          216
-        ],
-        "sha256": "15937f19dbc312432f8a9abfcaa57fd1747de46ac3ce55b04edbff92f80d892d"
-      }
-    },
-    {
       "id": "COMP-f1cb4142eb99",
       "code": "complexity/function",
       "dimension": "complexity",
@@ -208,12 +158,12 @@
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "app_action_list in framework/web/routes_web.py has cyclomatic complexity 17 (109 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "app_action_list in framework/web/routes_web.py has cyclomatic complexity 17 (115 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
         "file": "framework/web/routes_web.py",
         "function": "app_action_list",
         "line": 442,
-        "endLine": 550
+        "endLine": 556
       },
       "evidence": {
         "threshold": {
@@ -233,7 +183,7 @@
         "complexity": 17,
         "nesting": 4,
         "deepestLine": 499,
-        "length": 109
+        "length": 115
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -247,9 +197,9 @@
         ],
         "lines": [
           442,
-          550
+          556
         ],
-        "sha256": "49087f3d3621213a96387c37a091f3bec1635d5477a7ec61f19688f09db95c79"
+        "sha256": "c5890ea09f40d6337390933ccb0bbbcb0882774c0cf6739ff172788469e861f5"
       }
     },
     {
@@ -476,7 +426,7 @@
           "framework/web/routes_automation.py",
           "migrations/env.py"
         ],
-        "sha256": "0bc576555036e51b2df3b8352d6fb2b1553b801516062f6d1093cf914c27563a"
+        "sha256": "3295415b03995f95e3eedcc898cb39ea5d2e01b8dcb11a087aefddbe52b86da3"
       }
     },
     {
@@ -589,7 +539,7 @@
           "framework/web/routes_web.py",
           "modules/contacts_demo/routes.py"
         ],
-        "sha256": "3eb609f96373ac0fc8c76f87bc486218ca925c66f44a54b73b4c0cd7bbd58f0c"
+        "sha256": "a5074f597ef7845b84f3a9542255e5536a1e2cfd384dcb4916723578edc7d25f"
       }
     },
     {
@@ -598,7 +548,7 @@
       "dimension": "coupling",
       "severity": "info",
       "confidence": 1,
-      "message": "framework/kernel has an entry point (framework/kernel/__init__.py), but 48 imports from 6 modules reach 10 of its internal files directly.",
+      "message": "framework/kernel has an entry point (framework/kernel/__init__.py), but 49 imports from 6 modules reach 10 of its internal files directly.",
       "subject": {
         "module": "framework-kernel"
       },
@@ -628,8 +578,8 @@
           "modules-contacts_demo",
           "modules-odoo_connector"
         ],
-        "viaEntry": 48,
-        "totalImports": 48,
+        "viaEntry": 49,
+        "totalImports": 49,
         "files": [
           "framework/ai/automation.py",
           "framework/ai/llm_gateway.py",
@@ -643,6 +593,7 @@
           "framework/templates/engine.py",
           "framework/web/app.py",
           "framework/web/auth_deps.py",
+          "framework/web/csrf.py",
           "framework/web/error_wizard.py",
           "framework/web/routes_ai.py",
           "framework/web/routes_auth.py",
@@ -766,6 +717,11 @@
           {
             "file": "framework/web/auth_deps.py",
             "line": 9,
+            "to": "framework/kernel/errors.py"
+          },
+          {
+            "file": "framework/web/csrf.py",
+            "line": 11,
             "to": "framework/kernel/errors.py"
           },
           {
@@ -931,6 +887,7 @@
           "framework/templates/engine.py",
           "framework/web/app.py",
           "framework/web/auth_deps.py",
+          "framework/web/csrf.py",
           "framework/web/error_wizard.py",
           "framework/web/routes_ai.py",
           "framework/web/routes_auth.py",
@@ -945,7 +902,7 @@
           "modules/odoo_connector/plugin.py",
           "modules/odoo_connector/routes.py"
         ],
-        "sha256": "f4dad123c3b1af01eb05462a1089f96735bcfac0ec233eff842c5a4ca170460d"
+        "sha256": "7297b824130c044b9989276381819c50fdb17529a911c6ddefb5563e85b527de"
       }
     },
     {
@@ -1203,7 +1160,7 @@
           "modules/contacts_demo/models.py",
           "modules/contacts_demo/service.py"
         ],
-        "sha256": "4552b686f0d4771b489bebde486f6ca4af5f92a9e9dbe874e6f14b91a545a263"
+        "sha256": "59fcbdb7032c8c9e16fef815894cec70fff50cac2933c1b3685c2e0dac0054dc"
       }
     },
     {
@@ -1350,7 +1307,7 @@
           "modules/contacts_demo/service.py",
           "modules/odoo_connector/routes.py"
         ],
-        "sha256": "4d6e777f177a04a4506de816907e4f1473d832f317c35f1923fa0d7d71dffdfa"
+        "sha256": "4560394d45d86f09e544601bfac26be76c6b6c77e657cd9f49bf990e814c2947"
       }
     },
     {
@@ -1414,7 +1371,7 @@
           "framework/web/app.py",
           "framework/web/routes_web.py"
         ],
-        "sha256": "b2e496740387f37e62dec16faf975729d18fcda2d9b17c4315f945d23cd097fe"
+        "sha256": "812833744e415c679706621baf9c96d5904ecee36198864fb74f650fdee3a214"
       }
     },
     {
@@ -1436,7 +1393,7 @@
           "framework/web/auth_deps.py",
           "framework/web/routes_web.py"
         ],
-        "moduleFiles": 11,
+        "moduleFiles": 12,
         "consumers": [
           "modules-contacts_demo",
           "modules-odoo_connector"
@@ -1486,7 +1443,7 @@
           "modules/contacts_demo/routes.py",
           "modules/odoo_connector/routes.py"
         ],
-        "sha256": "127df474beb7fde2877d09b671fd860f4242f5f983837060cd40b5b30edb5ae0"
+        "sha256": "324b1f34b215d913f087319472822e641bbfcdef1a5becd5486dd88a95e24709"
       }
     }
   ]

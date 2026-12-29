@@ -31,7 +31,7 @@
         {% set pdf_url = view.pdf_url_template.replace('{record_id}', record.get('id', '')) %}
         <a class="btn" href="{{ pdf_url }}" target="_blank" rel="noopener">
           <i class="ti ti-file-type-pdf" aria-hidden="true" style="color:var(--danger)"></i>
-          <span>{{ 'طباعة PDF' if locale == 'ar' else 'Print PDF' }}</span>
+          <span>{{ _('ui.print_pdf') }}</span>
         </a>
         {% endif %}
       </div>
@@ -180,7 +180,7 @@
         <div class="o-chatter-card">
           <h2>
             <i class="ti ti-messages" aria-hidden="true"></i>
-            <span>{{ 'سجل المحادثات والتتبع (Chatter)' if locale == 'ar' else 'Unified Chatter & Tracking' }}</span>
+            <span>{{ _('chatter.title') }}</span>
           </h2>
           <div style="display:flex;gap:0.4rem;margin-block-end:0.75rem">
             <input
@@ -188,7 +188,7 @@
               type="text"
               name="body"
               form="chatter-post-form"
-              placeholder="{{ 'أضف ملاحظة داخلية...' if locale == 'ar' else 'Add an internal note...' }}"
+              placeholder="{{ _('chatter.add_note_placeholder') }}"
               style="flex:1;min-inline-size:0;padding:0.4rem 0.6rem;font-size:0.84rem"
               required
             >
@@ -217,7 +217,7 @@
             {% endfor %}
           </ul>
           {% else %}
-          <p style="margin:0;color:var(--text-muted);font-size:0.82rem">{{ 'لا توجد رسائل أو تغييرات مسجّلة بعد.' if locale == 'ar' else 'No messages or field changes tracked yet.' }}</p>
+          <p style="margin:0;color:var(--text-muted);font-size:0.82rem">{{ _('chatter.empty') }}</p>
           {% endif %}
         </div>
         {% endif %}

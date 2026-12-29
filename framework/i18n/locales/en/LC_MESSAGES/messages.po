@@ -242,3 +242,261 @@ msgstr "Automation Rules"
 
 msgid "nav.jobs"
 msgstr "Scheduled Jobs"
+
+msgid "ui.all"
+msgstr "All"
+
+msgid "ui.delete"
+msgstr "Delete"
+
+msgid "ui.actions"
+msgstr "Actions"
+
+msgid "ui.status"
+msgstr "Status"
+
+msgid "ui.type"
+msgstr "Type"
+
+msgid "ui.summary"
+msgstr "Summary"
+
+msgid "ui.enabled"
+msgstr "Enabled"
+
+msgid "ui.active"
+msgstr "Active"
+
+msgid "ui.paused"
+msgstr "Paused"
+
+msgid "ui.done"
+msgstr "Done"
+
+msgid "ui.open"
+msgstr "Open"
+
+msgid "ui.done_badge"
+msgstr "✓ Done"
+
+msgid "ui.open_badge"
+msgstr "● Open"
+
+msgid "ui.toggle_status"
+msgstr "Toggle status"
+
+msgid "ui.unassigned"
+msgstr "Unassigned"
+
+msgid "ui.quick_filters"
+msgstr "Quick filters"
+
+msgid "ui.my_records"
+msgstr "My Records"
+
+msgid "ui.group_by"
+msgstr "Group By"
+
+msgid "ui.group_by_none"
+msgstr "Group By: None"
+
+msgid "ui.group_prefix"
+msgstr "Group: "
+
+msgid "ui.favorites"
+msgstr "Favorites"
+
+msgid "ui.saved_searches"
+msgstr "Saved Searches"
+
+msgid "ui.no_favorites"
+msgstr "No saved favorites yet."
+
+msgid "ui.favorite_name_placeholder"
+msgstr "Favorite search name..."
+
+msgid "ui.share_with_team"
+msgstr "Share with team"
+
+msgid "ui.save_current_search"
+msgstr "Save current search"
+
+msgid "ui.print_pdf"
+msgstr "Print PDF"
+
+msgid "ui.kanban_drag_hint"
+msgstr "Drag cards across stages to update pipeline status automatically"
+
+msgid "ui.kanban_drag_title"
+msgstr "Drag to move stage"
+
+msgid "ui.ai_suggest_title"
+msgstr "AI Suggest"
+
+msgid "chatter.title"
+msgstr "Unified Chatter & Tracking"
+
+msgid "chatter.add_note_placeholder"
+msgstr "Add an internal note..."
+
+msgid "chatter.empty"
+msgstr "No messages or field changes tracked yet."
+
+msgid "automations.heading"
+msgstr "Event Automation Rules"
+
+msgid "automations.subtitle"
+msgstr "Bind any DomainEvent (e.g. Kanban stage drop) to a LangGraph Agent, Webhook, or Chatter AI note automatically."
+
+msgid "automations.new_btn"
+msgstr "New Automation Rule"
+
+msgid "automations.create_title"
+msgstr "Create Automation Rule"
+
+msgid "automations.rule_name"
+msgstr "Rule Name"
+
+msgid "automations.trigger_event"
+msgstr "Trigger Event"
+
+msgid "automations.action_type"
+msgstr "Action Type"
+
+msgid "automations.condition_json"
+msgstr "Condition (JSON)"
+
+msgid "automations.action_config_json"
+msgstr "Action Config (JSON)"
+
+msgid "automations.save_btn"
+msgstr "Save Rule"
+
+msgid "automations.col_rule"
+msgstr "Rule"
+
+msgid "automations.col_event"
+msgstr "Trigger Event"
+
+msgid "automations.col_condition"
+msgstr "Condition"
+
+msgid "automations.col_action"
+msgstr "Action"
+
+msgid "automations.col_runs"
+msgstr "Runs"
+
+msgid "automations.telemetry_heading"
+msgstr "Live Execution Log (Telemetry)"
+
+msgid "automations.col_latency"
+msgstr "Latency (ms)"
+
+msgid "automations.col_result"
+msgstr "Result"
+
+msgid "automations.col_time"
+msgstr "Time"
+
+msgid "jobs.heading"
+msgstr "Scheduled Jobs & Queue"
+
+msgid "jobs.subtitle"
+msgstr "Durable PostgreSQL SKIP LOCKED recurring jobs isolated by FORCE RLS — zero external broker required."
+
+msgid "jobs.new_btn"
+msgstr "New Scheduled Job"
+
+msgid "jobs.create_title"
+msgstr "Create Scheduled Job"
+
+msgid "jobs.job_name"
+msgstr "Job Name"
+
+msgid "jobs.schedule_type"
+msgstr "Schedule Type"
+
+msgid "jobs.interval_sec"
+msgstr "Interval (sec)"
+
+msgid "jobs.cron_expr"
+msgstr "Cron Expr"
+
+msgid "jobs.config_json"
+msgstr "Config (JSON)"
+
+msgid "jobs.save_btn"
+msgstr "Save Job"
+
+msgid "jobs.col_job"
+msgstr "Job"
+
+msgid "jobs.col_schedule"
+msgstr "Schedule"
+
+msgid "jobs.col_next_run"
+msgstr "Next Run"
+
+msgid "jobs.col_last_status"
+msgstr "Last Status"
+
+msgid "jobs.col_runs"
+msgstr "Runs"
+
+msgid "jobs.run_now"
+msgstr "Run Now"
+
+msgid "docs.email"
+msgstr "Email"
+
+msgid "docs.phone"
+msgstr "Phone"
+
+msgid "docs.company"
+msgstr "Company"
+
+msgid "docs.stage"
+msgstr "Stage"
+
+msgid "docs.owner"
+msgstr "Sales Owner"
+
+msgid "docs.notes"
+msgstr "Internal Notes"
+
+msgid "docs.activities"
+msgstr "Activities"
+
+msgid "docs.no_activities"
+msgstr "No activities recorded"
+
+msgid "docs.pdf_footer"
+msgstr "Generated automatically via AI-First Platform Document Engine (WeasyPrint)"
+
+msgid "docs.greeting_prefix"
+msgstr "Hello"
+
+msgid "docs.reference"
+msgstr "Reference:"
+
+msgid "users.summary_title"
+msgstr "Permissions Summary"
+
+msgid "users.status_active"
+msgstr "Active"
+
+msgid "users.status_inactive"
+msgstr "Inactive"
+
+msgid "users.mode_label"
+msgstr "Mode"
+
+msgid "users.mode_custom"
+msgstr "Custom Permissions (PyCasbin)"
+
+msgid "users.mode_default"
+msgstr "Default Role Permissions"
+
+msgid "users.allowed_count_label"
+msgstr "Allowed Companies"

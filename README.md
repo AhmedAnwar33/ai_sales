@@ -1,29 +1,34 @@
-# AI-First Application Platform (`ai_first_platform` v1.5)
+# منصة تطبيقات الذكاء الاصطناعي — AI-First Application Platform (`v1.5.1`)
 
-A fast, **Python-First**, **Multi-Tenant**, **AI-Native Application Framework** built on **FastAPI + SQLAlchemy 2.0 + PostgreSQL 16 `FORCE RLS` + LangGraph + LiteLLM + MCP + HTMX/Tabler RTL**.
+إطار عمل **Python-First** سريع، متعدد المستأجرين (**Multi-Tenant**)، ومصمّم خصيصاً لبناء تطبيقات ووكلاء الذكاء الاصطناعي فوق **FastAPI + SQLAlchemy 2.0 + PostgreSQL 16 `FORCE RLS` + LangGraph + LiteLLM + MCP + HTMX/Tabler RTL**.
 
-Designed for teams building **AI-First SaaS products**, **autonomous agent workflows**, or **high-speed AI Sidecar brains connected to Odoo 19** — without heavy SPA build steps or vendor lock-in.
+A fast, **Python-First**, **Multi-Tenant**, **AI-Native Application Framework** built for **AI-First SaaS products**, **autonomous agent workflows**, and **high-speed AI Sidecar brains connected to Odoo 19** — 100% offline-ready with zero `npm`/SPA build overhead.
 
-## Key Capabilities (`v1.5.0`)
+---
 
-- **Zero-Trust Multi-Tenancy & Security:**
-  - 3-Role PostgreSQL 16 model (`app_owner` / `app_user NOBYPASSRLS` / `app_admin`) with automated **CI RLS Coverage Guard**.
-  - Argon2id passwords, HS256 JWT + Rotating Refresh Cookies (family revocation), Scoped API Keys, MultiFernet Secrets Vault.
-  - Multi-Company Organization Switcher, PyCasbin per-org & per-user module permissions, and fine-grained **Record-Level Scope** (`RecordScopePolicy`).
-- **Declarative Python UI Engine (Zero XML / Zero `npm` build):**
-  - Clean HTML5 Path-Based URLs (`/app/<path>[/<id>|/new]`) powered by **Jinja2 + HTMX + Alpine.js + Tabler RTL/LTR** + Live Theme Customizer Drawer.
-  - Typed Python `FormView`, `ListView`, and Drag & Drop Pipeline `KanbanView` (SortableJS + HTMX) with **15 built-in Widgets** and programmatic view inheritance (`insert_after`, `add_tab`, zero XPath).
-  - Full Search Bar (**Filters + Group By + ★ Saved Favorites**), Hierarchical Collapsible **MenuRegistry**, and isolated Superadmin panel (`/admin`).
-- **AI Engineering, Automation & Scheduling Core:**
-  - **Event Automation Rules Engine:** binds any `DomainEvent` (e.g. Kanban stage change) to **LangGraph HITL Agents**, **Webhooks**, **Unified Chatter AI notes**, or chained events with millisecond telemetry.
-  - **PostgreSQL `FOR UPDATE SKIP LOCKED` Scheduled Jobs:** durable Interval & 5-field Cron jobs per tenant — zero Redis/Celery required.
-  - **Unified Chatter & Automatic Field Tracking** on any model.
-  - **LangGraph (`AsyncPostgresSaver` in `langgraph_state`)** restart-resilient HITL approvals, **LiteLLM** structured Pydantic retries, **Hybrid `pgvector` HNSW + FTS RAG** with Pre-Retrieval Role ACL, and **MCPServer**.
-- **Enterprise Utilities & Integrations:**
-  - Atomic per-tenant **Smart Sequences** (`CNT/2026/0001`), **WeasyPrint RTL PDF** & HTML Email Generator, Odoo-style declarative ORM `fields.*` (`Many2one`, `One2many`, `Many2many`), `aifw` module scaffold CLI, and **Odoo 19** `/json/2` + XML-RPC connector.
+## القدرات الرئيسية | Key Capabilities (`v1.5.1`)
 
-## Quick Start
+- **أمان وعزل شركات صفري الثقة | Zero-Trust Multi-Tenancy & Security:**
+  - نموذج 3 أدوار في PostgreSQL 16 (`app_owner` / `app_user NOBYPASSRLS` / `app_admin`) مع حارس `FORCE RLS` آلي في الـ CI.
+  - كلمات مرور Argon2id، توكنات JWT + Rotating Refresh Cookies، مفاتيح API، خزنة MultiFernet، حماية **Double-Submit CSRF** للنماذج، وصلاحيات PyCasbin متعددة الشركات + **`RecordScopePolicy`** لعزل سجلات المندوبين.
+- **محرك واجهات Python تصريحي 100% بدون CDN | Declarative Python UI (Offline-Ready):**
+  - روابط Odoo 18+ نظيفة (`/app/<path>[/<id>|/new]`)، واجهة Tabler RTL/LTR مع **HTMX + Alpine.js + SortableJS مستضافة محلياً (صفر CDN خارجي)**، ودرج تخصيص المظهر.
+  - عروض `FormView` و`ListView` و`KanbanView` (سحب وإفلات)، **15 Widget جاهزة**، ترجمة **Babel `.po`/`.mo` صافية 100%** (صفر نصوص مضمّنة داخل القوالب)، شريط بحث (`Filter` + `Group By` + `★ المفضلة`)، وقوائم هرمية (`MenuRegistry`).
+- **محرك الذكاء والأتمتة والجدولة | AI Engineering, Automation & Scheduling Core:**
+  - **Event Automation Rules:** ربط أي `DomainEvent` بوكلاء LangGraph HITL أو Webhooks أو ملاحظات Chatter مع قياس زمن التنفيذ بالمللي ثانية.
+  - **Scheduled Jobs / Cron:** مهام دورية بـ `PostgreSQL FOR UPDATE SKIP LOCKED` لكل شركة — بدون Redis أو Celery.
+  - **Unified Chatter + Field Tracking**، **Smart Atomic Sequences** (`CNT/2026/0001`)، **WeasyPrint RTL PDF & Email Generator**، **Hybrid `pgvector` + FTS RAG** بـ Pre-Retrieval ACL، **MCPServer**، ورابط **Odoo 19 (`/json/2` + XML-RPC)**.
 
+---
+
+## التشغيل السريع | Quick Start
+
+### 1) عبر Docker Compose (بأمر واحد) | Via Docker Compose
+```bash
+docker compose up --build
+```
+
+### 2) للتطوير المحلي | Local Development
 ```bash
 cp .env.example .env
 python3 -m venv .venv
@@ -33,11 +38,13 @@ make check
 .venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090
 ```
 
-## Documentation & Architecture Maps
+---
 
-- **Official Developer Handbook:** [`DEVELOPER_GUIDE.md`](./DEVELOPER_GUIDE.md)
-- **Verified Operations Runbook:** [`.sdm/RUNBOOK.md`](./.sdm/RUNBOOK.md)
-- **Project Status & Evidence Report:** [`.sdm/STATUS_REPORT.md`](./.sdm/STATUS_REPORT.md)
-- **Interactive Archify Diagrams:** [`.sdm/DIAGRAMS.md`](./.sdm/DIAGRAMS.md)
-- **Cloud Lean Deployment ($10/mo GCP):** [`docs/GCP_LEAN_DEPLOY_RUNBOOK.md`](./docs/GCP_LEAN_DEPLOY_RUNBOOK.md)
-- **Contributing & Security:** [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`SECURITY.md`](./SECURITY.md) · [`LICENSE`](./LICENSE)
+## المراجع الرسمية والخرائط | Official Docs & Architecture Maps
+
+- **دليل المطور الرسمي | Official Developer Guide:** [`DEVELOPER_GUIDE.md`](./DEVELOPER_GUIDE.md)
+- **دليل التشغيل الموثّق | Verified Runbook:** [`.sdm/RUNBOOK.md`](./.sdm/RUNBOOK.md)
+- **تقرير حالة المشروع | Project Status Report:** [`.sdm/STATUS_REPORT.md`](./.sdm/STATUS_REPORT.md)
+- **خرائط Archify التفاعلية | Archify Diagrams:** [`.sdm/DIAGRAMS.md`](./.sdm/DIAGRAMS.md)
+- **النشر السحابي الاقتصادي (\$10/mo GCP):** [`docs/GCP_LEAN_DEPLOY_RUNBOOK.md`](./docs/GCP_LEAN_DEPLOY_RUNBOOK.md)
+- **المساهمة والأمان والترخيص | Contributing, Security & License:** [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`SECURITY.md`](./SECURITY.md) · [`LICENSE`](./LICENSE)

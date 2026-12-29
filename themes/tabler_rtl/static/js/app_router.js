@@ -105,11 +105,41 @@
     }
   }
 
+  function getCsrfToken() {
+    const match = document.cookie.match(/(?:^|;\s*)aifw_csrftoken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+
   window.AIFW = {
     openErrorWizard,
     applyTheme,
     getPrefs: readPrefs,
+    getCsrfToken,
   };
+
+  // Automatic Double-Submit CSRF header injection for HTMX + hidden input for native POST forms
+  document.addEventListener("htmx:configRequest", (event) => {
+    const token = getCsrfToken();
+    if (token && event.detail && event.detail.headers) {
+      event.detail.headers["X-CSRF-Token"] = token;
+    }
+  });
+
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!form || form.tagName !== "FORM") return;
+    if ((form.getAttribute("method") || "get").toLowerCase() !== "post") return;
+    const token = getCsrfToken();
+    if (!token) return;
+    let hidden = form.querySelector('input[name="csrf_token"]');
+    if (!hidden) {
+      hidden = document.createElement("input");
+      hidden.type = "hidden";
+      hidden.name = "csrf_token";
+      form.appendChild(hidden);
+    }
+    hidden.value = token;
+  });
 
   // Initial sync & cross-tab storage synchronization
   applyTheme(readPrefs());

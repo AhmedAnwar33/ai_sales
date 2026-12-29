@@ -40,7 +40,7 @@
         <th scope="col">{{ tr_label(col.label, col.label_en) }}</th>
         {% endfor %}
         {% if field.toggle_action_template or field.delete_action_template %}
-        <th scope="col">{{ 'إجراءات' if locale == 'ar' else 'Actions' }}</th>
+        <th scope="col">{{ _('ui.actions') }}</th>
         {% endif %}
       </tr>
     </thead>
@@ -50,13 +50,13 @@
         {% for col in field.columns %}
         {% set cell_val = row.get(col.name, '') %}
         {% if col.widget == 'badge' %}
-        <td><span class="badge">{{ col.value_map.get(cell_val, cell_val) if locale == 'ar' else cell_val }}</span></td>
+        <td><span class="badge">{{ col.value_map.get(cell_val, cell_val) if (locale == 'ar' and col.value_map) else cell_val }}</span></td>
         {% elif col.widget == 'boolean_status' %}
         <td>
           {% if cell_val %}
-          <span style="color:var(--success);font-weight:700">{{ '✓ مكتمل' if locale == 'ar' else '✓ Done' }}</span>
+          <span style="color:var(--success);font-weight:700">{{ _('ui.done_badge') }}</span>
           {% else %}
-          <span style="color:var(--accent);font-weight:700">{{ '● مفتوح' if locale == 'ar' else '● Open' }}</span>
+          <span style="color:var(--accent);font-weight:700">{{ _('ui.open_badge') }}</span>
           {% endif %}
         </td>
         {% else %}
@@ -75,7 +75,7 @@
               hx-post="{{ toggle_url }}"
               class="btn"
               style="padding:0.28rem 0.6rem;font-size:0.8rem"
-              title="{{ 'تبديل الحالة' if locale == 'ar' else 'Toggle status' }}"
+              title="{{ _('ui.toggle_status') }}"
             >
               <i class="ti ti-check" aria-hidden="true"></i>
             </button>
@@ -89,7 +89,7 @@
               hx-post="{{ delete_url }}"
               class="btn"
               style="padding:0.28rem 0.6rem;font-size:0.8rem;color:var(--danger)"
-              title="{{ 'حذف' if locale == 'ar' else 'Delete' }}"
+              title="{{ _('ui.delete') }}"
             >
               <i class="ti ti-trash" aria-hidden="true"></i>
             </button>

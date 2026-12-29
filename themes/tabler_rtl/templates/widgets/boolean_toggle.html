@@ -9,5 +9,5 @@
     {% if field.readonly %}disabled{% endif %}
   >
   <span class="o-switch-track" aria-hidden="true"></span>
-  <span class="o-switch-text">{{ tr_label(field.placeholder, field.placeholder_en) or ('مفعّل' if locale == 'ar' else 'Enabled') }}</span>
+  <span class="o-switch-text">{{ tr_label(field.placeholder, field.placeholder_en) or _('ui.enabled') }}</span>
 </label>

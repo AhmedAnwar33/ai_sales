@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app_owner
+      POSTGRES_PASSWORD: change_me_app_owner
+      POSTGRES_DB: ai_first_platform
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app_owner -d ai_first_platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8090
+      DEFAULT_LOCALE: ar
+      DATABASE_OWNER_URL: postgresql+psycopg://app_owner:change_me_app_owner@postgres:5432/ai_first_platform
+      DATABASE_URL: postgresql+psycopg://app_user:change_me_app_user@postgres:5432/ai_first_platform
+      DATABASE_ADMIN_URL: postgresql+psycopg://app_admin:change_me_app_admin@postgres:5432/ai_first_platform
+      JWT_SECRET: dev_compose_secret_replace_in_production_32chars_min
+    ports:
+      - "8090:8090"
+    command: >
+      sh -c "aifw db-upgrade && uvicorn framework.web.app:create_app --factory --host 0.0.0.0 --port 8090"
+
+volumes:
+  pgdata:

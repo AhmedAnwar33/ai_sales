@@ -185,9 +185,10 @@ async def test_phase2_odoo18_dual_mode_urls_i18n_fallback_and_admin_isolation(mi
         assert mem_invalid.status_code == 422
 
         # 12. Verify Odoo-style Error & Validation Wizard on HTMX invalid contact submission
+        app_csrf = client.cookies.get("aifw_csrftoken", "")
         bad_contact = await client.post(
             "/app/contacts/new",
-            headers={"HX-Request": "true"},
+            headers={"HX-Request": "true", "X-CSRF-Token": app_csrf},
             data={"full_name": "A", "email": "not-an-email", "stage": "lead"},
         )
         assert bad_contact.status_code == 422

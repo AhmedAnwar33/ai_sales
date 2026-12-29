@@ -200,11 +200,11 @@
       <!-- Side Summary Rail -->
       <aside class="o-chatter-rail">
         <div class="o-chatter-card">
-          <h2><i class="ti ti-id-badge" aria-hidden="true"></i> <span>ملخص الصلاحيات</span></h2>
+          <h2><i class="ti ti-id-badge" aria-hidden="true"></i> <span>{{ _('users.summary_title') }}</span></h2>
           <div style="display:flex;flex-direction:column;gap:0.5rem;font-size:0.86rem">
-            <div><strong>الحالة:</strong> {{ 'نشط' if profile.user.is_active else 'معطّل' }}</div>
-            <div><strong>الوضع:</strong> {{ 'صلاحيات مخصصة (PyCasbin)' if profile.is_custom_permissions else 'صلاحيات الدور الافتراضية' }}</div>
-            <div><strong>الشركات المسموحة:</strong> {{ profile.memberships_by_org | length }}</div>
+            <div><strong>{{ _('ui.status') }}:</strong> {{ _('users.status_active') if profile.user.is_active else _('users.status_inactive') }}</div>
+            <div><strong>{{ _('users.mode_label') }}:</strong> {{ _('users.mode_custom') if profile.is_custom_permissions else _('users.mode_default') }}</div>
+            <div><strong>{{ _('users.allowed_count_label') }}:</strong> {{ profile.memberships_by_org | length }}</div>
           </div>
         </div>
       </aside>

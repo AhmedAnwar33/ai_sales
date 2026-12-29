@@ -21,12 +21,15 @@
     try {
       var body = new URLSearchParams();
       body.set("stage", newStage);
+      var csrfToken = window.AIFW && window.AIFW.getCsrfToken ? window.AIFW.getCsrfToken() : "";
+      var reqHeaders = {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "HX-Request": "true",
+      };
+      if (csrfToken) reqHeaders["X-CSRF-Token"] = csrfToken;
       var resp = await fetch(moveUrl, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          "HX-Request": "true",
-        },
+        headers: reqHeaders,
         credentials: "same-origin",
         body: body.toString(),
       });

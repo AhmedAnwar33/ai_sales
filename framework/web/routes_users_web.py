@@ -150,37 +150,29 @@ async def user_detail_form(user_id: str, request: Request) -> Response:
     return await _render_user_form_page(request, ctx=ctx, target_user_id=uid)
 
 
-async def _handle_user_form_submit(
-    request: Request,
+def _validate_user_form_fields(
     *,
-    ctx: OrgContext,
-    target_user_id: UUID | None,
-) -> Response:
-    form = await request.form()
-    full_name = str(form.get("full_name") or "").strip()
-    email = str(form.get("email") or "").strip().lower()
-    phone = str(form.get("phone") or "").strip()
-    locale = str(form.get("locale") or "ar").strip()
-    timezone_name = str(form.get("timezone") or "Africa/Cairo").strip()
-    password = str(form.get("password") or "")
-    is_active = form.get("is_active") == "on"
-
+    full_name: str,
+    email: str,
+    password: str,
+    raw_org_ids: list[str],
+    is_create: bool,
+) -> None:
     errors: list[dict[str, str]] = []
     if len(full_name) < 2:
-        errors.append({"field": "full_name", "message": "الاسم الكامل يجب أن يكون حرفين على الأقل / Full name must be at least 2 characters."})
+        errors.append({"field": "full_name", "message": "Full name must be at least 2 characters."})
     if "@" not in email or "." not in email.split("@")[-1]:
-        errors.append({"field": "email", "message": "يرجى إدخال بريد إلكتروني صحيح / Please enter a valid email address."})
-    if target_user_id is None and len(password) < 8:
-        errors.append({"field": "password", "message": "كلمة المرور يجب أن تكون 8 أحرف على الأقل / Password must be at least 8 characters."})
-
-    raw_org_ids = [str(v) for v in form.getlist("org_ids") if str(v).strip()]
+        errors.append({"field": "email", "message": "Please enter a valid email address."})
+    if is_create and len(password) < 8:
+        errors.append({"field": "password", "message": "Password must be at least 8 characters."})
     if not raw_org_ids:
-        errors.append({"field": "org_ids", "message": "يرجى اختيار شركة واحدة على الأقل / Please select at least one organization."})
-
+        errors.append({"field": "org_ids", "message": "Please select at least one organization."})
     if errors:
         raise AppError("validation.failed", status_code=422, params={"fields": errors})
 
-    org_assignments = [
+
+def _extract_org_assignments(form: Any, raw_org_ids: list[str]) -> tuple[list[dict[str, str]], UUID]:
+    assignments = [
         {
             "org_id": oid,
             "role": str(form.get(f"role_{oid}") or "member"),
@@ -191,24 +183,62 @@ async def _handle_user_form_submit(
     ]
     default_org_raw = str(form.get("default_org_id") or raw_org_ids[0])
     default_org_id = UUID(default_org_raw) if default_org_raw in raw_org_ids else UUID(raw_org_ids[0])
+    return assignments, default_org_id
 
-    customize_perms = form.get("customize_permissions") == "on"
-    selected_perms = [str(v) for v in form.getlist("perm") if str(v).strip()] if customize_perms else None
 
+def _parse_user_form_payload(
+    form: Any,
+    *,
+    is_create: bool,
+) -> tuple[dict[str, Any], list[dict[str, str]], UUID, list[str] | None]:
+    full_name = str(form.get("full_name") or "").strip()
+    email = str(form.get("email") or "").strip().lower()
+    password = str(form.get("password") or "")
+    raw_org_ids = [str(v) for v in form.getlist("org_ids") if str(v).strip()]
+    _validate_user_form_fields(
+        full_name=full_name,
+        email=email,
+        password=password,
+        raw_org_ids=raw_org_ids,
+        is_create=is_create,
+    )
+    org_assignments, default_org_id = _extract_org_assignments(form, raw_org_ids)
+    selected_perms = (
+        [str(v) for v in form.getlist("perm") if str(v).strip()]
+        if form.get("customize_permissions") == "on"
+        else None
+    )
+    user_data = {
+        "email": email,
+        "full_name": full_name,
+        "phone": str(form.get("phone") or "").strip(),
+        "locale": str(form.get("locale") or "ar").strip(),
+        "timezone_name": str(form.get("timezone") or "Africa/Cairo").strip(),
+        "password": password,
+        "is_active": form.get("is_active") == "on",
+    }
+    return user_data, org_assignments, default_org_id, selected_perms
+
+
+async def _handle_user_form_submit(
+    request: Request,
+    *,
+    ctx: OrgContext,
+    target_user_id: UUID | None,
+) -> Response:
+    form = await request.form()
+    user_data, org_assignments, default_org_id, selected_perms = _parse_user_form_payload(
+        form,
+        is_create=target_user_id is None,
+    )
     auth_service: AuthService = request.app.state.auth_service
     saved = await auth_service.save_user_access_profile(
         actor=ctx,
         target_user_id=target_user_id,
-        email=email,
-        full_name=full_name,
-        phone=phone,
-        locale=locale,
-        timezone_name=timezone_name,
-        password=password,
-        is_active=is_active,
         default_org_id=default_org_id,
         org_assignments=org_assignments,
         module_permissions=selected_perms,
+        **user_data,
     )
     target = f"/app/users/{saved['user_id']}"
     if request.headers.get("HX-Request", "").lower() == "true":

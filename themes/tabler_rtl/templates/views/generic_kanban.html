@@ -7,7 +7,7 @@
       {% if kanban_view.draggable and kanban_view.move_url_template %}
       <div style="font-size:0.8rem;color:var(--text-muted);margin-block-start:0.15rem">
         <i class="ti ti-grip-vertical" aria-hidden="true"></i>
-        <span>{{ 'اسحب البطاقات بين الأعمدة لتحديث المرحلة تلقائياً' if locale == 'ar' else 'Drag cards across stages to update pipeline status automatically' }}</span>
+        <span>{{ _('ui.kanban_drag_hint') }}</span>
       </div>
       {% endif %}
     </div>
@@ -92,7 +92,7 @@
               hx-push-url="true"
             >{{ rec.get(kanban_view.title_field, '') }}</a>
             {% if kanban_view.draggable and move_url %}
-            <span class="o-kanban-grip" aria-hidden="true" title="{{ 'اسحب لتغيير المرحلة' if locale == 'ar' else 'Drag to move stage' }}">
+            <span class="o-kanban-grip" aria-hidden="true" title="{{ _('ui.kanban_drag_title') }}">
               <i class="ti ti-grip-vertical"></i>
             </span>
             {% endif %}
@@ -117,7 +117,7 @@
             {% if kanban_view.owner_field %}
             <span class="o-kanban-owner">
               <i class="ti ti-user" aria-hidden="true"></i>
-              <span>{{ rec.get(kanban_view.owner_field) or ('غير محدد' if locale == 'ar' else 'Unassigned') }}</span>
+              <span>{{ rec.get(kanban_view.owner_field) or _('ui.unassigned') }}</span>
             </span>
             {% endif %}
             {% if kanban_view.count_field %}
