@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -25,6 +26,11 @@ from framework.runtime.db import make_async_engine, make_session_factory, unscop
 from framework.security.service import AuthService
 from framework.templates.engine import TemplateEngine
 from framework.web.admin import mount_admin
+from framework.web.error_wizard import (
+    make_app_error_response,
+    make_unhandled_error_response,
+    make_validation_error_response,
+)
 from framework.web.middleware import LocaleMiddleware
 from framework.web.routes_ai import router as ai_router
 from framework.web.routes_auth import router as auth_router
@@ -124,11 +130,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
     @app.exception_handler(AppError)
-    async def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={"detail": exc.code, "code": exc.code, "params": exc.params},
-        )
+    async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+        return make_app_error_response(request, exc)
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        return make_validation_error_response(request, exc)
+
+    @app.exception_handler(Exception)
+    async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        return make_unhandled_error_response(request, exc)
 
     app.include_router(auth_router)
     app.include_router(ai_router)

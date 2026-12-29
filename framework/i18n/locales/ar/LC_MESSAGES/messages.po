@@ -101,3 +101,75 @@ msgstr "الدور الحالي"
 
 msgid "ui.language"
 msgstr "اللغة"
+
+msgid "theme.customize"
+msgstr "تخصيص المظهر"
+
+msgid "theme.color_mode"
+msgstr "وضع الألوان"
+
+msgid "theme.mode_auto"
+msgstr "تلقائي"
+
+msgid "theme.mode_light"
+msgstr "فاتح"
+
+msgid "theme.mode_dark"
+msgstr "داكن"
+
+msgid "theme.brand_color"
+msgstr "اللون الرئيسي"
+
+msgid "theme.corner_radius"
+msgstr "استدارة الحواف"
+
+msgid "theme.radius_sharp"
+msgstr "حادة"
+
+msgid "theme.radius_default"
+msgstr "قياسية"
+
+msgid "theme.radius_soft"
+msgstr "ناعمة"
+
+msgid "theme.sidebar_style"
+msgstr "نمط القائمة الجانبية"
+
+msgid "theme.sidebar_light"
+msgstr "فاتحة"
+
+msgid "theme.sidebar_dark"
+msgstr "داكنة"
+
+msgid "theme.reset"
+msgstr "استعادة الافتراضي"
+
+msgid "theme.server_online"
+msgstr "النظام متصل"
+
+msgid "error.validation_title"
+msgstr "خطأ في التحقق من البيانات"
+
+msgid "error.validation_subtitle"
+msgstr "يرجى مراجعة وتصحيح الحقول الموضحة أدناه قبل إعادة المحاولة."
+
+msgid "error.user_title"
+msgstr "تنبيه مستخدم"
+
+msgid "error.server_title"
+msgstr "خطأ غير متوقع في الخادم"
+
+msgid "error.server_generic"
+msgstr "حدث خطأ غير متوقع أثناء معالجة الطلب. يرجى المحاولة مرة أخرى."
+
+msgid "error.close_and_fix"
+msgstr "إغلاق وتعديل"
+
+msgid "error.technical_details"
+msgstr "التفاصيل التقنية"
+
+msgid "auth.forbidden"
+msgstr "ليس لديك الصلاحية اللازمة لتنفيذ هذا الإجراء."
+
+msgid "validation.failed"
+msgstr "بعض الحقول المدخلة غير صالحة أو ناقصة."

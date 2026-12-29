@@ -8,11 +8,14 @@
       hx-target="#app-main"
       hx-swap="outerHTML"
       hx-push-url="true"
-    >{{ _('ui.back_to_list') }}</a>
+    >
+      <i class="ti ti-arrow-back-up" aria-hidden="true"></i>
+      <span>{{ _('ui.back_to_list') }}</span>
+    </a>
   </div>
 
   <div class="card" style="max-inline-size:36rem">
-    <form method="post" action="/app/contacts/new">
+    <form method="post" action="/app/contacts/new" hx-post="/app/contacts/new" novalidate>
       <div class="form-field">
         <label for="full_name">{{ _('contacts.full_name') }}</label>
         <input class="input" type="text" id="full_name" name="full_name" autocomplete="name" required>
@@ -37,7 +40,10 @@
           <option value="customer">Customer</option>
         </select>
       </div>
-      <button type="submit" class="btn btn-primary">{{ _('contacts.save_button') }}</button>
+      <button type="submit" class="btn btn-primary">
+        <i class="ti ti-device-floppy" aria-hidden="true"></i>
+        <span>{{ _('contacts.save_button') }}</span>
+      </button>
     </form>
   </div>
 </section>

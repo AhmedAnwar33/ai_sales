@@ -72,7 +72,7 @@ async def test_phase2_odoo18_dual_mode_urls_i18n_fallback_and_admin_isolation(mi
         ssr_list = await client.get("/app/users?view=kanban&page=2")
         assert ssr_list.status_code == 200
         assert "<!doctype html>" in ssr_list.text.lower()
-        assert '<html lang="ar" dir="rtl">' in ssr_list.text
+        assert 'lang="ar" dir="rtl"' in ssr_list.text
         assert 'data-view-mode="kanban"' in ssr_list.text
         assert "المستخدمون" in ssr_list.text
         assert "webadmin@phase2.eg" in ssr_list.text
@@ -118,12 +118,12 @@ async def test_phase2_odoo18_dual_mode_urls_i18n_fallback_and_admin_isolation(mi
 
         en_page = await client.get("/app/users")
         assert en_page.status_code == 200
-        assert '<html lang="en" dir="ltr">' in en_page.text
+        assert 'lang="en" dir="ltr"' in en_page.text
         assert "Users" in en_page.text
 
         ar_override = await client.get("/app/users?lang=ar")
         assert ar_override.status_code == 200
-        assert '<html lang="ar" dir="rtl">' in ar_override.text
+        assert 'lang="ar" dir="rtl"' in ar_override.text
         assert "المستخدمون" in ar_override.text
 
         # 10. Isolated /admin (Starlette-Admin): blocks unauthenticated & non-superadmin, allows superadmin
@@ -170,3 +170,35 @@ async def test_phase2_odoo18_dual_mode_urls_i18n_fallback_and_admin_isolation(mi
         admin_home = await client.get("/admin/")
         assert admin_home.status_code == 200
         assert "AI-First Platform Admin" in admin_home.text
+
+        # 11. Verify /admin/membership/create form renders User & Organization selectors (no 500!)
+        mem_create_page = await client.get("/admin/membership/create")
+        assert mem_create_page.status_code == 200
+        assert "user" in mem_create_page.text.lower()
+        assert "organization" in mem_create_page.text.lower()
+
+        # Submitting empty membership form MUST return 422 validation error (NEVER 500 Internal Server Error!)
+        mem_invalid = await client.post(
+            "/admin/membership/create",
+            data={"role": "member", "csrftoken": csrf_token},
+        )
+        assert mem_invalid.status_code == 422
+
+        # 12. Verify Odoo-style Error & Validation Wizard on HTMX invalid contact submission
+        bad_contact = await client.post(
+            "/app/contacts/new",
+            headers={"HX-Request": "true"},
+            data={"full_name": "A", "email": "not-an-email", "stage": "lead"},
+        )
+        assert bad_contact.status_code == 422
+        assert "aifw:error-wizard" in bad_contact.headers.get("hx-trigger", "")
+        err_json = bad_contact.json()
+        assert err_json["kind"] == "validation_error"
+        assert len(err_json["fields"]) == 2
+
+        # 13. Verify Live Theme Customizer Drawer & dark-mode meta are present in /app
+        app_home = await client.get("/app")
+        assert app_home.status_code == 200
+        assert 'id="aifw-theme-drawer"' in app_home.text
+        assert 'id="aifw-error-wizard"' in app_home.text
+        assert '<meta name="color-scheme" content="light dark">' in app_home.text

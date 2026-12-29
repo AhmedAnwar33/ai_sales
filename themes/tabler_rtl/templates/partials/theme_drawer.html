@@ -1,0 +1,68 @@
+<dialog id="aifw-theme-drawer" class="aifw-drawer-dialog" closedby="any" aria-labelledby="theme-drawer-title">
+  <div class="wizard-header">
+    <div class="wizard-title-wrap">
+      <span class="brand-badge" style="inline-size:1.9rem;block-size:1.9rem"><i class="ti ti-palette" aria-hidden="true"></i></span>
+      <h1 id="theme-drawer-title" style="margin:0;font-size:1.05rem">{{ _('theme.customize') }}</h1>
+    </div>
+    <form method="dialog" style="margin:0">
+      <button type="submit" class="btn" aria-label="Close" style="padding:0.35rem 0.55rem">
+        <i class="ti ti-x" aria-hidden="true"></i>
+      </button>
+    </form>
+  </div>
+
+  <div class="drawer-section">
+    <h2>{{ _('theme.color_mode') }}</h2>
+    <div class="option-row">
+      <button type="button" class="choice-btn" data-pref-key="colorMode" data-pref-val="light" aria-pressed="false">
+        <i class="ti ti-sun" aria-hidden="true"></i>
+        <span>{{ _('theme.mode_light') }}</span>
+      </button>
+      <button type="button" class="choice-btn" data-pref-key="colorMode" data-pref-val="dark" aria-pressed="false">
+        <i class="ti ti-moon" aria-hidden="true"></i>
+        <span>{{ _('theme.mode_dark') }}</span>
+      </button>
+      <button type="button" class="choice-btn" data-pref-key="colorMode" data-pref-val="auto" aria-pressed="true">
+        <i class="ti ti-device-desktop" aria-hidden="true"></i>
+        <span>{{ _('theme.mode_auto') }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="drawer-section">
+    <h2>{{ _('theme.brand_color') }}</h2>
+    <div class="swatch-grid" role="group" aria-label="{{ _('theme.brand_color') }}">
+      <button type="button" class="swatch-btn" style="background:#066fd1" title="Blue" aria-label="Blue" data-pref-key="primaryColor" data-pref-val="blue" aria-pressed="true"></button>
+      <button type="button" class="swatch-btn" style="background:#714b67" title="Odoo Purple" aria-label="Odoo Purple" data-pref-key="primaryColor" data-pref-val="odoo" aria-pressed="false"></button>
+      <button type="button" class="swatch-btn" style="background:#2fb344" title="Emerald" aria-label="Emerald" data-pref-key="primaryColor" data-pref-val="emerald" aria-pressed="false"></button>
+      <button type="button" class="swatch-btn" style="background:#4263eb" title="Indigo" aria-label="Indigo" data-pref-key="primaryColor" data-pref-val="indigo" aria-pressed="false"></button>
+      <button type="button" class="swatch-btn" style="background:#0ca678" title="Teal" aria-label="Teal" data-pref-key="primaryColor" data-pref-val="teal" aria-pressed="false"></button>
+      <button type="button" class="swatch-btn" style="background:#f76707" title="Orange" aria-label="Orange" data-pref-key="primaryColor" data-pref-val="orange" aria-pressed="false"></button>
+      <button type="button" class="swatch-btn" style="background:#d63939" title="Rose" aria-label="Rose" data-pref-key="primaryColor" data-pref-val="rose" aria-pressed="false"></button>
+    </div>
+  </div>
+
+  <div class="drawer-section">
+    <h2>{{ _('theme.corner_radius') }}</h2>
+    <div class="option-row">
+      <button type="button" class="choice-btn" data-pref-key="radiusMode" data-pref-val="sharp" aria-pressed="false">{{ _('theme.radius_sharp') }}</button>
+      <button type="button" class="choice-btn" data-pref-key="radiusMode" data-pref-val="default" aria-pressed="true">{{ _('theme.radius_default') }}</button>
+      <button type="button" class="choice-btn" data-pref-key="radiusMode" data-pref-val="soft" aria-pressed="false">{{ _('theme.radius_soft') }}</button>
+    </div>
+  </div>
+
+  <div class="drawer-section">
+    <h2>{{ _('theme.sidebar_style') }}</h2>
+    <div class="option-row two-col">
+      <button type="button" class="choice-btn" data-pref-key="sidebarMode" data-pref-val="light" aria-pressed="true">{{ _('theme.sidebar_light') }}</button>
+      <button type="button" class="choice-btn" data-pref-key="sidebarMode" data-pref-val="dark" aria-pressed="false">{{ _('theme.sidebar_dark') }}</button>
+    </div>
+  </div>
+
+  <div class="drawer-section" style="border-block-end:0">
+    <button type="button" class="btn" style="width:100%" data-reset-theme>
+      <i class="ti ti-rotate" aria-hidden="true"></i>
+      <span>{{ _('theme.reset') }}</span>
+    </button>
+  </div>
+</dialog>

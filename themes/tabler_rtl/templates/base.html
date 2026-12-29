@@ -1,9 +1,32 @@
 <!doctype html>
-<html lang="{{ locale }}" dir="{{ dir }}">
+<html lang="{{ locale }}" dir="{{ dir }}" data-bs-theme="light" data-theme-primary="blue" data-theme-radius="default" data-sidebar-mode="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("aifw_theme_prefs_v1");
+        var p = raw ? JSON.parse(raw) : {};
+        var mode = p.colorMode || "auto";
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var resolved = mode === "auto" ? (sysDark ? "dark" : "light") : mode;
+        var root = document.documentElement;
+        root.setAttribute("data-bs-theme", resolved);
+        root.setAttribute("data-theme-primary", p.primaryColor || "blue");
+        root.setAttribute("data-theme-radius", p.radiusMode || "default");
+        root.setAttribute("data-sidebar-mode", p.sidebarMode || "light");
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.setAttribute("content", mode === "auto" ? "light dark" : resolved);
+      } catch (e) {}
+    })();
+  </script>
   <title>{{ page_title }} — {{ _('app.title') }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/vendor/tabler-icons/tabler-icons.min.css">
   <link rel="stylesheet" href="/static/css/platform.css">
   <script defer src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js"></script>
   <script defer src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js"></script>
@@ -13,24 +36,42 @@
   <div class="app-layout">
     <aside class="app-sidebar">
       <a class="brand-link" href="/app" hx-get="/app" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <span class="brand-badge"><i class="ti ti-sparkles" aria-hidden="true"></i></span>
         <span>{{ _('app.title') }}</span>
       </a>
       {% include "partials/nav_menu.html" %}
+      <div class="sidebar-footer">
+        <span class="status-pill">
+          <span class="status-dot-live" aria-hidden="true"></span>
+          <span>{{ _('theme.server_online') }}</span>
+        </span>
+        <span style="font-weight:700">{{ ctx.role if ctx else '' }}</span>
+      </div>
     </aside>
 
     <div class="app-shell">
       <header class="app-topbar">
         {% include "partials/breadcrumbs.html" %}
         <div class="topbar-controls">
+          <button type="button" class="btn" data-open-theme-drawer aria-haspopup="dialog">
+            <i class="ti ti-palette" aria-hidden="true"></i>
+            <span>{{ _('theme.customize') }}</span>
+          </button>
           <div class="lang-switch" role="group" aria-label="{{ _('ui.language') }}">
             <a href="/set-lang/ar?next={{ current_url | urlencode }}" {% if locale == 'ar' %}aria-current="true"{% endif %}>العربية</a>
             <a href="/set-lang/en?next={{ current_url | urlencode }}" {% if locale == 'en' %}aria-current="true"{% endif %}>English</a>
           </div>
           {% if ctx and ctx.is_superadmin %}
-          <a class="btn" href="/admin">{{ _('nav.admin_panel') }}</a>
+          <a class="btn" href="/admin">
+            <i class="ti ti-shield-lock" aria-hidden="true"></i>
+            <span>{{ _('nav.admin_panel') }}</span>
+          </a>
           {% endif %}
           <form method="post" action="/auth/logout" style="margin:0">
-            <button type="submit" class="btn">{{ _('nav.logout') }}</button>
+            <button type="submit" class="btn">
+              <i class="ti ti-logout" aria-hidden="true"></i>
+              <span>{{ _('nav.logout') }}</span>
+            </button>
           </form>
         </div>
       </header>
@@ -40,5 +81,8 @@
       </main>
     </div>
   </div>
+
+  {% include "partials/theme_drawer.html" %}
+  {% include "partials/error_wizard.html" %}
 </body>
 </html>

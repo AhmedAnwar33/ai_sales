@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
@@ -89,13 +89,23 @@ async def delete_contact(
 @web_router.post("/app/contacts/new")
 async def create_contact_from_web(
     request: Request,
-    full_name: str = Form(...),
-    email: str = Form(...),
+    full_name: str = Form(default=""),
+    email: str = Form(default=""),
     company: str = Form(default=""),
     phone: str = Form(default=""),
     stage: str = Form(default="lead"),
     ctx: OrgContext = Depends(require_permission("contacts", "write")),
-) -> RedirectResponse:
+) -> Response:
+    errors: list[dict[str, str]] = []
+    if len(full_name.strip()) < 2:
+        errors.append({"field": "full_name", "message": "الاسم الكامل يجب أن يكون حرفين على الأقل / Full name must be at least 2 characters."})
+    if "@" not in email or "." not in email.split("@")[-1]:
+        errors.append({"field": "email", "message": "يرجى إدخال بريد إلكتروني صحيح / Please enter a valid email address."})
+    if stage not in {"lead", "qualified", "customer"}:
+        errors.append({"field": "stage", "message": "المرحلة غير صالحة / Invalid stage value."})
+    if errors:
+        raise AppError("validation.failed", status_code=422, params={"fields": errors})
+
     svc = _get_service(request)
     created = await svc.create_contact(
         actor=ctx,
@@ -105,4 +115,7 @@ async def create_contact_from_web(
         phone=phone,
         stage=stage,
     )
-    return RedirectResponse(url=f"/app/contacts/{created['id']}", status_code=303)
+    target = f"/app/contacts/{created['id']}"
+    if request.headers.get("HX-Request", "").lower() == "true":
+        return Response(status_code=204, headers={"HX-Redirect": target})
+    return RedirectResponse(url=target, status_code=303)

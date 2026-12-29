@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import Boolean, DateTime, ForeignKey, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from framework.runtime.db import CoreBase, TenantMixin
 
@@ -31,6 +31,9 @@ class Organization(CoreBase):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now)
 
+    async def __admin_repr__(self, _request: Any) -> str:
+        return f"{self.name} ({self.slug})"
+
 
 class User(CoreBase):
     __tablename__ = "users"
@@ -46,6 +49,9 @@ class User(CoreBase):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now)
 
+    async def __admin_repr__(self, _request: Any) -> str:
+        return f"{self.full_name} <{self.email}>"
+
 
 class Membership(CoreBase):
     __tablename__ = "memberships"
@@ -57,6 +63,9 @@ class Membership(CoreBase):
     role: Mapped[str] = mapped_column(String(64), nullable=False, default="member")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
+
+    user: Mapped[User] = relationship("User", lazy="selectin")
+    organization: Mapped[Organization] = relationship("Organization", lazy="selectin")
 
 
 class RefreshToken(CoreBase):

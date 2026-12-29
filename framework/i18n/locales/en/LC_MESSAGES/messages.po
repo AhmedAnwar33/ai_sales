@@ -101,3 +101,75 @@ msgstr "Active Role"
 
 msgid "ui.language"
 msgstr "Language"
+
+msgid "theme.customize"
+msgstr "Appearance"
+
+msgid "theme.color_mode"
+msgstr "Color Mode"
+
+msgid "theme.mode_auto"
+msgstr "Auto"
+
+msgid "theme.mode_light"
+msgstr "Light"
+
+msgid "theme.mode_dark"
+msgstr "Dark"
+
+msgid "theme.brand_color"
+msgstr "Primary Brand Color"
+
+msgid "theme.corner_radius"
+msgstr "Corner Radius"
+
+msgid "theme.radius_sharp"
+msgstr "Sharp"
+
+msgid "theme.radius_default"
+msgstr "Default"
+
+msgid "theme.radius_soft"
+msgstr "Soft"
+
+msgid "theme.sidebar_style"
+msgstr "Sidebar Style"
+
+msgid "theme.sidebar_light"
+msgstr "Light"
+
+msgid "theme.sidebar_dark"
+msgstr "Dark"
+
+msgid "theme.reset"
+msgstr "Reset Defaults"
+
+msgid "theme.server_online"
+msgstr "System Online"
+
+msgid "error.validation_title"
+msgstr "Validation Error"
+
+msgid "error.validation_subtitle"
+msgstr "Please review and correct the highlighted fields below."
+
+msgid "error.user_title"
+msgstr "User Error"
+
+msgid "error.server_title"
+msgstr "Unexpected Server Error"
+
+msgid "error.server_generic"
+msgstr "An unexpected error occurred while processing your request."
+
+msgid "error.close_and_fix"
+msgstr "Close & Fix"
+
+msgid "error.technical_details"
+msgstr "Technical Details"
+
+msgid "auth.forbidden"
+msgstr "You do not have permission to perform this action."
+
+msgid "validation.failed"
+msgstr "One or more submitted fields are invalid."

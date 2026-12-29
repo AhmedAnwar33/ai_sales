@@ -10,6 +10,7 @@
         hx-push-url="true"
         {% if active_slug == '' %}aria-current="page"{% endif %}
       >
+        <i class="ti ti-home" aria-hidden="true"></i>
         <span>{{ _('nav.dashboard') }}</span>
       </a>
     </li>
@@ -24,6 +25,7 @@
         hx-push-url="true"
         {% if active_slug == item.resolved_path %}aria-current="page"{% endif %}
       >
+        <i class="ti {{ item.icon or 'ti-box' }}" aria-hidden="true"></i>
         <span>{{ _(item.title_key) }}</span>
       </a>
     </li>

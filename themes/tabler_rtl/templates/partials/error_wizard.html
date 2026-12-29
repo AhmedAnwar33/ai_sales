@@ -1,0 +1,32 @@
+<dialog id="aifw-error-wizard" class="aifw-wizard-dialog" closedby="any" data-kind="validation_error" aria-labelledby="error-wizard-title">
+  <div class="wizard-header">
+    <div class="wizard-title-wrap">
+      <span class="wizard-icon"><i id="error-wizard-icon" class="ti ti-alert-triangle" aria-hidden="true"></i></span>
+      <h1 id="error-wizard-title" style="margin:0;font-size:1.1rem">{{ _('error.validation_title') }}</h1>
+    </div>
+    <form method="dialog" style="margin:0">
+      <button type="submit" class="btn" aria-label="{{ _('error.close_and_fix') }}" style="padding:0.35rem 0.55rem">
+        <i class="ti ti-x" aria-hidden="true"></i>
+      </button>
+    </form>
+  </div>
+
+  <div class="wizard-body">
+    <p id="error-wizard-message" style="margin:0;font-size:0.95rem"></p>
+    <ul id="error-wizard-fields" class="wizard-field-list" hidden></ul>
+
+    <details class="wizard-details">
+      <summary style="cursor:pointer">{{ _('error.technical_details') }}</summary>
+      <pre id="error-wizard-tech"></pre>
+    </details>
+  </div>
+
+  <div class="wizard-footer">
+    <form method="dialog" style="margin:0">
+      <button type="submit" value="close" class="btn btn-primary" autofocus>
+        <i class="ti ti-check" aria-hidden="true"></i>
+        <span>{{ _('error.close_and_fix') }}</span>
+      </button>
+    </form>
+  </div>
+</dialog>

@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import re
+from typing import Any
+
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from starlette.middleware import Middleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -8,12 +12,16 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette_admin.auth import AdminUser, AuthProvider
 from starlette_admin.contrib.sqla import Admin, ModelView
-from starlette_admin.exceptions import LoginFailed
+from starlette_admin.exceptions import FormValidationError, LoginFailed
+from starlette_admin.fields import EnumField
 
 from framework.runtime.config import Settings
 from framework.runtime.db import admin_transaction, make_async_engine, make_session_factory
 from framework.security.models import Membership, Organization, User
-from framework.security.passwords import verify_password
+from framework.security.passwords import hash_password, verify_password
+
+_ORG_SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+_VALID_ROLES = ("tenant_admin", "manager", "member", "viewer")
 
 
 class SuperAdminAuthProvider(AuthProvider):
@@ -55,6 +63,93 @@ class SuperAdminAuthProvider(AuthProvider):
         return AdminUser(username=str(email))
 
 
+class SafeModelView(ModelView):
+    """Convert database IntegrityErrors into clean user-facing FormValidationErrors (never raw 500)."""
+
+    async def handle_exception(self, request: Request, exc: Exception) -> None:
+        if isinstance(exc, IntegrityError):
+            msg = str(getattr(exc, "orig", exc))
+            if "uq_memberships_user_org" in msg:
+                raise FormValidationError({"user": "This user already has a membership in the selected organization."})
+            if "organizations_slug_key" in msg or "slug" in msg.lower():
+                raise FormValidationError({"slug": "An organization with this slug already exists."})
+            if "users_email_key" in msg or "email" in msg.lower():
+                raise FormValidationError({"email": "A user with this email already exists."})
+            raise FormValidationError({"_": f"Database constraint violation: {msg.splitlines()[0]}"})
+        await super().handle_exception(request, exc)
+
+
+class OrganizationAdminView(SafeModelView):
+    exclude_fields_from_create = ["id", "created_at", "updated_at"]
+    exclude_fields_from_edit = ["id", "created_at", "updated_at"]
+
+    async def validate(self, request: Request, data: dict[str, Any]) -> None:
+        errors: dict[str | int, Any] = {}
+        slug = str(data.get("slug") or "").strip().lower()
+        name = str(data.get("name") or "").strip()
+        if not slug or not _ORG_SLUG_RE.match(slug):
+            errors["slug"] = "Slug must be lowercase letters, numbers, and hyphens (e.g. acme-eg)."
+        if len(name) < 2:
+            errors["name"] = "Organization name must be at least 2 characters."
+        if errors:
+            raise FormValidationError(errors)
+        data["slug"] = slug
+        data["name"] = name
+        await super().validate(request, data)
+
+
+class UserAdminView(SafeModelView):
+    exclude_fields_from_list = ["password_hash"]
+    exclude_fields_from_detail = ["password_hash"]
+    exclude_fields_from_create = ["id", "last_login_at", "created_at", "updated_at"]
+    exclude_fields_from_edit = ["id", "last_login_at", "created_at", "updated_at"]
+
+    async def validate(self, request: Request, data: dict[str, Any]) -> None:
+        errors: dict[str | int, Any] = {}
+        email = str(data.get("email") or "").strip().lower()
+        full_name = str(data.get("full_name") or "").strip()
+        pwd = str(data.get("password_hash") or "").strip()
+        if "@" not in email or "." not in email.split("@")[-1]:
+            errors["email"] = "Please enter a valid email address."
+        if len(full_name) < 2:
+            errors["full_name"] = "Full name must be at least 2 characters."
+        if not pwd:
+            errors["password_hash"] = "Password is required."
+        if errors:
+            raise FormValidationError(errors)
+        data["email"] = email
+        data["full_name"] = full_name
+        if not pwd.startswith("$argon2"):
+            data["password_hash"] = hash_password(pwd)
+        await super().validate(request, data)
+
+
+class MembershipAdminView(SafeModelView):
+    fields = [
+        "id",
+        "user",
+        "organization",
+        EnumField("role", choices=[(r, r) for r in _VALID_ROLES], required=True),
+        "is_active",
+        "created_at",
+    ]
+    exclude_fields_from_create = ["id", "created_at"]
+    exclude_fields_from_edit = ["id", "created_at"]
+
+    async def validate(self, request: Request, data: dict[str, Any]) -> None:
+        errors: dict[str | int, Any] = {}
+        if not data.get("user"):
+            errors["user"] = "Please select a user."
+        if not data.get("organization"):
+            errors["organization"] = "Please select an organization."
+        role = str(data.get("role") or "").strip()
+        if role not in _VALID_ROLES:
+            errors["role"] = f"Role must be one of: {', '.join(_VALID_ROLES)}."
+        if errors:
+            raise FormValidationError(errors)
+        await super().validate(request, data)
+
+
 def mount_admin(app, cfg: Settings) -> AsyncEngine:  # type: ignore[no-untyped-def]
     """
     Mount isolated Starlette-Admin at /admin using dedicated DATABASE_ADMIN_URL
@@ -77,8 +172,8 @@ def mount_admin(app, cfg: Settings) -> AsyncEngine:  # type: ignore[no-untyped-d
             )
         ],
     )
-    admin.add_view(ModelView(Organization, menu_label="Organizations"))
-    admin.add_view(ModelView(User, menu_label="Users"))
-    admin.add_view(ModelView(Membership, menu_label="Memberships"))
+    admin.add_view(OrganizationAdminView(Organization, icon="fa fa-building", menu_label="Organizations"))
+    admin.add_view(UserAdminView(User, icon="fa fa-users", menu_label="Users"))
+    admin.add_view(MembershipAdminView(Membership, icon="fa fa-id-badge", menu_label="Memberships"))
     admin.mount_to(app)
     return admin_engine
