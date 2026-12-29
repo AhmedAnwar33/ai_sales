@@ -38,6 +38,7 @@ class SalesCampaign(CoreBase, TenantMixin):
     keywords_json: Mapped[list[str]] = fields.Json(default_factory=list)
     cities_json: Mapped[list[str]] = fields.Json(default_factory=list)
     intent_phrases_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    workflow_config_json: Mapped[dict[str, Any]] = fields.Json(default_factory=dict)
     is_lookalike: Mapped[bool] = fields.Boolean(default=False)
     is_active: Mapped[bool] = fields.Boolean(default=True)
 
@@ -175,3 +176,18 @@ class SalesSequence(CoreBase, TenantMixin):
     active_count: Mapped[int] = fields.Integer(default=0)
     replied_count: Mapped[int] = fields.Integer(default=0)
     is_active: Mapped[bool] = fields.Boolean(default=True)
+
+
+class SalesTenantSettings(CoreBase, TenantMixin):
+    """Odoo-style per-tenant Feature Flags, Pluggable Adapter Switchboard & Sending Policy."""
+
+    __tablename__ = "mod_ai_sales_settings"
+
+    id: Mapped[UUID] = fields.Id()
+    feature_flags_json: Mapped[dict[str, Any]] = fields.Json(default_factory=dict)
+    disabled_adapters_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    daily_email_cap: Mapped[int] = fields.Integer(default=20)
+    email_dry_run: Mapped[bool] = fields.Boolean(default=True)
+    timezone_name: Mapped[str] = fields.Char(64, default="Africa/Cairo")
+    sending_start_hour: Mapped[int] = fields.Integer(default=9)
+    sending_end_hour: Mapped[int] = fields.Integer(default=17)

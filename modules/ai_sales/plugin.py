@@ -148,6 +148,17 @@ class AISalesPlugin:
                 sequence=4,
             )
         )
+        registry.register(
+            MenuItem(
+                id="crm.ai_sales_settings",
+                label="إعدادات المبيعات والأدوات",
+                label_en="AI Sales Settings & Tools",
+                icon="ti-adjustments",
+                url="/app/ai-sales-settings",
+                parent_id="crm",
+                sequence=5,
+            )
+        )
 
 
 def create_plugin() -> AISalesPlugin:

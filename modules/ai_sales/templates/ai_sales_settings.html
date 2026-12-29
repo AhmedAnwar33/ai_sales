@@ -1,0 +1,199 @@
+<section aria-labelledby="ai-sales-settings-heading">
+  <form method="post" action="/app/ai-sales-settings">
+    <div class="o-form-controlbar" style="margin-block-end:1rem">
+      <div>
+        <h1 id="ai-sales-settings-heading" style="margin:0;font-size:1.35rem">{{ _('ai_sales.settings_title') }}</h1>
+        <p style="margin:0.2rem 0 0;font-size:0.84rem;color:var(--text-muted)">{{ _('ai_sales.settings_subtitle') }}</p>
+      </div>
+      <div class="toolbar-group">
+        <button type="submit" class="btn btn-primary">
+          <i class="ti ti-device-floppy" aria-hidden="true"></i>
+          <span>{{ _('ai_sales.settings_save_btn') }}</span>
+        </button>
+        <a class="btn" href="/app/ai-sales-studio" hx-get="/app/ai-sales-studio" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+          <i class="ti ti-git-branch" aria-hidden="true"></i>
+          <span>{{ _('ai_sales.studio_kicker') }}</span>
+        </a>
+      </div>
+    </div>
+
+    {% if saved %}
+    <div class="card" style="padding:0.75rem 1rem;margin-block-end:1rem;border-color:var(--success);color:var(--success);font-weight:700">
+      <i class="ti ti-circle-check" aria-hidden="true"></i>
+      <span>{{ _('ai_sales.settings_saved_banner') }}</span>
+    </div>
+    {% endif %}
+
+    <!-- 1. Odoo-Style Reactive Feature Flags -->
+    <div class="card" style="padding:1rem;margin-block-end:1rem">
+      <h2 style="margin:0 0 0.75rem;font-size:1.02rem">
+        <i class="ti ti-adjustments" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('ai_sales.settings_flags_title') }}</span>
+      </h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:0.65rem;margin-block-end:0.85rem">
+        {% for fkey in bool_flag_keys %}
+        <label class="card" style="padding:0.7rem 0.85rem;display:flex;align-items:center;gap:0.6rem;cursor:pointer">
+          <input type="checkbox" name="flag_{{ fkey }}" value="1" {% if settings.flags.get(fkey) %}checked{% endif %}>
+          <span style="font-size:0.88rem;font-weight:600">{{ _('ai_sales.' ~ fkey) }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="o-group-grid">
+        <div class="o-field-row">
+          <label for="cfg_autonomy">{{ _('ai_sales.field_autonomy') }}</label>
+          <select id="cfg_autonomy" class="input" name="feat_autonomy_mode">
+            <option value="copilot" {% if settings.flags.get('feat_autonomy_mode') == 'copilot' %}selected{% endif %}>{{ _('ai_sales.autonomy_copilot') }}</option>
+            <option value="hybrid" {% if settings.flags.get('feat_autonomy_mode') == 'hybrid' %}selected{% endif %}>{{ _('ai_sales.autonomy_hybrid') }}</option>
+            <option value="sandbox" {% if settings.flags.get('feat_autonomy_mode') == 'sandbox' %}selected{% endif %}>{{ _('ai_sales.autonomy_sandbox') }}</option>
+          </select>
+        </div>
+        <div class="o-field-row">
+          <label for="cfg_cap">{{ _('ai_sales.settings_daily_cap') }}</label>
+          <input id="cfg_cap" class="input" type="number" name="daily_email_cap" min="1" max="500" value="{{ settings.daily_email_cap }}">
+        </div>
+        <div class="o-field-row">
+          <label for="cfg_tz">{{ _('ai_sales.settings_timezone') }}</label>
+          <input id="cfg_tz" class="input" type="text" name="timezone_name" value="{{ settings.timezone_name }}">
+        </div>
+        <div class="o-field-row">
+          <label>{{ _('ai_sales.settings_dry_run') }}</label>
+          <label style="display:inline-flex;align-items:center;gap:0.45rem;font-weight:600">
+            <input type="checkbox" name="email_dry_run" value="1" {% if settings.email_dry_run %}checked{% endif %}>
+            <span>{{ _('ai_sales.settings_dry_run_hint') }}</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Pluggable Adapter Switchboard (Enable / Disable Any Tool per Stage) -->
+    <div class="card" style="padding:1rem;margin-block-end:1rem">
+      <h2 style="margin:0 0 0.3rem;font-size:1.02rem">
+        <i class="ti ti-plug" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('ai_sales.settings_adapters_title') }}</span>
+      </h2>
+      <p style="margin:0 0 0.85rem;font-size:0.83rem;color:var(--text-muted)">{{ _('ai_sales.settings_adapters_subtitle') }}</p>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ _('ai_sales.settings_col_enabled') }}</th>
+              <th scope="col">{{ _('ai_sales.settings_col_stage') }}</th>
+              <th scope="col">{{ _('ai_sales.settings_col_tool') }}</th>
+              <th scope="col">{{ _('ai_sales.settings_col_tier') }}</th>
+              <th scope="col">{{ _('ai_sales.settings_col_status') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for adp in settings.adapters %}
+            <tr>
+              <td>
+                <input type="checkbox" name="enabled_adapters" value="{{ adp.id }}" {% if not adp.explicitly_disabled %}checked{% endif %}>
+              </td>
+              <td><span class="badge">{{ _('ai_sales.stage_' ~ adp.stage) }}</span></td>
+              <th scope="row">{{ _(adp.label_key) }} <span style="font-size:0.76rem;color:var(--text-muted)">({{ adp.id }})</span></th>
+              <td><span class="badge">{{ adp.tier }}</span></td>
+              <td>
+                {% if adp.ready %}
+                <span class="badge" style="color:var(--success)">{{ _('ai_sales.status_ready') }}</span>
+                {% elif not adp.enabled %}
+                <span class="badge" style="color:var(--danger)">{{ _('ai_sales.status_disabled') }}</span>
+                {% else %}
+                <span class="badge">{{ _('ai_sales.status_needs_key') }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. Encrypted MultiFernet Tenant Vault (Search, Scrapers, BYOK, Odoo 19, HubSpot, SMTP) -->
+    <div class="card" style="padding:1rem;margin-block-end:1rem">
+      <h2 style="margin:0 0 0.3rem;font-size:1.02rem">
+        <i class="ti ti-lock" aria-hidden="true" style="color:var(--success)"></i>
+        <span>{{ _('ai_sales.settings_vault_title') }}</span>
+      </h2>
+      <p style="margin:0 0 0.85rem;font-size:0.83rem;color:var(--text-muted)">{{ _('ai_sales.settings_vault_subtitle') }}</p>
+
+      <div class="o-group-grid" style="margin-block-end:1rem">
+        <div class="o-field-row">
+          <label for="k_brave">Brave API Key {% if settings.configured_keys.get('brave_api_key') %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="k_brave" class="input" type="password" name="key_brave_api_key" autocomplete="off" placeholder="BSA...">
+        </div>
+        <div class="o-field-row">
+          <label for="k_serper">Serper API Key {% if settings.configured_keys.get('serper_api_key') %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="k_serper" class="input" type="password" name="key_serper_api_key" autocomplete="off" placeholder="serper...">
+        </div>
+        <div class="o-field-row">
+          <label for="k_gplaces">Google Places API Key {% if settings.configured_keys.get('google_places_api_key') %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="k_gplaces" class="input" type="password" name="key_google_places_api_key" autocomplete="off" placeholder="AIza...">
+        </div>
+        <div class="o-field-row">
+          <label for="k_apify">Apify API Token {% if settings.configured_keys.get('apify_api_token') %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="k_apify" class="input" type="password" name="key_apify_api_token" autocomplete="off" placeholder="apify_api_...">
+        </div>
+        <div class="o-field-row">
+          <label for="k_meta">Meta Ad Library Token {% if settings.configured_keys.get('meta_access_token') %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="k_meta" class="input" type="password" name="key_meta_access_token" autocomplete="off" placeholder="EAAG...">
+        </div>
+        <div class="o-field-row">
+          <label for="k_firecrawl">Firecrawl API Key {% if settings.configured_keys.get('firecrawl_api_key') %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="k_firecrawl" class="input" type="password" name="key_firecrawl_api_key" autocomplete="off" placeholder="fc-...">
+        </div>
+        <div class="o-field-row">
+          <label for="k_apollo">Apollo.io BYOK Key {% if settings.configured_keys.get('apollo_api_key') %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="k_apollo" class="input" type="password" name="key_apollo_api_key" autocomplete="off" placeholder="apollo...">
+        </div>
+        <div class="o-field-row">
+          <label for="k_hunter">Hunter.io BYOK Key {% if settings.configured_keys.get('hunter_api_key') %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="k_hunter" class="input" type="password" name="key_hunter_api_key" autocomplete="off" placeholder="hunter...">
+        </div>
+        <div class="o-field-row">
+          <label for="k_hubspot">HubSpot Access Token {% if settings.configured_keys.get('hubspot_access_token') %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="k_hubspot" class="input" type="password" name="key_hubspot_access_token" autocomplete="off" placeholder="pat-...">
+        </div>
+      </div>
+
+      <h3 style="margin:0.5rem 0 0.65rem;font-size:0.95rem">{{ _('ai_sales.settings_odoo_section') }}</h3>
+      <div class="o-group-grid" style="margin-block-end:1rem">
+        <div class="o-field-row">
+          <label for="odoo_url">Odoo 19 Base URL</label>
+          <input id="odoo_url" class="input" type="url" name="odoo_base_url" value="{{ settings.odoo.base_url }}" placeholder="http://127.0.0.1:8069">
+        </div>
+        <div class="o-field-row">
+          <label for="odoo_db">Odoo Database</label>
+          <input id="odoo_db" class="input" type="text" name="odoo_database" value="{{ settings.odoo.database }}" placeholder="odoo19_prod">
+        </div>
+        <div class="o-field-row">
+          <label for="odoo_user">Odoo Username</label>
+          <input id="odoo_user" class="input" type="text" name="odoo_username" value="{{ settings.odoo.username }}" placeholder="admin@company.com">
+        </div>
+        <div class="o-field-row">
+          <label for="odoo_key">Odoo API Key {% if settings.odoo.has_api_key %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="odoo_key" class="input" type="password" name="odoo_api_key" autocomplete="off" placeholder="••••••••">
+        </div>
+      </div>
+
+      <h3 style="margin:0.5rem 0 0.65rem;font-size:0.95rem">{{ _('ai_sales.settings_smtp_section') }}</h3>
+      <div class="o-group-grid">
+        <div class="o-field-row">
+          <label for="smtp_host">SMTP Host</label>
+          <input id="smtp_host" class="input" type="text" name="key_smtp_host" value="{{ settings.smtp_host }}" placeholder="smtp.gmail.com">
+        </div>
+        <div class="o-field-row">
+          <label for="smtp_user">SMTP User</label>
+          <input id="smtp_user" class="input" type="text" name="key_smtp_user" value="{{ settings.smtp_user }}" placeholder="sales@company.com">
+        </div>
+        <div class="o-field-row">
+          <label for="smtp_from">From Email</label>
+          <input id="smtp_from" class="input" type="email" name="key_smtp_from_email" value="{{ settings.smtp_from_email }}" placeholder="sales@company.com">
+        </div>
+        <div class="o-field-row">
+          <label for="smtp_pass">SMTP Password {% if settings.configured_keys.get('smtp_password') %}<span class="badge" style="color:var(--success)">✓</span>{% endif %}</label>
+          <input id="smtp_pass" class="input" type="password" name="key_smtp_password" autocomplete="off" placeholder="••••••••">
+        </div>
+      </div>
+    </div>
+  </form>
+</section>

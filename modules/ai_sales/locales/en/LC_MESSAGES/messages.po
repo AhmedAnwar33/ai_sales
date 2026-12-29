@@ -324,3 +324,213 @@ msgstr "Title"
 
 msgid "ai_sales.pdf_handoff"
 msgstr "Opportunity Handoff Brief"
+
+msgid "ai_sales.open_settings_btn"
+msgstr "Tools & Keys Settings"
+
+msgid "ai_sales.edit_8_stages"
+msgstr "Edit 8 Stages"
+
+msgid "ai_sales.wizard_prev"
+msgstr "Previous Stage"
+
+msgid "ai_sales.wizard_next"
+msgstr "Next Stage"
+
+msgid "ai_sales.provider_google_places"
+msgstr "Google Places API (New)"
+
+msgid "ai_sales.provider_apify"
+msgstr "Apify Actors v2"
+
+msgid "ai_sales.provider_meta_ads"
+msgstr "Meta Ad Library Official"
+
+msgid "ai_sales.provider_social_indexed"
+msgstr "Indexed Social Intent"
+
+msgid "ai_sales.provider_crawl4ai"
+msgstr "Crawl4AI Multi-Page ($0)"
+
+msgid "ai_sales.provider_firecrawl"
+msgstr "Firecrawl JS API v2"
+
+msgid "ai_sales.provider_apollo"
+msgstr "Apollo.io (BYOK)"
+
+msgid "ai_sales.provider_hunter"
+msgstr "Hunter.io (BYOK)"
+
+msgid "ai_sales.provider_reacher"
+msgstr "MX / Reacher Email Verifier"
+
+msgid "ai_sales.provider_email_1to1"
+msgstr "1:1 Email (SMTP)"
+
+msgid "ai_sales.provider_linkedin"
+msgstr "LinkedIn Assisted Queue"
+
+msgid "ai_sales.provider_whatsapp"
+msgstr "WhatsApp (Opt-In Only)"
+
+msgid "ai_sales.provider_hubspot"
+msgstr "HubSpot CRM"
+
+msgid "ai_sales.provider_local_only"
+msgstr "Local Workspace Only ($0)"
+
+msgid "ai_sales.settings_title"
+msgstr "AI Sales Settings & Tool Switchboard"
+
+msgid "ai_sales.settings_subtitle"
+msgstr "Enable or disable any stage tool with one click and store encrypted API keys in the MultiFernet Tenant Vault."
+
+msgid "ai_sales.settings_save_btn"
+msgstr "Save Settings & Keys"
+
+msgid "ai_sales.settings_saved_banner"
+msgstr "Settings saved and API keys encrypted in Tenant Vault."
+
+msgid "ai_sales.settings_flags_title"
+msgstr "Reactive Feature Flags (Odoo Style)"
+
+msgid "ai_sales.feat_deep_web_profiling"
+msgstr "Multi-Page Web Profiling (Stage 3)"
+
+msgid "ai_sales.feat_paid_discovery_waterfall"
+msgstr "Paid Discovery Waterfall (Google Places / Brave / Serper / Apify)"
+
+msgid "ai_sales.feat_firecrawl_js_scraper"
+msgstr "JavaScript Scraping via Firecrawl"
+
+msgid "ai_sales.feat_byok_contact_enrichment"
+msgstr "BYOK Decision-Maker Enrichment (Apollo / Hunter)"
+
+msgid "ai_sales.feat_mx_email_verification"
+msgstr "MX / Reacher Email Verification"
+
+msgid "ai_sales.feat_channel_email"
+msgstr "1:1 Email Channel"
+
+msgid "ai_sales.feat_channel_linkedin"
+msgstr "LinkedIn Assisted Channel"
+
+msgid "ai_sales.feat_channel_whatsapp"
+msgstr "WhatsApp Opt-In Channel"
+
+msgid "ai_sales.feat_odoo19_crm_sync"
+msgstr "Live Odoo 19 CRM Sync"
+
+msgid "ai_sales.feat_background_scheduler"
+msgstr "Background PostgreSQL Scheduler"
+
+msgid "ai_sales.settings_daily_cap"
+msgstr "Daily Email Cap"
+
+msgid "ai_sales.settings_timezone"
+msgstr "Business Hours Timezone"
+
+msgid "ai_sales.settings_dry_run"
+msgstr "Safe Dry-Run Mode"
+
+msgid "ai_sales.settings_dry_run_hint"
+msgstr "Log drafts without sending live SMTP emails"
+
+msgid "ai_sales.settings_adapters_title"
+msgstr "Pluggable Stage Adapter Switchboard"
+
+msgid "ai_sales.settings_adapters_subtitle"
+msgstr "Uncheck any tool to disable it immediately across Studio & execution, or register new adapters in adapters.py."
+
+msgid "ai_sales.settings_col_enabled"
+msgstr "Enabled"
+
+msgid "ai_sales.settings_col_stage"
+msgstr "Stage"
+
+msgid "ai_sales.settings_col_tool"
+msgstr "Tool"
+
+msgid "ai_sales.settings_col_tier"
+msgstr "Tier"
+
+msgid "ai_sales.settings_col_status"
+msgstr "Readiness"
+
+msgid "ai_sales.status_ready"
+msgstr "Ready"
+
+msgid "ai_sales.status_disabled"
+msgstr "Disabled"
+
+msgid "ai_sales.status_needs_key"
+msgstr "Needs Key"
+
+msgid "ai_sales.settings_vault_title"
+msgstr "Encrypted MultiFernet Tenant Vault"
+
+msgid "ai_sales.settings_vault_subtitle"
+msgstr "Leave any field blank to keep the existing encrypted key. All secrets are tenant-isolated."
+
+msgid "ai_sales.settings_odoo_section"
+msgstr "Odoo 19 Enterprise Connection (/json/2 + XML-RPC)"
+
+msgid "ai_sales.settings_smtp_section"
+msgstr "Outbound SMTP 1:1 Mail Settings"
+
+msgid "ai_sales.wf_max_companies"
+msgstr "Max Companies per Run"
+
+msgid "ai_sales.wf_scraper_provider"
+msgstr "Web Profiler Engine (Stage 3)"
+
+msgid "ai_sales.wf_scraper_skip"
+msgstr "Skip Web Profiling (Fast Mode)"
+
+msgid "ai_sales.wf_max_subpages"
+msgstr "Max Subpages (/about, /team)"
+
+msgid "ai_sales.wf_enable_wappalyzer"
+msgstr "Tech & ERP Detection"
+
+msgid "ai_sales.wf_enrich_website"
+msgstr "Published Website Contacts ($0)"
+
+msgid "ai_sales.wf_email_verifier"
+msgstr "Email Verification Provider"
+
+msgid "ai_sales.wf_zero_fabrication"
+msgstr "Zero Email Fabrication"
+
+msgid "ai_sales.wf_zero_fabrication_hint"
+msgstr "Accept only domain-anchored company emails"
+
+msgid "ai_sales.wf_llm_model"
+msgstr "AI Scoring Model (LiteLLM)"
+
+msgid "ai_sales.wf_min_score"
+msgstr "Min Qualification Score %"
+
+msgid "ai_sales.wf_hybrid_threshold"
+msgstr "Hybrid Auto-Approve Threshold %"
+
+msgid "ai_sales.wf_hitl_hint"
+msgstr "Copilot mode pauses in /app/approvals before pricing, discounts, or sending."
+
+msgid "ai_sales.wf_outreach_channel"
+msgstr "Primary Outreach Channel (Stage 7)"
+
+msgid "ai_sales.wf_outreach_options"
+msgstr "Outreach & PDPL Options"
+
+msgid "ai_sales.wf_auto_enroll"
+msgstr "Auto-enroll in Follow-up Sequence (Day 0/3/7)"
+
+msgid "ai_sales.wf_crm_provider"
+msgstr "CRM Handover Provider (Stage 8)"
+
+msgid "ai_sales.wf_inbox_handover"
+msgstr "Handover Brief & Inbox"
+
+msgid "ai_sales.wf_inbox_handover_hint"
+msgstr "Create automatic handover brief & Chatter note"

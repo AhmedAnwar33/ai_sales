@@ -324,3 +324,213 @@ msgstr "المنصب"
 
 msgid "ai_sales.pdf_handoff"
 msgstr "ملخص تسليم الفرصة"
+
+msgid "ai_sales.open_settings_btn"
+msgstr "إعدادات الأدوات والمفاتيح"
+
+msgid "ai_sales.edit_8_stages"
+msgstr "تعديل الـ 8 مراحل"
+
+msgid "ai_sales.wizard_prev"
+msgstr "المرحلة السابقة ←"
+
+msgid "ai_sales.wizard_next"
+msgstr "→ المرحلة التالية"
+
+msgid "ai_sales.provider_google_places"
+msgstr "Google Places API (New)"
+
+msgid "ai_sales.provider_apify"
+msgstr "Apify Actors v2"
+
+msgid "ai_sales.provider_meta_ads"
+msgstr "Meta Ad Library Official"
+
+msgid "ai_sales.provider_social_indexed"
+msgstr "Social Intent المفهرس"
+
+msgid "ai_sales.provider_crawl4ai"
+msgstr "Crawl4AI متعدد الصفحات ($0)"
+
+msgid "ai_sales.provider_firecrawl"
+msgstr "Firecrawl JS API v2"
+
+msgid "ai_sales.provider_apollo"
+msgstr "Apollo.io (BYOK)"
+
+msgid "ai_sales.provider_hunter"
+msgstr "Hunter.io (BYOK)"
+
+msgid "ai_sales.provider_reacher"
+msgstr "التحقق بالبريد MX / Reacher"
+
+msgid "ai_sales.provider_email_1to1"
+msgstr "البريد الإلكتروني 1:1 (SMTP)"
+
+msgid "ai_sales.provider_linkedin"
+msgstr "LinkedIn المساعد (يدوي)"
+
+msgid "ai_sales.provider_whatsapp"
+msgstr "WhatsApp (Opt-In فقط)"
+
+msgid "ai_sales.provider_hubspot"
+msgstr "HubSpot CRM"
+
+msgid "ai_sales.provider_local_only"
+msgstr "مساحة العمل المحلية فقط ($0)"
+
+msgid "ai_sales.settings_title"
+msgstr "إعدادات المبيعات الذكية والأدوات (Odoo Settings)"
+
+msgid "ai_sales.settings_subtitle"
+msgstr "فعّل أو عطّل أي أداة أو مرحلة بضغطة زر وأدخل مفاتيح API المشفّرة في خزنة MultiFernet بدون تعديل الكود."
+
+msgid "ai_sales.settings_save_btn"
+msgstr "حفظ الإعدادات والمفاتيح"
+
+msgid "ai_sales.settings_saved_banner"
+msgstr "تم حفظ الإعدادات وتشفير المفاتيح بنجاح في الخزنة."
+
+msgid "ai_sales.settings_flags_title"
+msgstr "مفاتيح المزايا التفاعلية (Feature Flags)"
+
+msgid "ai_sales.feat_deep_web_profiling"
+msgstr "قراءة المواقع متعددة الصفحات (المرحلة 3)"
+
+msgid "ai_sales.feat_paid_discovery_waterfall"
+msgstr "شلّال البحث المتقدم (Google Places / Brave / Serper / Apify)"
+
+msgid "ai_sales.feat_firecrawl_js_scraper"
+msgstr "قراءة مواقع JavaScript عبر Firecrawl"
+
+msgid "ai_sales.feat_byok_contact_enrichment"
+msgstr "إثراء صناع القرار (BYOK Apollo / Hunter)"
+
+msgid "ai_sales.feat_mx_email_verification"
+msgstr "التحقق من البريد عبر MX / Reacher"
+
+msgid "ai_sales.feat_channel_email"
+msgstr "قناة البريد الإلكتروني 1:1"
+
+msgid "ai_sales.feat_channel_linkedin"
+msgstr "قناة LinkedIn المساعدة"
+
+msgid "ai_sales.feat_channel_whatsapp"
+msgstr "قناة WhatsApp (Opt-In فقط)"
+
+msgid "ai_sales.feat_odoo19_crm_sync"
+msgstr "التكامل الحي مع Odoo 19 CRM"
+
+msgid "ai_sales.feat_background_scheduler"
+msgstr "الجدولة التلقائية بالخلفية (PostgreSQL)"
+
+msgid "ai_sales.settings_daily_cap"
+msgstr "الحد اليومي للرسائل (حماية الدومين)"
+
+msgid "ai_sales.settings_timezone"
+msgstr "المنطقة الزمنية لأوقات العمل"
+
+msgid "ai_sales.settings_dry_run"
+msgstr "وضع المعاينة الآمن (Dry-Run)"
+
+msgid "ai_sales.settings_dry_run_hint"
+msgstr "تسجيل المسودات بدون إرسال فعلي عبر SMTP"
+
+msgid "ai_sales.settings_adapters_title"
+msgstr "لوحة تفعيل وتعطيل الأدوات لكل مرحلة (Pluggable Registry)"
+
+msgid "ai_sales.settings_adapters_subtitle"
+msgstr "أزل علامة الصح لتعطيل أي أداة فوراً من الاستوديو والتشغيل، أو أضف أداة جديدة في adapters.py لتظهر هنا تلقائياً."
+
+msgid "ai_sales.settings_col_enabled"
+msgstr "مفعّلة"
+
+msgid "ai_sales.settings_col_stage"
+msgstr "المرحلة"
+
+msgid "ai_sales.settings_col_tool"
+msgstr "الأداة"
+
+msgid "ai_sales.settings_col_tier"
+msgstr "النوع"
+
+msgid "ai_sales.settings_col_status"
+msgstr "الجاهزية"
+
+msgid "ai_sales.status_ready"
+msgstr "جاهزة"
+
+msgid "ai_sales.status_disabled"
+msgstr "معطّلة"
+
+msgid "ai_sales.status_needs_key"
+msgstr "تحتاج مفتاح"
+
+msgid "ai_sales.settings_vault_title"
+msgstr "خزنة المفاتيح المشفّرة (MultiFernet Tenant Vault)"
+
+msgid "ai_sales.settings_vault_subtitle"
+msgstr "اترك أي حقل فارغاً للإبقاء على المفتاح المحفوظ مسبقاً. جميع المفاتيح تُشفّر وتُعزل per-tenant."
+
+msgid "ai_sales.settings_odoo_section"
+msgstr "إعدادات اتصال Odoo 19 Enterprise (/json/2 + XML-RPC)"
+
+msgid "ai_sales.settings_smtp_section"
+msgstr "إعدادات البريد الصادر (SMTP 1:1)"
+
+msgid "ai_sales.wf_max_companies"
+msgstr "الحد الأقصى للشركات بكل تشغيل"
+
+msgid "ai_sales.wf_scraper_provider"
+msgstr "محرك قراءة المواقع (المرحلة 3)"
+
+msgid "ai_sales.wf_scraper_skip"
+msgstr "تخطي قراءة المواقع (وضع سريع)"
+
+msgid "ai_sales.wf_max_subpages"
+msgstr "عدد الصفحات الفرعية (/about, /team)"
+
+msgid "ai_sales.wf_enable_wappalyzer"
+msgstr "كشف التقنيات والـ ERP"
+
+msgid "ai_sales.wf_enrich_website"
+msgstr "جهات الاتصال المنشورة بالموقع ($0)"
+
+msgid "ai_sales.wf_email_verifier"
+msgstr "أداة التحقق من البريد"
+
+msgid "ai_sales.wf_zero_fabrication"
+msgstr "منع اختلاق الإيميلات"
+
+msgid "ai_sales.wf_zero_fabrication_hint"
+msgstr "قبول الإيميلات المرتبطة بدومين الشركة فقط (Zero Fabrication)"
+
+msgid "ai_sales.wf_llm_model"
+msgstr "نموذج الذكاء للتقييم (LiteLLM)"
+
+msgid "ai_sales.wf_min_score"
+msgstr "الحد الأدنى لدرجة التأهيل %"
+
+msgid "ai_sales.wf_hybrid_threshold"
+msgstr "حد الاعتماد التلقائي في وضع Hybrid %"
+
+msgid "ai_sales.wf_hitl_hint"
+msgstr "يتوقف الوكيل تلقائياً في /app/approvals قبل أي تسعير أو خصم أو إرسال في وضع Copilot."
+
+msgid "ai_sales.wf_outreach_channel"
+msgstr "قناة التواصل الأساسية (المرحلة 7)"
+
+msgid "ai_sales.wf_outreach_options"
+msgstr "خيارات التواصل والامتثال (PDPL)"
+
+msgid "ai_sales.wf_auto_enroll"
+msgstr "إدراج تلقائي في تسلسل المتابعة (اليوم 0/3/7)"
+
+msgid "ai_sales.wf_crm_provider"
+msgstr "نظام الـ CRM للتسليم (المرحلة 8)"
+
+msgid "ai_sales.wf_inbox_handover"
+msgstr "بطاقة التسليم وصندوق الوارد"
+
+msgid "ai_sales.wf_inbox_handover_hint"
+msgstr "إنشاء ملخص تسليم تلقائي وإشعار في Chatter"

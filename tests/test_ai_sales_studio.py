@@ -291,3 +291,130 @@ async def test_ai_sales_studio_workflow_sequences_inbox_odoo_push_and_rls(migrat
         ).all()
         assert len(rows) == 2
         assert all(bool(r[1]) and bool(r[2]) for r in rows)
+
+
+@pytest.mark.asyncio
+async def test_pluggable_adapters_and_tenant_settings_switchboard_rls(migrated_test_db: str) -> None:
+    from modules.ai_sales.adapters import (
+        ApifyActorProvider,
+        BYOKApolloProvider,
+        BYOKHunterProvider,
+        Email1to1Dispatcher,
+        FirecrawlJSProfilerAdapter,
+        GooglePlacesProvider,
+        HubSpotCRMAdapter,
+        MetaAdLibraryProvider,
+        PoliteWebProfilerAdapter,
+        ReacherEmailVerifier,
+        WhatsAppOptInAdapter,
+        adapter_registry,
+        detect_bounce_or_ooo,
+    )
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "places.googleapis.com" in url:
+            return httpx.Response(
+                200,
+                json={"places": [{"displayName": {"text": "Delta Construction"}, "websiteUri": "https://delta-c.eg"}]},
+            )
+        if "api.apify.com" in url:
+            return httpx.Response(200, json=[{"title": "Riyadh Builders", "website": "https://riyadh-b.sa", "city": "Riyadh"}])
+        if "graph.facebook.com" in url:
+            return httpx.Response(200, json={"data": [{"page_name": "Nile Dev", "ad_snapshot_url": "https://fb.com/ad/1"}]})
+        if "api.firecrawl.dev" in url:
+            return httpx.Response(200, json={"data": {"markdown": "Contact cfo@delta-c.eg", "html": "<div>odoo.define</div>"}})
+        if "api.apollo.io" in url:
+            return httpx.Response(200, json={"people": [{"name": "Tarek Ali", "title": "CFO", "email": "tarek@delta-c.eg"}]})
+        if "api.hunter.io" in url:
+            return httpx.Response(200, json={"data": {"emails": [{"value": "ceo@delta-c.eg", "position": "CEO"}]}})
+        if "api.hubapi.com" in url:
+            return httpx.Response(201, json={"id": "hs-777"})
+        if "delta-c.eg" in url:
+            return httpx.Response(200, text="<html><body><a href='/careers'>Jobs</a> ceo@delta-c.eg</body></html>")
+        return httpx.Response(404)
+
+    transport = httpx.MockTransport(_handler)
+    assert len(adapter_registry.list_all()) >= 15
+    assert (await GooglePlacesProvider(api_key="gp-k", transport=transport).search("مقاولات"))[0].domain == "delta-c.eg"
+    assert (await ApifyActorProvider(api_token="ap-k", transport=transport).search("مقاولات"))[0].domain == "riyadh-b.sa"
+    assert (await MetaAdLibraryProvider(access_token="ma-k", transport=transport).search("عقار"))[0].source_provider == "meta_ads_official"
+
+    prof = await PoliteWebProfilerAdapter(transport=transport).profile_company("https://delta-c.eg")
+    assert prof.careers_page_found is True
+    assert "ceo@delta-c.eg" in prof.discovered_emails
+
+    fc = await FirecrawlJSProfilerAdapter(api_key="fc-k", transport=transport).profile_company("https://delta-c.eg")
+    assert fc.detected_erp == "Odoo"
+    assert "cfo@delta-c.eg" in fc.discovered_emails
+
+    assert (await BYOKApolloProvider(api_key="ap-k", transport=transport).find_decision_makers("delta-c.eg"))[0]["official_email"] == "tarek@delta-c.eg"
+    assert (await BYOKHunterProvider(api_key="hu-k", transport=transport).find_decision_makers("delta-c.eg"))[0]["official_email"] == "ceo@delta-c.eg"
+    assert (await ReacherEmailVerifier().verify("info@delta-c.eg"))["status"] == "risky"
+    assert (await Email1to1Dispatcher(dry_run=True).send(to_email="cfo@delta-c.eg", subject="Hi", body_text="Hello"))["status"] == "dry_run_logged"
+    assert (await WhatsAppOptInAdapter().send(phone="+2010", body_text="Hi", consent_verified=False))["status"] == "blocked_pdpl_no_opt_in"
+    assert (await HubSpotCRMAdapter(access_token="hs-k", transport=transport).create_deal(deal_name="Delta", description="Desc"))["external_id"] == "hs-777"
+    assert detect_bounce_or_ooo("550 User unknown", "undeliverable", "mailer-daemon@x.com") == "hard_bounce"
+    assert detect_bounce_or_ooo("Out of Office", "أنا في إجازة حالياً") == "out_of_office"
+
+    cfg = Settings(
+        app_env="test",
+        database_url=migrated_test_db,
+        jwt_secret="ai-sales-settings-secret-0123456789-abcdef",
+        enable_scheduler=False,
+        _env_file=None,
+    )
+    app = create_app(cfg)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await client.post(
+            "/api/v1/auth/bootstrap",
+            json={
+                "org_name": "Set Alpha",
+                "org_slug": "set-alpha",
+                "admin_email": "alpha@set.eg",
+                "admin_password": "Password#1234",
+                "admin_name": "Admin A",
+            },
+        )
+        tok_a = (
+            await client.post("/api/v1/auth/login", json={"email": "alpha@set.eg", "password": "Password#1234", "org_slug": "set-alpha"})
+        ).json()["access_token"]
+        headers_a = {"Authorization": f"Bearer {tok_a}"}
+
+        await client.post(
+            "/api/v1/auth/bootstrap",
+            json={
+                "org_name": "Set Beta",
+                "org_slug": "set-beta",
+                "admin_email": "beta@set.eg",
+                "admin_password": "Password#1234",
+                "admin_name": "Admin B",
+            },
+        )
+        tok_b = (
+            await client.post("/api/v1/auth/login", json={"email": "beta@set.eg", "password": "Password#1234", "org_slug": "set-beta"})
+        ).json()["access_token"]
+        headers_b = {"Authorization": f"Bearer {tok_b}"}
+
+        # Tenant A disables apify & stores encrypted Brave key
+        put_resp = await client.put(
+            "/api/v1/ai-sales/settings",
+            headers=headers_a,
+            json={
+                "flags": {"feat_paid_discovery_waterfall": True, "feat_channel_whatsapp": False},
+                "disabled_adapters": ["apify", "firecrawl"],
+                "daily_email_cap": 35,
+                "provider_keys": {"brave_api_key": "BSA-secret-123"},
+            },
+        )
+        assert put_resp.status_code == 200
+        body_a = put_resp.json()
+        assert "apify" in body_a["disabled_adapters"]
+        assert body_a["configured_keys"]["brave_api_key"] is True
+        assert body_a["daily_email_cap"] == 35
+
+        # Tenant B remains isolated (sees default cap 20, no apify disabled, no brave key)
+        body_b = (await client.get("/api/v1/ai-sales/settings", headers=headers_b)).json()
+        assert body_b["disabled_adapters"] == []
+        assert body_b["configured_keys"]["brave_api_key"] is False
+        assert body_b["daily_email_cap"] == 20

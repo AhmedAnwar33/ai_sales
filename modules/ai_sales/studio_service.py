@@ -20,6 +20,12 @@ from framework.runtime.chatter import ChatterService
 from framework.runtime.db import tenant_transaction
 from framework.runtime.sequences import SequenceService
 from framework.security.service import AuthService
+from modules.ai_sales.adapters import (
+    ApifyActorProvider,
+    GooglePlacesProvider,
+    IndexedSocialIntentProvider,
+    MetaAdLibraryProvider,
+)
 from modules.ai_sales.engine import (
     detect_buying_signals,
     generate_icp_queries,
@@ -46,6 +52,8 @@ from modules.ai_sales.providers import (
     import_icp_from_website,
 )
 from modules.ai_sales.service import AISalesService
+from modules.ai_sales.settings_service import DEFAULT_WORKFLOW_CONFIG, AISalesSettingsService
+from modules.ai_sales.settings_service import AISalesSettingsService, DEFAULT_WORKFLOW_CONFIG
 from modules.odoo_connector.client import OdooConnectionConfig, OdooConnectorClient
 
 
@@ -83,16 +91,7 @@ class AISalesStudioService:
         org_id: UUID,
         auth_service: AuthService | None,
     ) -> dict[str, str]:
-        brave_key = os.environ.get("BRAVE_API_KEY", "").strip()
-        serper_key = os.environ.get("SERPER_API_KEY", "").strip()
-        if auth_service is not None:
-            try:
-                sec = await auth_service.get_secret(org_id=org_id, namespace="ai_sales", secret_key="search")
-                brave_key = str(sec.get("brave_api_key") or "").strip() or brave_key
-                serper_key = str(sec.get("serper_api_key") or "").strip() or serper_key
-            except AppError:
-                pass
-        return {"brave_api_key": brave_key, "serper_api_key": serper_key}
+        return await AISalesSettingsService(self._sf).load_provider_secrets(org_id, auth_service)
 
     async def _resolve_odoo_config(
         self,
@@ -206,6 +205,7 @@ class AISalesStudioService:
                     "intent_phrases": list(c.intent_phrases_json or []),
                     "required_signals": list(c.required_signals_json or []),
                     "excluded_signals": list(c.excluded_signals_json or []),
+                    "workflow_config": {**DEFAULT_WORKFLOW_CONFIG, **dict(c.workflow_config_json or {})},
                     "is_lookalike": bool(c.is_lookalike),
                     "is_active": bool(c.is_active),
                     "leads_count": lead_counts.get(cid, 0),
@@ -233,6 +233,7 @@ class AISalesStudioService:
         autonomy_mode: str = "copilot",
         schedule_interval: str = "manual",
         source_website_url: str = "",
+        workflow_config: dict[str, Any] | None = None,
         is_lookalike: bool = False,
     ) -> dict[str, Any]:
         clean_name = name.strip()
@@ -242,6 +243,7 @@ class AISalesStudioService:
         clean_country = (country or "EG").strip().upper()[:8]
         queries = generate_icp_queries(sector=sector, country=clean_country, city=clean_cities[0])
         sources = discovery_sources or ["osm_overpass", "mena_portals"]
+        merged_wf = {**DEFAULT_WORKFLOW_CONFIG, **(workflow_config or {})}
 
         code = ""
         if self._sequences is not None:
@@ -267,6 +269,7 @@ class AISalesStudioService:
                 keywords_json=keywords or ["محاسب مقاولات", "مستخلصات", "برنامج ERP"],
                 cities_json=clean_cities,
                 intent_phrases_json=intent_phrases or [],
+                workflow_config_json=merged_wf,
                 is_lookalike=is_lookalike,
             )
             session.add(camp)
@@ -281,7 +284,53 @@ class AISalesStudioService:
                     payload={"campaign_id": str(cid), "sector": sector, "autonomy_mode": autonomy_mode, "actor_id": str(actor.user_id)},
                 )
             )
-        return {"id": str(cid), "name": clean_name, "sector": sector, "autonomy_mode": autonomy_mode}
+        return {"id": str(cid), "name": clean_name, "sector": sector, "autonomy_mode": autonomy_mode, "workflow_config": merged_wf}
+
+    async def update_studio_campaign(
+        self,
+        *,
+        actor: OrgContext,
+        campaign_id: UUID,
+        name: str,
+        sector: str,
+        country: str,
+        cities: list[str],
+        keywords: list[str],
+        excluded_signals: list[str],
+        target_roles: list[str],
+        intent_phrases: list[str],
+        required_signals: list[str],
+        signal_logic: str,
+        discovery_sources: list[str],
+        autonomy_mode: str,
+        schedule_interval: str,
+        source_website_url: str,
+        workflow_config: dict[str, Any],
+    ) -> dict[str, Any]:
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            camp = (
+                await session.execute(select(SalesCampaign).where(SalesCampaign.id == campaign_id))
+            ).scalar_one_or_none()
+            if camp is None:
+                raise AppError("ai_sales.campaign_not_found", status_code=404)
+            clean_cities = cities or ["Cairo"]
+            camp.name = name.strip() or camp.name
+            camp.sector = sector
+            camp.country = (country or "EG").strip().upper()[:8]
+            camp.city = clean_cities[0][:80]
+            camp.cities_json = clean_cities
+            camp.keywords_json = keywords
+            camp.excluded_signals_json = excluded_signals
+            camp.target_roles_json = target_roles
+            camp.intent_phrases_json = intent_phrases
+            camp.required_signals_json = required_signals
+            camp.signal_logic = signal_logic if signal_logic in {"OR", "AND"} else "OR"
+            camp.discovery_sources_json = discovery_sources or ["osm_overpass", "mena_portals"]
+            camp.autonomy_mode = autonomy_mode if autonomy_mode in {"copilot", "hybrid", "sandbox"} else "copilot"
+            camp.schedule_interval = schedule_interval if schedule_interval in {"manual", "daily", "weekly"} else "manual"
+            camp.source_website_url = source_website_url.strip()[:512]
+            camp.workflow_config_json = {**DEFAULT_WORKFLOW_CONFIG, **dict(camp.workflow_config_json or {}), **workflow_config}
+            return {"id": str(camp.id), "name": camp.name, "workflow_config": camp.workflow_config_json}
 
     async def create_campaign_from_template(self, *, actor: OrgContext, template_id: str) -> dict[str, Any]:
         tpl = next((t for t in CAMPAIGN_TEMPLATES if t["template_id"] == template_id), None)
@@ -358,12 +407,18 @@ class AISalesStudioService:
         country: str,
         cities: list[str],
         keys: dict[str, str],
+        disabled_adapters: set[str] | None = None,
+        apify_actor_id: str = "compass~google-maps-extractor",
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> tuple[list[LiveSearchResult], list[str]]:
-        """Executes $0 open sources first (OSM Overpass + MENA RSS), then keyed APIs (Brave + Serper)."""
+        """Executes enabled open sources first ($0), then keyed APIs while respecting tenant disabled adapters."""
         found: list[LiveSearchResult] = []
         used: list[str] = []
         seen_domains: set[str] = set()
+        off = disabled_adapters or set()
+
+        def _active(pid: str) -> bool:
+            return pid in sources and pid not in off
 
         def _append_unique(items: list[LiveSearchResult], provider_id: str) -> None:
             if items and provider_id not in used:
@@ -374,18 +429,34 @@ class AISalesStudioService:
                     seen_domains.add(key)
                     found.append(item)
 
-        if "osm_overpass" in sources:
+        if _active("osm_overpass"):
             osm = OpenStreetMapOverpassProvider(transport=transport)
             _append_unique(await osm.search(sector=sector, country=country, cities=cities, limit=4), "osm_overpass")
-        if "mena_portals" in sources:
+        if _active("mena_portals"):
             rss = MenaPortalsRssProvider(transport=transport)
             _append_unique(await rss.search(query, country=country, limit=3), "mena_portals")
-        if "brave" in sources and keys.get("brave_api_key"):
+        if _active("google_places") and keys.get("google_places_api_key"):
+            gp = GooglePlacesProvider(api_key=keys["google_places_api_key"], transport=transport)
+            _append_unique(await gp.search(query, country=country, limit=4), "google_places")
+        if _active("brave") and keys.get("brave_api_key"):
             brave = BraveSearchProvider(api_key=keys["brave_api_key"], transport=transport)
             _append_unique(await brave.search(query, country=country, limit=4), "brave")
-        if "serper" in sources and keys.get("serper_api_key"):
+        if _active("serper") and keys.get("serper_api_key"):
             serper = SerperSearchProvider(api_key=keys["serper_api_key"], transport=transport)
             _append_unique(await serper.search(query, country=country, limit=4), "serper")
+        if _active("apify") and keys.get("apify_api_token"):
+            apify = ApifyActorProvider(api_token=keys["apify_api_token"], actor_id=apify_actor_id, transport=transport)
+            _append_unique(await apify.search(query, country=country, limit=4), "apify")
+        if _active("meta_ads_official") and keys.get("meta_access_token"):
+            meta = MetaAdLibraryProvider(access_token=keys["meta_access_token"], transport=transport)
+            _append_unique(await meta.search(query, country=country, limit=4), "meta_ads_official")
+        if _active("social_indexed") and (keys.get("brave_api_key") or keys.get("serper_api_key")):
+            soc = IndexedSocialIntentProvider(
+                brave_api_key=keys.get("brave_api_key", ""),
+                serper_api_key=keys.get("serper_api_key", ""),
+                transport=transport,
+            )
+            _append_unique(await soc.search(query, country=country, limit=3), "social_indexed")
         return found, used
 
     async def execute_workflow_run(
@@ -412,8 +483,11 @@ class AISalesStudioService:
             keywords = list(camp.keywords_json or ["محاسب مقاولات", "برنامج ERP"])
             sources = list(camp.discovery_sources_json or ["osm_overpass", "mena_portals"])
             autonomy_mode = camp.autonomy_mode or "copilot"
+            wf_cfg = {**DEFAULT_WORKFLOW_CONFIG, **dict(camp.workflow_config_json or {})}
 
         queries = generate_icp_queries(sector=sector, country=country, city=cities[0])
+        tenant_cfg = await AISalesSettingsService(self._sf).get_settings(actor.org_id, auth_service)
+        disabled_set = {a["id"] for a in tenant_cfg["adapters"] if not a["enabled"]}
         keys = await self._resolve_search_keys(actor.org_id, auth_service)
         primary_query = f"{keywords[0]} {cities[0]} {country}" if keywords else queries[0]["query"]
 
@@ -427,6 +501,8 @@ class AISalesStudioService:
                 country=country,
                 cities=cities,
                 keys=keys,
+                disabled_adapters=disabled_set,
+                apify_actor_id=str(wf_cfg.get("apify_actor_id") or "compass~google-maps-extractor"),
                 transport=http_transport,
             )
 
