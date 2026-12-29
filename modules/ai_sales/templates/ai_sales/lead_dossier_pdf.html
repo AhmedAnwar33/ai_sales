@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="{{ locale or 'ar' }}" dir="{{ dir or 'rtl' }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ record.company_name }} — {{ record.code }}</title>
+  <style>
+    @page { size: A4; margin: 16mm; }
+    body { font-family: "DejaVu Sans", sans-serif; color: #1e293b; font-size: 10pt; line-height: 1.5; margin: 0; }
+    .hdr { display: flex; justify-content: space-between; border-bottom: 2px solid #066fd1; padding-bottom: 10px; margin-bottom: 16px; }
+    .code { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #e8f1fb; color: #066fd1; font-weight: 700; font-size: 9pt; }
+    .scores { display: flex; gap: 12px; margin-bottom: 14px; }
+    .score-box { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; background: #f8fafc; }
+    .score-val { font-size: 15pt; font-weight: 800; color: #066fd1; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: start; }
+    th { background: #f1f5f9; }
+    h2 { font-size: 11.5pt; color: #0f172a; margin: 14px 0 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <div style="font-size:13pt;font-weight:800;color:#066fd1">{{ _('ai_sales.leads_title') }}</div>
+      <h1 style="margin:4px 0 0;font-size:16pt">{{ record.company_name }}</h1>
+    </div>
+    <div style="text-align:end">
+      <div class="code">{{ record.code }}</div>
+      <div style="font-size:8.5pt;color:#64748b;margin-top:5px">{{ generated_at }}</div>
+    </div>
+  </div>
+
+  <div class="scores">
+    <div class="score-box"><div>{{ _('ai_sales.pdf_total_score') }}</div><div class="score-val">{{ record.total_score }}%</div></div>
+    <div class="score-box"><div>{{ _('ai_sales.pdf_fit') }}</div><div class="score-val">{{ record.company_fit_pct }}%</div></div>
+    <div class="score-box"><div>{{ _('ai_sales.pdf_intent') }}</div><div class="score-val">{{ record.buying_intent_pct }}%</div></div>
+    <div class="score-box"><div>{{ _('ai_sales.pdf_confidence') }}</div><div class="score-val">{{ record.contact_confidence_pct }}%</div></div>
+  </div>
+
+  <table>
+    <tr>
+      <th>{{ _('ai_sales.pdf_domain') }}</th><td>{{ record.domain or '—' }}</td>
+      <th>{{ _('ai_sales.pdf_sector') }}</th><td>{{ record.sector }}</td>
+    </tr>
+    <tr>
+      <th>{{ _('ai_sales.pdf_market') }}</th><td>{{ record.country }} / {{ record.city }}</td>
+      <th>{{ _('ai_sales.pdf_erp') }}</th><td>{{ record.current_erp or '—' }}</td>
+    </tr>
+    <tr>
+      <th>{{ _('docs.stage') }}</th><td>{{ record.stage }} ({{ record.temperature }})</td>
+      <th>{{ _('docs.owner') }}</th><td>{{ record.owner_name or '—' }}</td>
+    </tr>
+  </table>
+
+  <h2>{{ _('ai_sales.pdf_dms') }} ({{ record.decision_makers | length }})</h2>
+  <table>
+    <thead><tr><th>{{ _('ai_sales.pdf_name') }}</th><th>{{ _('ai_sales.pdf_title') }}</th><th>{{ _('docs.email') }}</th><th>{{ _('ai_sales.pdf_confidence') }}</th></tr></thead>
+    <tbody>
+      {% for dm in record.decision_makers %}
+      <tr><td>{{ dm.full_name }}</td><td>{{ dm.job_title }}</td><td>{{ dm.official_email or '—' }}</td><td>{{ dm.confidence }}% ({{ dm.verification_status }})</td></tr>
+      {% else %}
+      <tr><td colspan="4">—</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if record.handoff_summary %}
+  <h2>{{ _('ai_sales.pdf_handoff') }}</h2>
+  <p>{{ record.handoff_summary }}</p>
+  {% endif %}
+</body>
+</html>

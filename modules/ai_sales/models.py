@@ -1,0 +1,125 @@
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy.orm import Mapped
+
+from framework.runtime import fields
+from framework.runtime.db import CoreBase, TenantMixin
+
+
+class SalesCampaign(CoreBase, TenantMixin):
+    """ICP & Sector Targeting Campaign (Step 1 of the 10-Step B2B AI Sales Pipeline)."""
+
+    __tablename__ = "mod_ai_sales_campaigns"
+
+    id: Mapped[UUID] = fields.Id()
+    code: Mapped[str] = fields.Char(64, index=True, default="")
+    name: Mapped[str] = fields.Char(180, required=True, default=None)
+    sector: Mapped[str] = fields.Selection(
+        ("construction", "real_estate", "manufacturing", "logistics", "car_rental", "healthcare"),
+        default="construction",
+    )
+    country: Mapped[str] = fields.Char(8, default="EG")
+    city: Mapped[str] = fields.Char(80, default="Cairo")
+    min_employees: Mapped[int] = fields.Integer(default=20)
+    max_employees: Mapped[int] = fields.Integer(default=500)
+    target_roles_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    pain_points_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    required_signals_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    excluded_signals_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    generated_queries_json: Mapped[list[dict[str, Any]]] = fields.Json(default_factory=list)
+    is_active: Mapped[bool] = fields.Boolean(default=True)
+
+    lead_ids = fields.One2many("SalesLead", back_populates="campaign")
+
+
+class SalesLead(CoreBase, TenantMixin):
+    """B2B Target Company & Opportunity moving through the 10-Step AI Sales Lifecycle."""
+
+    __tablename__ = "mod_ai_sales_leads"
+
+    id: Mapped[UUID] = fields.Id()
+    code: Mapped[str] = fields.Char(64, index=True, default="")
+    campaign_id: Mapped[UUID | None] = fields.Many2one("mod_ai_sales_campaigns", required=False, ondelete="SET NULL")
+    company_name: Mapped[str] = fields.Char(180, required=True, default=None)
+    domain: Mapped[str] = fields.Char(180, index=True, default="")
+    sector: Mapped[str] = fields.Char(64, default="construction")
+    country: Mapped[str] = fields.Char(8, default="EG")
+    city: Mapped[str] = fields.Char(80, default="Cairo")
+    estimated_employees: Mapped[int] = fields.Integer(default=50)
+    branch_count: Mapped[int] = fields.Integer(default=1)
+    current_erp: Mapped[str] = fields.Char(120, default="Excel / Manual")
+    source_provider: Mapped[str] = fields.Char(64, default="manual")
+    source_url: Mapped[str] = fields.Char(512, default="")
+    stage: Mapped[str] = fields.Selection(
+        ("discovered", "enriched", "scored", "outreach_sent", "replied", "interested", "handed_off", "disqualified"),
+        default="discovered",
+    )
+    temperature: Mapped[str] = fields.Selection(("hot", "warm", "cold", "disqualified"), default="cold")
+    company_fit_pct: Mapped[int] = fields.Integer(default=0)
+    buying_intent_pct: Mapped[int] = fields.Integer(default=0)
+    contact_confidence_pct: Mapped[int] = fields.Integer(default=0)
+    total_score: Mapped[int] = fields.Integer(default=0)
+    signals_json: Mapped[list[dict[str, Any]]] = fields.Json(default_factory=list)
+    hard_filter_failures_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    suppressed: Mapped[bool] = fields.Boolean(default=False)
+    suppression_reason: Mapped[str] = fields.Char(160, default="")
+    handoff_summary: Mapped[str] = fields.Text(default="")
+    odoo_lead_id: Mapped[str] = fields.Char(64, default="")
+    owner_id: Mapped[UUID | None] = fields.Many2one("users", required=False, ondelete="SET NULL")
+    notes: Mapped[str] = fields.Text(default="")
+
+    campaign = fields.Many2oneRel("SalesCampaign", back_populates="lead_ids")
+    owner = fields.Many2oneRel("User", foreign_keys="[SalesLead.owner_id]")
+    decision_maker_ids = fields.One2many("LeadDecisionMaker", back_populates="lead")
+    outreach_ids = fields.One2many("OutreachMessage", back_populates="lead")
+
+
+class LeadDecisionMaker(CoreBase, TenantMixin):
+    """Decision-maker contact anchored & verified via EntityResolutionPolicy (Steps 4–5)."""
+
+    __tablename__ = "mod_ai_sales_decision_makers"
+
+    id: Mapped[UUID] = fields.Id()
+    lead_id: Mapped[UUID] = fields.Many2one("mod_ai_sales_leads", required=True, ondelete="CASCADE")
+    full_name: Mapped[str] = fields.Char(160, required=True, default=None)
+    job_title: Mapped[str] = fields.Char(120, default="")
+    official_email: Mapped[str] = fields.Char(255, default="")
+    phone: Mapped[str] = fields.Char(64, default="")
+    linkedin_url: Mapped[str] = fields.Char(512, default="")
+    employer_raw: Mapped[str] = fields.Char(180, default="")
+    employer_domain: Mapped[str] = fields.Char(180, default="")
+    domain_anchored: Mapped[bool] = fields.Boolean(default=False)
+    verification_status: Mapped[str] = fields.Selection(
+        ("verified", "risky", "role_account", "guess", "invalid"),
+        default="guess",
+    )
+    confidence: Mapped[int] = fields.Integer(default=0)
+    rejection_reason: Mapped[str] = fields.Char(180, default="")
+    whatsapp_opt_in: Mapped[bool] = fields.Boolean(default=False)
+
+    lead = fields.Many2oneRel("SalesLead", back_populates="decision_maker_ids")
+
+
+class OutreachMessage(CoreBase, TenantMixin):
+    """PDPL-guarded outbound outreach & inbound reply history (Steps 7–8)."""
+
+    __tablename__ = "mod_ai_sales_outreach"
+
+    id: Mapped[UUID] = fields.Id()
+    lead_id: Mapped[UUID] = fields.Many2one("mod_ai_sales_leads", required=True, ondelete="CASCADE")
+    direction: Mapped[str] = fields.Selection(("outbound", "inbound"), default="outbound")
+    channel: Mapped[str] = fields.Selection(("email", "whatsapp", "linkedin"), default="email")
+    subject: Mapped[str] = fields.Char(220, default="")
+    body: Mapped[str] = fields.Text(default="")
+    status: Mapped[str] = fields.Selection(
+        ("draft", "approved", "sent", "replied", "blocked", "suppressed"),
+        default="draft",
+    )
+    evidence_refs_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    linter_errors_json: Mapped[list[str]] = fields.Json(default_factory=list)
+    hitl_thread_id: Mapped[str] = fields.Char(160, default="")
+
+    lead = fields.Many2oneRel("SalesLead", back_populates="outreach_ids")

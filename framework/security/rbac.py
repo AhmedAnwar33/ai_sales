@@ -50,6 +50,9 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[tuple[str, str]]] = {
         ("chatter", "write"),
         ("contacts", "read"),
         ("contacts", "write"),
+        ("ai_sales", "read"),
+        ("ai_sales", "write"),
+        ("ai_sales", "handoff"),
         ("odoo", "read"),
         ("odoo", "sync"),
     ],
@@ -65,6 +68,9 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[tuple[str, str]]] = {
         ("chatter", "write"),
         ("contacts", "read"),
         ("contacts", "write"),
+        ("ai_sales", "read"),
+        ("ai_sales", "write"),
+        ("ai_sales", "handoff"),
         ("odoo", "read"),
     ],
     "member": [
@@ -75,10 +81,13 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[tuple[str, str]]] = {
         ("chatter", "write"),
         ("contacts", "read"),
         ("contacts", "write"),
+        ("ai_sales", "read"),
+        ("ai_sales", "write"),
     ],
     "viewer": [
         ("chatter", "read"),
         ("contacts", "read"),
+        ("ai_sales", "read"),
     ],
 }
 

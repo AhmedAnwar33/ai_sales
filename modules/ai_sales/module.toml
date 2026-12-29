@@ -1,0 +1,27 @@
+name = "ai_sales"
+version = "1.0.0"
+depends = []
+permissions = ["ai_sales:read", "ai_sales:write", "ai_sales:handoff"]
+enabled_by_default = true
+
+[[actions]]
+id = "ai_sales.leads"
+module = "ai_sales"
+path = "ai-sales"
+model = "ai_sales.lead"
+title_key = "ai_sales.leads_title"
+views = ["list", "kanban", "form"]
+default_view = "kanban"
+permission = "ai_sales:read"
+icon = "ti-rocket"
+
+[[actions]]
+id = "ai_sales.campaigns"
+module = "ai_sales"
+path = "ai-sales-campaigns"
+model = "ai_sales.campaign"
+title_key = "ai_sales.campaigns_title"
+views = ["list", "form"]
+default_view = "list"
+permission = "ai_sales:read"
+icon = "ti-target-arrow"
