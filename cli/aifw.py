@@ -54,7 +54,7 @@ module = "{slug}"
 path = "{clean_path}"
 model = "{slug}.item"
 title_key = "{slug}.title"
-views = ["list", "form"]
+views = ["list", "kanban", "form"]
 default_view = "list"
 permission = "{slug}:read"
 """,
@@ -86,7 +86,22 @@ class {class_prefix}Item(CoreBase, TenantMixin):
     (target_dir / "views.py").write_text(
         f"""from __future__ import annotations
 
-from framework.kernel.views import ChoiceOption, Field, FieldGroup, FormView, NotebookTab
+from framework.kernel.views import (
+    ChoiceOption,
+    ColumnDef,
+    Field,
+    FieldGroup,
+    FormView,
+    KanbanView,
+    ListView,
+    NotebookTab,
+)
+
+_STAGES = [
+    ChoiceOption("draft", "مسودة", "Draft", icon="ti-sparkles", color="blue"),
+    ChoiceOption("active", "نشط", "Active", icon="ti-bolt", color="odoo"),
+    ChoiceOption("done", "مكتمل", "Done", icon="ti-circle-check", color="emerald"),
+]
 
 
 def build_item_form_view() -> FormView:
@@ -98,23 +113,9 @@ def build_item_form_view() -> FormView:
         title_field="name",
         title_placeholder="{ar_title}...",
         title_placeholder_en="{en_title}...",
-        statusbar=Field(
-            name="stage",
-            label="الحالة",
-            label_en="Stage",
-            widget="statusbar",
-            choices=[
-                ChoiceOption("draft", "مسودة", "Draft", icon="ti-sparkles"),
-                ChoiceOption("active", "نشط", "Active", icon="ti-bolt"),
-                ChoiceOption("done", "مكتمل", "Done", icon="ti-circle-check"),
-            ],
-        ),
+        statusbar=Field(name="stage", label="الحالة", label_en="Stage", widget="statusbar", choices=list(_STAGES)),
         groups=[
-            FieldGroup(
-                fields=[
-                    Field("name", label="الاسم", label_en="Name", widget="char", required=True),
-                ]
-            )
+            FieldGroup(fields=[Field("name", label="الاسم", label_en="Name", widget="char", required=True)])
         ],
         notebook=[
             NotebookTab(
@@ -125,6 +126,36 @@ def build_item_form_view() -> FormView:
                 fields=[Field("notes", label="ملاحظات", label_en="Notes", widget="textarea")],
             )
         ],
+    )
+
+
+def build_item_list_view() -> ListView:
+    return ListView(
+        id="{slug}.item_list",
+        action_id="{slug}.items",
+        model="{slug}.item",
+        record_url_template="/app/{clean_path}/{{id}}",
+        create_url="/app/{clean_path}/new",
+        filter_field="stage",
+        filters=list(_STAGES),
+        columns=[
+            ColumnDef("name", "الاسم", "Name", widget="link"),
+            ColumnDef("stage", "الحالة", "Stage", widget="badge"),
+        ],
+    )
+
+
+def build_item_kanban_view() -> KanbanView:
+    return KanbanView(
+        id="{slug}.item_kanban",
+        action_id="{slug}.items",
+        model="{slug}.item",
+        group_by_field="stage",
+        title_field="name",
+        record_url_template="/app/{clean_path}/{{id}}",
+        create_url="/app/{clean_path}/new",
+        stages=list(_STAGES),
+        draggable=True,
     )
 """,
         encoding="utf-8",
@@ -185,7 +216,7 @@ from typing import Any
 
 from framework.kernel.hooks import hookimpl
 
-from .views import build_item_form_view
+from .views import build_item_form_view, build_item_kanban_view, build_item_list_view
 
 
 class {class_prefix}Plugin:
@@ -196,6 +227,8 @@ class {class_prefix}Plugin:
     @hookimpl
     def register_views(self, registry: Any) -> None:
         registry.register(build_item_form_view())
+        registry.register_list(build_item_list_view())
+        registry.register_kanban(build_item_kanban_view())
 
 
 def create_plugin() -> {class_prefix}Plugin:

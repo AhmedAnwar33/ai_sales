@@ -1,0 +1,136 @@
+{% set base_path = '/app/' ~ action.resolved_path %}
+{% set stage_palette = {'blue': '#066fd1', 'odoo': '#714b67', 'emerald': '#2fb344', 'orange': '#f76707', 'rose': '#d63939', 'indigo': '#4263eb'} %}
+<section aria-labelledby="view-heading" data-view-id="{{ kanban_view.id }}" data-action-id="{{ action.id }}" data-view-mode="kanban">
+  <div class="toolbar">
+    <div>
+      <h1 id="view-heading" style="margin:0;font-size:1.35rem">{{ _(action.title_key) }}</h1>
+      {% if kanban_view.draggable and kanban_view.move_url_template %}
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-block-start:0.15rem">
+        <i class="ti ti-grip-vertical" aria-hidden="true"></i>
+        <span>{{ 'اسحب البطاقات بين الأعمدة لتحديث المرحلة تلقائياً' if locale == 'ar' else 'Drag cards across stages to update pipeline status automatically' }}</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="toolbar-group">
+      <form
+        method="get"
+        action="{{ base_path }}"
+        hx-get="{{ base_path }}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+        style="display:flex;gap:0.4rem;align-items:center"
+      >
+        <input type="hidden" name="view" value="kanban">
+        <input class="input" type="search" name="q" value="{{ search_query }}" placeholder="{{ _('ui.search_placeholder') }}" aria-label="{{ _('ui.search_placeholder') }}">
+      </form>
+
+      <div class="lang-switch" role="group" aria-label="{{ _('ui.view_mode') }}">
+        <a
+          href="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+          hx-get="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+          hx-target="#app-main"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+        ><i class="ti ti-list" aria-hidden="true"></i> {{ _('ui.view_list') }}</a>
+        <a
+          href="{{ base_path }}?view=kanban{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+          hx-get="{{ base_path }}?view=kanban{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+          hx-target="#app-main"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+          aria-current="true"
+        ><i class="ti ti-layout-kanban" aria-hidden="true"></i> {{ _('ui.view_kanban') }}</a>
+      </div>
+
+      <a
+        class="btn btn-primary"
+        href="{{ kanban_view.create_url }}"
+        hx-get="{{ kanban_view.create_url }}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+      >+ {{ _('ui.new_record') }}</a>
+    </div>
+  </div>
+
+  <div
+    class="o-kanban-board"
+    data-kanban-board="{{ kanban_view.id }}"
+    data-draggable="{{ 'true' if (kanban_view.draggable and kanban_view.move_url_template) else 'false' }}"
+  >
+    {% for stg in kanban_view.stages %}
+    {% set col_records = dict_records | selectattr(kanban_view.group_by_field, 'equalto', stg.value) | list %}
+    <div class="o-kanban-col" data-stage-col="{{ stg.value }}" style="--stage-color: {{ stage_palette.get(stg.color or 'blue', '#066fd1') }}">
+      <header class="o-kanban-col-header">
+        <div class="o-kanban-col-title">
+          {% if stg.icon %}<i class="ti {{ stg.icon }}" aria-hidden="true"></i>{% endif %}
+          <span>{{ tr_label(stg.label, stg.label_en) }}</span>
+        </div>
+        <span class="o-kanban-count" data-stage-count="{{ stg.value }}">{{ col_records | length }}</span>
+      </header>
+
+      <div class="o-kanban-list" data-kanban-list data-stage="{{ stg.value }}">
+        {% for rec in col_records %}
+        {% set rec_url = kanban_view.record_url_template.replace('{id}', rec.get('id', '')) %}
+        {% set move_url = kanban_view.move_url_template.replace('{id}', rec.get('id', '')) if kanban_view.move_url_template else '' %}
+        <article
+          class="o-kanban-card"
+          data-kanban-card
+          data-record-id="{{ rec.get('id', '') }}"
+          data-move-url="{{ move_url }}"
+          {% if kanban_view.draggable and move_url %}draggable="true"{% endif %}
+        >
+          <div class="o-kanban-card-head">
+            <a
+              class="o-kanban-card-title"
+              href="{{ rec_url }}"
+              hx-get="{{ rec_url }}"
+              hx-target="#app-main"
+              hx-swap="outerHTML"
+              hx-push-url="true"
+            >{{ rec.get(kanban_view.title_field, '') }}</a>
+            {% if kanban_view.draggable and move_url %}
+            <span class="o-kanban-grip" aria-hidden="true" title="{{ 'اسحب لتغيير المرحلة' if locale == 'ar' else 'Drag to move stage' }}">
+              <i class="ti ti-grip-vertical"></i>
+            </span>
+            {% endif %}
+          </div>
+
+          {% if kanban_view.subtitle_field and rec.get(kanban_view.subtitle_field) %}
+          <div class="o-kanban-card-sub">{{ rec.get(kanban_view.subtitle_field) }}</div>
+          {% endif %}
+          {% if kanban_view.meta_field and rec.get(kanban_view.meta_field) %}
+          <div class="o-kanban-card-meta">{{ rec.get(kanban_view.meta_field) }}</div>
+          {% endif %}
+
+          {% if kanban_view.tags_field and rec.get(kanban_view.tags_field) %}
+          <div class="o-tag-pills" style="margin-block-start:0.55rem">
+            {% for t in rec.get(kanban_view.tags_field) %}
+            <span class="o-tag-mini" style="--chip-color: {{ stage_palette.get(t.get('color', 'blue'), '#066fd1') }}">{{ t.get('name') }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <footer class="o-kanban-card-foot">
+            {% if kanban_view.owner_field %}
+            <span class="o-kanban-owner">
+              <i class="ti ti-user" aria-hidden="true"></i>
+              <span>{{ rec.get(kanban_view.owner_field) or ('غير محدد' if locale == 'ar' else 'Unassigned') }}</span>
+            </span>
+            {% endif %}
+            {% if kanban_view.count_field %}
+            <span class="o-kanban-metric">
+              <i class="ti {{ kanban_view.count_icon }}" aria-hidden="true"></i>
+              <span>{{ (rec.get(kanban_view.count_field) or []) | length }}</span>
+            </span>
+            {% endif %}
+          </footer>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>

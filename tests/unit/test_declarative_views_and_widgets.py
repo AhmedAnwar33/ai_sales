@@ -6,6 +6,8 @@ from framework.i18n.catalogs import I18nService
 from framework.i18n.context import current_locale_var
 from framework.kernel.errors import AppError
 from framework.kernel.views import (
+    ChoiceOption,
+    ColumnDef,
     Field,
     NotebookTab,
     StatButton,
@@ -14,7 +16,14 @@ from framework.kernel.views import (
     WidgetRegistry,
 )
 from framework.templates.engine import TemplateEngine
-from modules.contacts_demo.views import CONTACT_FORM_VIEW_ID, build_contact_form_view
+from modules.contacts_demo.views import (
+    CONTACT_FORM_VIEW_ID,
+    CONTACT_KANBAN_VIEW_ID,
+    CONTACT_LIST_VIEW_ID,
+    build_contact_form_view,
+    build_contact_kanban_view,
+    build_contact_list_view,
+)
 
 
 @pytest.mark.unit
@@ -156,3 +165,27 @@ def test_declarative_form_view_programmatic_extension_replaces_xml_xpath() -> No
     assert "AI Insights" in html_en
     assert "Deal Value" in html_en
     assert "Save Contact" in html_en
+
+
+@pytest.mark.unit
+def test_declarative_list_and_kanban_views_registration_and_extension() -> None:
+    view_reg = ViewRegistry()
+    view_reg.register_list(build_contact_list_view())
+    view_reg.register_kanban(build_contact_kanban_view())
+
+    # Programmatically extend ListView (add AI score column after company)
+    extended_list = view_reg.extend_list(
+        CONTACT_LIST_VIEW_ID,
+        lambda v: v.insert_column_after("company", ColumnDef("ai_score", "تقييم AI", "AI Score")),
+    )
+    assert [c.name for c in extended_list.columns][:3] == ["full_name", "company", "ai_score"]
+
+    # Programmatically extend KanbanView (add a 4th stage)
+    extended_kanban = view_reg.extend_kanban(
+        CONTACT_KANBAN_VIEW_ID,
+        lambda v: v.add_stage(ChoiceOption("won", "صفقة ناجحة", "Won", icon="ti-trophy", color="emerald")),
+    )
+    assert [s.value for s in extended_kanban.stages] == ["lead", "qualified", "customer", "won"]
+    assert view_reg.get_list_for_action("contacts_demo.contacts") is not None
+    assert view_reg.get_kanban_for_action("contacts_demo.contacts") is not None
+

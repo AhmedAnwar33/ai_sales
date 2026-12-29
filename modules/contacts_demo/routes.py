@@ -304,6 +304,19 @@ async def update_contact_from_web(
     return await _save_contact_from_web(request, ctx=ctx, contact_id=uid)
 
 
+@web_router.post("/app/contacts/{contact_id}/move-stage")
+async def move_contact_stage_from_kanban(
+    contact_id: str,
+    request: Request,
+    stage: str = Form(...),
+    ctx: OrgContext = Depends(require_permission("contacts", "write")),
+) -> dict[str, Any]:
+    uid = _parse_optional_uuid(contact_id)
+    assert uid is not None
+    updated = await _get_service(request).update_stage(actor=ctx, contact_id=uid, stage=stage)
+    return {"id": updated["id"], "stage": updated["stage"]}
+
+
 @web_router.post("/app/contacts/{contact_id}/activities")
 async def add_activity_from_web(
     contact_id: str,

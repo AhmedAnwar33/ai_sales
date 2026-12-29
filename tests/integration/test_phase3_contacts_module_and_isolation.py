@@ -160,6 +160,38 @@ async def test_phase3_contacts_demo_module_crud_rls_events_i18n_and_web(migrated
         assert "Alpha Admin" in detail_view.text
         assert tags[0]["name"] in detail_view.text
 
+        # 5b. Declarative ListView, Quick Filter, KanbanView, and Drag & Drop move-stage under FORCE RLS
+        list_html = await client.get("/app/contacts?view=list", headers=headers_a)
+        assert list_html.status_code == 200
+        assert 'data-view-id="contacts_demo.contact_list"' in list_html.text
+        assert "Eng. Tarek Mansour" in list_html.text
+
+        kanban_html = await client.get("/app/contacts?view=kanban", headers=headers_a)
+        assert kanban_html.status_code == 200
+        assert 'data-view-id="contacts_demo.contact_kanban"' in kanban_html.text
+        assert 'data-draggable="true"' in kanban_html.text
+        assert f"/app/contacts/{contact_id}/move-stage" in kanban_html.text
+
+        move_res = await client.post(
+            f"/app/contacts/{contact_id}/move-stage",
+            headers={**headers_a, "HX-Request": "true"},
+            data={"stage": "customer"},
+        )
+        assert move_res.status_code == 200
+        assert move_res.json()["stage"] == "customer"
+
+        # Cross-tenant move-stage attempt blocked cleanly by FORCE RLS (404)
+        move_cross = await client.post(
+            f"/app/contacts/{contact_id}/move-stage",
+            headers={**headers_b, "HX-Request": "true"},
+            data={"stage": "lead"},
+        )
+        assert move_cross.status_code == 404
+
+        filtered_customer = await client.get("/app/contacts?view=list&stage=customer", headers=headers_a)
+        assert filtered_customer.status_code == 200
+        assert "Eng. Tarek Mansour" in filtered_customer.text
+
         # 6. Cross-Tenant FORCE RLS Isolation Proof on Module Table
         org_b_list = await client.get("/api/v1/contacts", headers=headers_b)
         assert org_b_list.status_code == 200

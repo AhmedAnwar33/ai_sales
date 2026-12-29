@@ -383,6 +383,7 @@ async def app_action_list(
     request: Request,
     view: str | None = None,
     q: str = "",
+    stage: str = "",
     page: int = 1,
 ) -> Response:
     ctx = await _try_resolve_web_ctx(request)
@@ -397,18 +398,66 @@ async def app_action_list(
         return await _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{slug}")
 
     view_mode = view if view in {"list", "kanban"} else action.default_view
-    columns, records = await _load_action_records(request, ctx, action, search_query=q)
     title = i18n.gettext(action.title_key, locale=locale)
+    breadcrumbs = [
+        {"label": i18n.gettext("nav.dashboard", locale=locale), "url": "/app"},
+        {"label": title, "url": f"/app/{action.resolved_path}"},
+    ]
+
+    view_registry = getattr(request.app.state, "view_registry", None)
+    handlers: dict[str, Any] = getattr(request.app.state, "action_handlers", {})
+    handler = handlers.get(action.id)
+
+    if view_registry is not None and handler is not None and hasattr(handler, "load_dict_records"):
+        if view_mode == "kanban":
+            kanban_view = view_registry.get_kanban_for_action(action.id)
+            if kanban_view is not None:
+                dict_records = await handler.load_dict_records(request, ctx, search_query=q)
+                return await _render_dual_mode(
+                    request,
+                    ctx=ctx,
+                    content_template="views/generic_kanban.html",
+                    page_title=title,
+                    active_slug=action.resolved_path,
+                    breadcrumbs=breadcrumbs,
+                    extra_context={
+                        "action": action,
+                        "kanban_view": kanban_view,
+                        "dict_records": dict_records,
+                        "search_query": q,
+                    },
+                )
+        else:
+            list_view = view_registry.get_list_for_action(action.id)
+            if list_view is not None:
+                dict_records = await handler.load_dict_records(request, ctx, search_query=q)
+                active_filter = stage.strip()
+                if active_filter and list_view.filter_field:
+                    dict_records = [r for r in dict_records if r.get(list_view.filter_field) == active_filter]
+                return await _render_dual_mode(
+                    request,
+                    ctx=ctx,
+                    content_template="views/generic_list.html",
+                    page_title=title,
+                    active_slug=action.resolved_path,
+                    breadcrumbs=breadcrumbs,
+                    extra_context={
+                        "action": action,
+                        "list_view": list_view,
+                        "dict_records": dict_records,
+                        "active_filter": active_filter,
+                        "search_query": q,
+                    },
+                )
+
+    columns, records = await _load_action_records(request, ctx, action, search_query=q)
     return await _render_dual_mode(
         request,
         ctx=ctx,
         content_template="views/action_list.html",
         page_title=title,
         active_slug=action.resolved_path,
-        breadcrumbs=[
-            {"label": i18n.gettext("nav.dashboard", locale=locale), "url": "/app"},
-            {"label": title, "url": f"/app/{action.resolved_path}"},
-        ],
+        breadcrumbs=breadcrumbs,
         extra_context={
             "action": action,
             "view_mode": view_mode,

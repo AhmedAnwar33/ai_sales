@@ -7,11 +7,21 @@ from framework.kernel.views import (
     Field,
     FieldGroup,
     FormView,
+    KanbanView,
+    ListView,
     NotebookTab,
     StatButton,
 )
 
 CONTACT_FORM_VIEW_ID = "contacts_demo.contact_form"
+CONTACT_LIST_VIEW_ID = "contacts_demo.contact_list"
+CONTACT_KANBAN_VIEW_ID = "contacts_demo.contact_kanban"
+
+_STAGE_CHOICES: list[ChoiceOption] = [
+    ChoiceOption("lead", "عميل محتمل", "Lead", icon="ti-sparkles", color="blue"),
+    ChoiceOption("qualified", "مؤهل", "Qualified", icon="ti-target-arrow", color="odoo"),
+    ChoiceOption("customer", "عميل فعلي", "Customer", icon="ti-circle-check", color="emerald"),
+]
 
 
 def build_contact_form_view() -> FormView:
@@ -179,4 +189,53 @@ def build_contact_form_view() -> FormView:
         chatter_timeline_field="activities",
         chatter_timeline_label="الأنشطة والمهام (One2many)",
         chatter_timeline_label_en="Activities Timeline",
+    )
+
+
+def build_contact_list_view() -> ListView:
+    """Declarative ListView for `/app/contacts?view=list` with stage filters & relational columns."""
+    return ListView(
+        id=CONTACT_LIST_VIEW_ID,
+        action_id="contacts_demo.contacts",
+        model="contacts_demo.contact",
+        record_url_template="/app/contacts/{id}",
+        create_url="/app/contacts/new",
+        filter_field="stage",
+        filters=list(_STAGE_CHOICES),
+        columns=[
+            ColumnDef("full_name", "الاسم", "Name", widget="link"),
+            ColumnDef("company", "الشركة", "Company"),
+            ColumnDef("owner_name", "المسؤول", "Owner"),
+            ColumnDef("tags", "الوسوم", "Tags", widget="tags"),
+            ColumnDef(
+                "stage",
+                "المرحلة",
+                "Stage",
+                widget="badge",
+                value_map={"lead": "عميل محتمل", "qualified": "مؤهل", "customer": "عميل فعلي"},
+            ),
+            ColumnDef("activities", "الأنشطة", "Activities", widget="count"),
+        ],
+    )
+
+
+def build_contact_kanban_view() -> KanbanView:
+    """Declarative Drag & Drop Pipeline KanbanView for `/app/contacts?view=kanban`."""
+    return KanbanView(
+        id=CONTACT_KANBAN_VIEW_ID,
+        action_id="contacts_demo.contacts",
+        model="contacts_demo.contact",
+        group_by_field="stage",
+        title_field="full_name",
+        subtitle_field="company",
+        meta_field="email",
+        owner_field="owner_name",
+        tags_field="tags",
+        count_field="activities",
+        count_icon="ti-checklist",
+        record_url_template="/app/contacts/{id}",
+        create_url="/app/contacts/new",
+        move_url_template="/app/contacts/{id}/move-stage",
+        stages=list(_STAGE_CHOICES),
+        draggable=True,
     )

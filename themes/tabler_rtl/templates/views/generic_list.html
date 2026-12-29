@@ -1,0 +1,135 @@
+{% set base_path = '/app/' ~ action.resolved_path %}
+<section aria-labelledby="view-heading" data-view-id="{{ list_view.id }}" data-action-id="{{ action.id }}" data-view-mode="list">
+  <div class="toolbar">
+    <h1 id="view-heading" style="margin:0;font-size:1.35rem">{{ _(action.title_key) }}</h1>
+
+    <div class="toolbar-group">
+      {% if list_view.searchable %}
+      <form
+        method="get"
+        action="{{ base_path }}"
+        hx-get="{{ base_path }}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+        style="display:flex;gap:0.4rem;align-items:center"
+      >
+        <input type="hidden" name="view" value="list">
+        {% if active_filter %}<input type="hidden" name="stage" value="{{ active_filter }}">{% endif %}
+        <input class="input" type="search" name="q" value="{{ search_query }}" placeholder="{{ _('ui.search_placeholder') }}" aria-label="{{ _('ui.search_placeholder') }}">
+      </form>
+      {% endif %}
+
+      <div class="lang-switch" role="group" aria-label="{{ _('ui.view_mode') }}">
+        <a
+          href="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_filter %}&stage={{ active_filter | urlencode }}{% endif %}"
+          hx-get="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_filter %}&stage={{ active_filter | urlencode }}{% endif %}"
+          hx-target="#app-main"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+          aria-current="true"
+        ><i class="ti ti-list" aria-hidden="true"></i> {{ _('ui.view_list') }}</a>
+        {% if 'kanban' in action.views %}
+        <a
+          href="{{ base_path }}?view=kanban{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+          hx-get="{{ base_path }}?view=kanban{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+          hx-target="#app-main"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+        ><i class="ti ti-layout-kanban" aria-hidden="true"></i> {{ _('ui.view_kanban') }}</a>
+        {% endif %}
+      </div>
+
+      <a
+        class="btn btn-primary"
+        href="{{ list_view.create_url }}"
+        hx-get="{{ list_view.create_url }}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+      >+ {{ _('ui.new_record') }}</a>
+    </div>
+  </div>
+
+  {% if list_view.filters %}
+  <div class="o-filter-bar" role="group" aria-label="{{ 'تصفية سريعة' if locale == 'ar' else 'Quick filters' }}">
+    <a
+      class="o-filter-pill"
+      href="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+      hx-get="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+      hx-target="#app-main"
+      hx-swap="outerHTML"
+      hx-push-url="true"
+      aria-current="{{ 'true' if not active_filter else 'false' }}"
+    >{{ 'الكل' if locale == 'ar' else 'All' }}</a>
+    {% for flt in list_view.filters %}
+    <a
+      class="o-filter-pill"
+      href="{{ base_path }}?view=list&stage={{ flt.value | urlencode }}{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+      hx-get="{{ base_path }}?view=list&stage={{ flt.value | urlencode }}{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+      hx-target="#app-main"
+      hx-swap="outerHTML"
+      hx-push-url="true"
+      aria-current="{{ 'true' if active_filter == flt.value else 'false' }}"
+    >
+      {% if flt.icon %}<i class="ti {{ flt.icon }}" aria-hidden="true"></i>{% endif %}
+      <span>{{ tr_label(flt.label, flt.label_en) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div tabindex="0" role="region" aria-label="{{ _(action.title_key) }}" class="table-wrapper">
+    <table class="data-table">
+        <thead>
+          <tr>
+            {% for col in list_view.columns %}
+            <th scope="col">{{ tr_label(col.label, col.label_en) }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% set tag_colors = {'blue': '#066fd1', 'odoo': '#714b67', 'emerald': '#2fb344', 'orange': '#f76707', 'rose': '#d63939', 'indigo': '#4263eb'} %}
+          {% for rec in dict_records %}
+          {% set rec_url = list_view.record_url_template.replace('{id}', rec.get('id', '')) %}
+          <tr>
+            {% for col in list_view.columns %}
+            {% set val = rec.get(col.name, '') %}
+            {% if col.widget == 'link' %}
+            <th scope="row">
+              <a
+                href="{{ rec_url }}"
+                hx-get="{{ rec_url }}"
+                hx-target="#app-main"
+                hx-swap="outerHTML"
+                hx-push-url="true"
+              >{{ val }}</a>
+            </th>
+            {% elif col.widget == 'badge' %}
+            <td><span class="badge">{{ col.value_map.get(val, val) if locale == 'ar' else val }}</span></td>
+            {% elif col.widget == 'tags' %}
+            <td>
+              <div class="o-tag-pills">
+                {% for t in (val or []) %}
+                <span class="o-tag-mini" style="--chip-color: {{ tag_colors.get(t.get('color', 'blue'), '#066fd1') }}">{{ t.get('name') }}</span>
+                {% else %}
+                <span style="color:var(--text-muted)">—</span>
+                {% endfor %}
+              </div>
+            </td>
+            {% elif col.widget == 'count' %}
+            <td><span class="badge">{{ (val or []) | length }}</span></td>
+            {% else %}
+            <td>{{ val if val else '—' }}</td>
+            {% endif %}
+            {% endfor %}
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="{{ list_view.columns | length }}" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+</section>

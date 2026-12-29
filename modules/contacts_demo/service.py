@@ -188,6 +188,44 @@ class ContactsService:
             await session.refresh(rec, attribute_names=["owner", "tag_ids", "activity_ids"])
             return self._serialize(rec)
 
+    async def update_stage(
+        self,
+        *,
+        actor: OrgContext,
+        contact_id: UUID,
+        stage: str,
+    ) -> dict[str, Any]:
+        clean_stage = stage.strip().lower()
+        if clean_stage not in {"lead", "qualified", "customer"}:
+            raise AppError(
+                "validation.failed",
+                status_code=422,
+                params={"fields": [{"field": "stage", "message": "المرحلة غير صالحة / Invalid stage."}]},
+            )
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            rec = (await session.execute(select(Contact).where(Contact.id == contact_id))).scalar_one_or_none()
+            if rec is None:
+                raise AppError("contacts.not_found", status_code=404, params={"id": str(contact_id)})
+            old_stage = rec.stage
+            rec.stage = clean_stage
+            await session.flush()
+            payload = self._serialize(rec)
+
+        if self._bus is not None and old_stage != clean_stage:
+            await self._bus.publish(
+                DomainEvent(
+                    name="contacts.stage_changed",
+                    org_id=actor.org_id,
+                    payload={
+                        "contact_id": payload["id"],
+                        "from_stage": old_stage,
+                        "to_stage": clean_stage,
+                        "actor_id": str(actor.user_id),
+                    },
+                )
+            )
+        return payload
+
     async def add_activity(
         self,
         *,

@@ -233,6 +233,79 @@ class FormView:
 
 
 @dataclass(slots=True)
+class ListView:
+    """Declarative Python List/Table View with typed columns, widgets, and quick filters."""
+
+    id: str
+    action_id: str
+    model: str
+    record_url_template: str
+    create_url: str
+    columns: list[ColumnDef] = field(default_factory=list)
+    filter_field: str = ""
+    filters: list[ChoiceOption] = field(default_factory=list)
+    searchable: bool = True
+
+    def clone(self) -> ListView:
+        return copy.deepcopy(self)
+
+    def add_column(self, col: ColumnDef) -> ListView:
+        self.columns.append(col)
+        return self
+
+    def insert_column_after(self, target_name: str, col: ColumnDef) -> ListView:
+        for idx, existing in enumerate(self.columns):
+            if existing.name == target_name:
+                self.columns.insert(idx + 1, col)
+                return self
+        raise AppError(
+            "view.target_field_not_found",
+            status_code=500,
+            params={"view_id": self.id, "field": target_name},
+        )
+
+    def remove_column(self, target_name: str) -> ListView:
+        for idx, existing in enumerate(self.columns):
+            if existing.name == target_name:
+                self.columns.pop(idx)
+                return self
+        raise AppError(
+            "view.target_field_not_found",
+            status_code=500,
+            params={"view_id": self.id, "field": target_name},
+        )
+
+
+@dataclass(slots=True)
+class KanbanView:
+    """Declarative Pipeline Kanban View with Drag & Drop stage transitions (SortableJS + HTMX)."""
+
+    id: str
+    action_id: str
+    model: str
+    group_by_field: str
+    title_field: str
+    record_url_template: str
+    create_url: str
+    stages: list[ChoiceOption] = field(default_factory=list)
+    subtitle_field: str = ""
+    meta_field: str = ""
+    owner_field: str = ""
+    tags_field: str = ""
+    count_field: str = ""
+    count_icon: str = "ti-checklist"
+    move_url_template: str = ""
+    draggable: bool = True
+
+    def clone(self) -> KanbanView:
+        return copy.deepcopy(self)
+
+    def add_stage(self, stage: ChoiceOption) -> KanbanView:
+        self.stages.append(stage)
+        return self
+
+
+@dataclass(slots=True)
 class WidgetDefinition:
     """Metadata mapping a declarative widget name to its Jinja2 partial template."""
 
@@ -294,10 +367,12 @@ class WidgetRegistry:
 
 
 class ViewRegistry:
-    """Central registry for declarative FormViews with Odoo-style programmatic inheritance."""
+    """Central registry for declarative FormViews, ListViews, and KanbanViews with programmatic inheritance."""
 
     def __init__(self) -> None:
         self._views: dict[str, FormView] = {}
+        self._list_views: dict[str, ListView] = {}
+        self._kanban_views: dict[str, KanbanView] = {}
 
     def register(self, view: FormView) -> None:
         if not view.id.strip():
@@ -320,3 +395,53 @@ class ViewRegistry:
 
     def list_views(self) -> list[FormView]:
         return list(self._views.values())
+
+    # --- ListView ---
+    def register_list(self, view: ListView) -> None:
+        if not view.id.strip():
+            raise AppError("view.invalid_id", status_code=500)
+        self._list_views[view.id] = view.clone()
+
+    def get_list(self, view_id: str) -> ListView | None:
+        return self._list_views.get(view_id)
+
+    def get_list_for_action(self, action_id: str) -> ListView | None:
+        for v in self._list_views.values():
+            if v.action_id == action_id:
+                return v
+        return None
+
+    def extend_list(self, view_id: str, mutator: Callable[[ListView], None]) -> ListView:
+        view = self._list_views.get(view_id)
+        if view is None:
+            raise AppError("view.not_found", status_code=404, params={"view_id": view_id})
+        mutator(view)
+        return view
+
+    def list_list_views(self) -> list[ListView]:
+        return list(self._list_views.values())
+
+    # --- KanbanView ---
+    def register_kanban(self, view: KanbanView) -> None:
+        if not view.id.strip():
+            raise AppError("view.invalid_id", status_code=500)
+        self._kanban_views[view.id] = view.clone()
+
+    def get_kanban(self, view_id: str) -> KanbanView | None:
+        return self._kanban_views.get(view_id)
+
+    def get_kanban_for_action(self, action_id: str) -> KanbanView | None:
+        for v in self._kanban_views.values():
+            if v.action_id == action_id:
+                return v
+        return None
+
+    def extend_kanban(self, view_id: str, mutator: Callable[[KanbanView], None]) -> KanbanView:
+        view = self._kanban_views.get(view_id)
+        if view is None:
+            raise AppError("view.not_found", status_code=404, params={"view_id": view_id})
+        mutator(view)
+        return view
+
+    def list_kanban_views(self) -> list[KanbanView]:
+        return list(self._kanban_views.values())
