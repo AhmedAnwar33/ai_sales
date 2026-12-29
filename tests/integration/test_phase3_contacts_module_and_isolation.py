@@ -175,7 +175,9 @@ async def test_phase3_disabling_or_removing_contacts_demo_keeps_core_100_percent
             health = await client.get("/health")
             assert health.status_code == 200
             assert health.json()["status"] == "ok"
-            assert health.json()["modules"] == []
+            assert "contacts_demo" not in health.json()["modules"]
+            if mode_cfg.modules_dir == str(tmp_path):
+                assert health.json()["modules"] == []
 
             # Module API route is absent (404), core routes still work cleanly
             assert (await client.get("/api/v1/contacts")).status_code == 404

@@ -20,5 +20,26 @@ services:
       timeout: 5s
       retries: 5
 
+  app:
+    profiles: ["full"]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      AUTH_ENFORCE_JWT: "true"
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      FERNET_MASTER_KEY: ${FERNET_MASTER_KEY:?Set FERNET_MASTER_KEY}
+      DATABASE_URL: postgresql+psycopg://app_user:${APP_USER_PASSWORD:?Set APP_USER_PASSWORD}@postgres:5432/${POSTGRES_DB:-ai_first_platform}
+      DATABASE_OWNER_URL: postgresql+psycopg://app_owner:${APP_OWNER_PASSWORD:?Set APP_OWNER_PASSWORD}@postgres:5432/${POSTGRES_DB:-ai_first_platform}
+      DATABASE_ADMIN_URL: postgresql+psycopg://app_admin:${APP_ADMIN_PASSWORD:?Set APP_ADMIN_PASSWORD}@postgres:5432/${POSTGRES_DB:-ai_first_platform}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "${APP_PORT:-8090}:8080"
+
 volumes:
   pgdata:

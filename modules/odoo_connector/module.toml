@@ -1,0 +1,16 @@
+name = "odoo_connector"
+version = "0.1.0"
+depends = []
+permissions = ["odoo:read", "odoo:sync"]
+enabled_by_default = true
+
+[[actions]]
+id = "odoo_connector.sync"
+module = "odoo_connector"
+path = "odoo-sync"
+model = "odoo.connection"
+title_key = "odoo.title"
+views = ["list", "form"]
+default_view = "list"
+permission = "contacts:read"
+icon = "ti-plug-connected"
