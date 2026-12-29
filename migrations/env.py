@@ -9,6 +9,7 @@ from sqlalchemy import engine_from_config, pool
 
 from framework.runtime.config import get_settings
 from framework.runtime.db import CoreBase
+from framework.security import models as _security_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

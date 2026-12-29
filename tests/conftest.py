@@ -9,25 +9,73 @@ from alembic import command
 from alembic.config import Config
 
 TEST_DB_NAME = "ai_first_platform_test"
+TEST_APP_ROLE = "ai_first_app_user"
+TEST_APP_PASS = "ai_first_test_pw"
+
 ADMIN_BASE = os.environ.get("TEST_ADMIN_DB_BASE", "postgresql://odoo17:ahmed@127.0.0.1:5432")
-TEST_DB_URL = f"postgresql+psycopg://odoo17:ahmed@127.0.0.1:5432/{TEST_DB_NAME}"
+TEST_OWNER_DB_URL = f"postgresql+psycopg://odoo17:ahmed@127.0.0.1:5432/{TEST_DB_NAME}"
+TEST_APP_DB_URL = f"postgresql+psycopg://{TEST_APP_ROLE}:{TEST_APP_PASS}@127.0.0.1:5432/{TEST_DB_NAME}"
 
 os.environ["APP_ENV"] = "test"
-os.environ.setdefault("DATABASE_URL", TEST_DB_URL)
-os.environ.setdefault("DATABASE_OWNER_URL", TEST_DB_URL)
-os.environ.setdefault("DATABASE_ADMIN_URL", TEST_DB_URL)
+os.environ["DATABASE_URL"] = TEST_APP_DB_URL
+os.environ["DATABASE_OWNER_URL"] = TEST_OWNER_DB_URL
+os.environ["DATABASE_ADMIN_URL"] = TEST_OWNER_DB_URL
+
+
+def _ensure_test_db_and_nobyassrls_role() -> None:
+    """Create isolated test DB and a genuine NOSUPERUSER NOBYPASSRLS runtime role."""
+    with psycopg.connect(f"{ADMIN_BASE}/postgres", autocommit=True) as conn:
+        db_exists = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (TEST_DB_NAME,)).fetchone()
+        if not db_exists:
+            conn.execute(f'CREATE DATABASE "{TEST_DB_NAME}"')
+
+        role_exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (TEST_APP_ROLE,)).fetchone()
+        if not role_exists:
+            conn.execute(
+                f"CREATE ROLE {TEST_APP_ROLE} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS "
+                f"PASSWORD '{TEST_APP_PASS}'"
+            )
+        else:
+            conn.execute(
+                f"ALTER ROLE {TEST_APP_ROLE} WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS "
+                f"PASSWORD '{TEST_APP_PASS}'"
+            )
+
+
+def _grant_app_role_privileges_and_clean() -> None:
+    """Grant minimal DML privileges to NOBYPASSRLS runtime role and clear test tables for clean runs."""
+    with psycopg.connect(f"{ADMIN_BASE}/{TEST_DB_NAME}", autocommit=True) as conn:
+        conn.execute(f"GRANT USAGE ON SCHEMA public TO {TEST_APP_ROLE}")
+        conn.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {TEST_APP_ROLE}")
+        conn.execute(f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {TEST_APP_ROLE}")
+        conn.execute(
+            """
+            TRUNCATE TABLE
+                audit_logs,
+                tenant_secrets,
+                api_keys,
+                role_permissions,
+                refresh_tokens,
+                memberships,
+                users,
+                organizations
+            RESTART IDENTITY CASCADE
+            """
+        )
 
 
 @pytest.fixture(scope="session")
 def migrated_test_db() -> str:
-    """Ensure isolated PostgreSQL 16 test database exists and Alembic heads are applied cleanly."""
-    with psycopg.connect(f"{ADMIN_BASE}/postgres", autocommit=True) as conn:
-        exists = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (TEST_DB_NAME,)).fetchone()
-        if not exists:
-            conn.execute(f'CREATE DATABASE "{TEST_DB_NAME}"')
+    """
+    Ensure isolated PostgreSQL 16 test DB exists, Alembic heads are applied as owner,
+    and return the NOBYPASSRLS runtime connection URL so FORCE RLS is genuinely tested.
+    """
+    _ensure_test_db_and_nobyassrls_role()
 
     root = Path(__file__).resolve().parents[1]
     alembic_cfg = Config(str(root / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(root / "migrations"))
     command.upgrade(alembic_cfg, "heads")
-    return TEST_DB_URL
+
+    _grant_app_role_privileges_and_clean()
+    return TEST_APP_DB_URL
