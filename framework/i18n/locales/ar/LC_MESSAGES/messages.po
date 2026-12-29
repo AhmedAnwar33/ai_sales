@@ -173,3 +173,66 @@ msgstr "ليس لديك الصلاحية اللازمة لتنفيذ هذا ال
 
 msgid "validation.failed"
 msgstr "بعض الحقول المدخلة غير صالحة أو ناقصة."
+
+msgid "perm.group_core"
+msgstr "النواة والأمان"
+
+msgid "perm.group_ai"
+msgstr "محرك الذكاء الاصطناعي"
+
+msgid "users.tabs_label"
+msgstr "تبويبات المستخدم"
+
+msgid "users.tab_profile"
+msgstr "البيانات الأساسية"
+
+msgid "users.tab_companies"
+msgstr "الشركات المسموح بها"
+
+msgid "users.tab_module_rights"
+msgstr "صلاحيات الوحدات"
+
+msgid "users.full_name"
+msgstr "الاسم الكامل"
+
+msgid "users.phone"
+msgstr "رقم الهاتف"
+
+msgid "users.timezone"
+msgstr "المنطقة الزمنية"
+
+msgid "users.optional_keep"
+msgstr "اتركه فارغاً للإبقاء على الحالية"
+
+msgid "users.is_active"
+msgstr "الحساب نشط"
+
+msgid "users.companies_hint"
+msgstr "حدد الشركات التي يمكن لهذا المستخدم العمل عليها، واختر الشركة الافتراضية ودوره في كل شركة."
+
+msgid "users.col_allowed"
+msgstr "مسموح"
+
+msgid "users.col_default"
+msgstr "افتراضي"
+
+msgid "users.col_company"
+msgstr "الشركة"
+
+msgid "users.col_role"
+msgstr "الدور"
+
+msgid "users.col_job_title"
+msgstr "المسمى الوظيفي"
+
+msgid "users.col_department"
+msgstr "القسم"
+
+msgid "users.permissions_hint"
+msgstr "صلاحيات كل وحدة مفعّلة في المنصة (تُقرأ تلقائياً من module.toml وتُحفظ في PyCasbin)."
+
+msgid "users.enable_custom_perms"
+msgstr "تفعيل صلاحيات مخصصة لهذا المستخدم"
+
+msgid "users.save_user"
+msgstr "حفظ المستخدم والصلاحيات"

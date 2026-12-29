@@ -665,6 +665,48 @@ dialog::backdrop {
   transform: scale(1.1);
 }
 
+/* Odoo-Style Form Notebook Tabs */
+.odoo-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-block-end: 1px solid var(--border-subtle);
+  margin-block-end: 1rem;
+  flex-wrap: wrap;
+}
+
+.odoo-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid transparent;
+  border-block-end: 2px solid transparent;
+  border-start-start-radius: var(--radius);
+  border-start-end-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.odoo-tab-btn:hover {
+  color: var(--text-main);
+  background: var(--bg-surface-alt);
+}
+
+.odoo-tab-btn[aria-selected="true"] {
+  color: var(--accent);
+  border-block-end-color: var(--accent);
+  background: var(--bg-surface);
+}
+
+:root[data-bs-theme="dark"] .odoo-tab-btn[aria-selected="true"] {
+  color: color-mix(in srgb, var(--accent) 45%, #ffffff);
+}
+
 @media (max-width: 860px) {
   .app-layout {
     grid-template-columns: 1fr;

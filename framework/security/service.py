@@ -258,7 +258,9 @@ class AuthService:
         role = str(claims.get("role") or "viewer")
         is_superadmin = bool(claims.get("is_superadmin", False))
         async with tenant_transaction(org_id, self._sf) as session:
-            perms = await self.rbac.list_permissions_for_role(session, org_id, role)
+            perms, _ = await self.rbac.list_effective_permissions(
+                session, org_id=org_id, role=role, user_id=user_id
+            )
         return OrgContext(
             user_id=user_id,
             org_id=org_id,
@@ -266,6 +268,320 @@ class AuthService:
             is_superadmin=is_superadmin,
             permissions=perms,
         )
+
+    async def list_user_organizations(self, user_id: UUID) -> list[dict[str, Any]]:
+        async with unscoped_transaction(self._sf) as session:
+            user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+            default_org_id = user.default_org_id if user else None
+            rows = (
+                await session.execute(
+                    select(Organization.id, Organization.slug, Organization.name, Membership.role)
+                    .join(Membership, Membership.org_id == Organization.id)
+                    .where(
+                        Membership.user_id == user_id,
+                        Membership.is_active.is_(True),
+                        Organization.is_active.is_(True),
+                    )
+                    .order_by(Organization.name.asc())
+                )
+            ).all()
+        return [
+            {
+                "org_id": str(r[0]),
+                "slug": r[1],
+                "name": r[2],
+                "role": r[3],
+                "is_default": default_org_id == r[0],
+            }
+            for r in rows
+        ]
+
+    async def switch_organization(self, *, user_id: UUID, target_org_id: UUID) -> dict[str, Any]:
+        async with unscoped_transaction(self._sf) as session:
+            user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+            if user is None or not user.is_active:
+                raise AppError("auth.invalid_credentials", status_code=401)
+            membership = (
+                await session.execute(
+                    select(Membership)
+                    .join(Organization, Organization.id == Membership.org_id)
+                    .where(
+                        Membership.user_id == user_id,
+                        Membership.org_id == target_org_id,
+                        Membership.is_active.is_(True),
+                        Organization.is_active.is_(True),
+                    )
+                )
+            ).scalar_one_or_none()
+            if membership is None:
+                raise AppError("auth.no_active_membership", status_code=403)
+            access_token = create_access_token(
+                user_id=user.id,
+                org_id=membership.org_id,
+                role=membership.role,
+                is_superadmin=user.is_superadmin,
+                cfg=self._cfg,
+            )
+            role = membership.role
+
+        async with tenant_transaction(target_org_id, self._sf) as session:
+            await self.record_audit(
+                session,
+                org_id=target_org_id,
+                actor_user_id=user_id,
+                action="auth.org_switched",
+                resource="organization",
+                resource_id=str(target_org_id),
+            )
+        return {"access_token": access_token, "org_id": str(target_org_id), "role": role}
+
+    async def _manageable_orgs(self, session: AsyncSession, actor: OrgContext) -> list[Organization]:
+        stmt = select(Organization).where(Organization.is_active.is_(True)).order_by(Organization.name.asc())
+        if not actor.is_superadmin:
+            stmt = (
+                stmt.join(Membership, Membership.org_id == Organization.id)
+                .where(
+                    Membership.user_id == actor.user_id,
+                    Membership.is_active.is_(True),
+                    Membership.role == "tenant_admin",
+                )
+            )
+        return list((await session.execute(stmt)).scalars().all())
+
+    async def get_user_access_profile(
+        self,
+        *,
+        actor: OrgContext,
+        target_user_id: UUID | None,
+    ) -> dict[str, Any]:
+        """Load Odoo-style User form data: profile + allowed organizations + per-module PyCasbin permissions."""
+        async with unscoped_transaction(self._sf) as session:
+            orgs = await self._manageable_orgs(session, actor)
+            if not any(o.id == actor.org_id for o in orgs):
+                cur_org = (
+                    await session.execute(select(Organization).where(Organization.id == actor.org_id))
+                ).scalar_one_or_none()
+                if cur_org is not None:
+                    orgs.insert(0, cur_org)
+
+            user_data: dict[str, Any] = {
+                "user_id": "",
+                "email": "",
+                "full_name": "",
+                "phone": "",
+                "locale": "ar",
+                "timezone": "Africa/Cairo",
+                "default_org_id": str(actor.org_id),
+                "is_active": True,
+                "is_superadmin": False,
+            }
+            memberships_by_org: dict[str, dict[str, Any]] = {}
+            active_role = "member"
+
+            if target_user_id is not None:
+                user = (await session.execute(select(User).where(User.id == target_user_id))).scalar_one_or_none()
+                if user is None:
+                    raise AppError("users.not_found", status_code=404, params={"user_id": str(target_user_id)})
+                user_data = {
+                    "user_id": str(user.id),
+                    "email": user.email,
+                    "full_name": user.full_name,
+                    "phone": user.phone,
+                    "locale": user.locale,
+                    "timezone": user.timezone,
+                    "default_org_id": str(user.default_org_id or actor.org_id),
+                    "is_active": user.is_active,
+                    "is_superadmin": user.is_superadmin,
+                }
+                m_rows = (
+                    await session.execute(select(Membership).where(Membership.user_id == user.id))
+                ).scalars().all()
+                for m in m_rows:
+                    memberships_by_org[str(m.org_id)] = {
+                        "role": m.role,
+                        "job_title": m.job_title,
+                        "department": m.department,
+                        "is_active": m.is_active,
+                    }
+                    if m.org_id == actor.org_id:
+                        active_role = m.role
+
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            eff_perms, is_custom = await self.rbac.list_effective_permissions(
+                session,
+                org_id=actor.org_id,
+                role=active_role,
+                user_id=target_user_id,
+            )
+
+        return {
+            "user": user_data,
+            "manageable_orgs": [
+                {"org_id": str(o.id), "slug": o.slug, "name": o.name, "currency": o.currency}
+                for o in orgs
+            ],
+            "memberships_by_org": memberships_by_org,
+            "effective_permissions": sorted(eff_perms),
+            "is_custom_permissions": is_custom,
+        }
+
+    async def save_user_access_profile(
+        self,
+        *,
+        actor: OrgContext,
+        target_user_id: UUID | None,
+        email: str,
+        full_name: str,
+        phone: str = "",
+        locale: str = "ar",
+        timezone_name: str = "Africa/Cairo",
+        password: str = "",
+        is_active: bool = True,
+        default_org_id: UUID | None = None,
+        org_assignments: list[dict[str, Any]] | None = None,
+        module_permissions: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Atomically save User profile, multi-company Memberships, and per-user PyCasbin module permissions."""
+        norm_email = email.strip().lower()
+        clean_name = full_name.strip()
+        assignments = org_assignments or [{"org_id": actor.org_id, "role": "member", "job_title": "", "department": ""}]
+
+        async with unscoped_transaction(self._sf) as session:
+            allowed_org_ids = {o.id for o in await self._manageable_orgs(session, actor)} | {actor.org_id}
+            user = await self._upsert_user_record(
+                session,
+                target_user_id=target_user_id,
+                email=norm_email,
+                full_name=clean_name,
+                phone=phone.strip(),
+                locale=locale.strip() or "ar",
+                timezone_name=timezone_name.strip() or "Africa/Cairo",
+                password=password,
+                is_active=is_active,
+                default_org_id=default_org_id or actor.org_id,
+            )
+            await self._sync_user_memberships(
+                session,
+                actor=actor,
+                user_id=user.id,
+                allowed_org_ids=allowed_org_ids,
+                assignments=assignments,
+            )
+            uid = user.id
+
+        saved_perms: list[str] = []
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            if module_permissions is not None:
+                saved_perms = await self.rbac.set_user_permissions(
+                    session, org_id=actor.org_id, user_id=uid, permissions=module_permissions
+                )
+            await self.record_audit(
+                session,
+                org_id=actor.org_id,
+                actor_user_id=actor.user_id,
+                action="users.access_updated" if target_user_id else "users.created",
+                resource="user",
+                resource_id=str(uid),
+                metadata={"email": norm_email, "orgs_count": len(assignments), "perms_count": len(saved_perms)},
+            )
+        return {"user_id": str(uid), "email": norm_email, "full_name": clean_name, "permissions": saved_perms}
+
+    async def _upsert_user_record(
+        self,
+        session: AsyncSession,
+        *,
+        target_user_id: UUID | None,
+        email: str,
+        full_name: str,
+        phone: str,
+        locale: str,
+        timezone_name: str,
+        password: str,
+        is_active: bool,
+        default_org_id: UUID,
+    ) -> User:
+        if target_user_id is None:
+            dup = (await session.execute(select(User.id).where(User.email == email))).scalar_one_or_none()
+            if dup is not None:
+                raise AppError("auth.email_exists", status_code=409, params={"email": email})
+            user = User(
+                email=email,
+                full_name=full_name,
+                password_hash=hash_password(password),
+                phone=phone,
+                locale=locale,
+                timezone=timezone_name,
+                default_org_id=default_org_id,
+                is_active=is_active,
+            )
+            session.add(user)
+            await session.flush()
+            return user
+
+        existing_user = (
+            await session.execute(select(User).where(User.id == target_user_id))
+        ).scalar_one_or_none()
+        if existing_user is None:
+            raise AppError("users.not_found", status_code=404)
+        existing_user.email = email
+        existing_user.full_name = full_name
+        existing_user.phone = phone
+        existing_user.locale = locale
+        existing_user.timezone = timezone_name
+        existing_user.is_active = is_active
+        existing_user.default_org_id = default_org_id
+        if password.strip():
+            existing_user.password_hash = hash_password(password.strip())
+        await session.flush()
+        return existing_user
+
+    async def _sync_user_memberships(
+        self,
+        session: AsyncSession,
+        *,
+        actor: OrgContext,
+        user_id: UUID,
+        allowed_org_ids: set[UUID],
+        assignments: list[dict[str, Any]],
+    ) -> None:
+        existing_rows = (
+            await session.execute(
+                select(Membership).where(Membership.user_id == user_id, Membership.org_id.in_(allowed_org_ids))
+            )
+        ).scalars().all()
+        existing_map = {m.org_id: m for m in existing_rows}
+        selected_org_ids: set[UUID] = set()
+
+        for item in assignments:
+            oid = UUID(str(item["org_id"]))
+            if oid not in allowed_org_ids:
+                continue
+            selected_org_ids.add(oid)
+            role = str(item.get("role") or "member")
+            job_title = str(item.get("job_title") or "").strip()
+            department = str(item.get("department") or "").strip()
+            if oid in existing_map:
+                m = existing_map[oid]
+                m.role = role
+                m.job_title = job_title
+                m.department = department
+                m.is_active = True
+            else:
+                session.add(
+                    Membership(
+                        user_id=user_id,
+                        org_id=oid,
+                        role=role,
+                        job_title=job_title,
+                        department=department,
+                        invited_by_user_id=actor.user_id,
+                        is_active=True,
+                    )
+                )
+
+        for oid, m in existing_map.items():
+            if oid not in selected_org_ids:
+                m.is_active = False
 
     async def create_user_in_org(
         self,

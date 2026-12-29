@@ -80,6 +80,24 @@ class SafeModelView(ModelView):
 
 
 class OrganizationAdminView(SafeModelView):
+    fields = [
+        "id",
+        "slug",
+        "name",
+        "plan_tier",
+        "default_locale",
+        "timezone",
+        "currency",
+        "logo_url",
+        "domain",
+        "max_users",
+        "ai_monthly_budget_usd",
+        "settings_json",
+        "is_active",
+        "created_at",
+        "updated_at",
+    ]
+    exclude_fields_from_list = ["logo_url", "domain", "settings_json", "updated_at"]
     exclude_fields_from_create = ["id", "created_at", "updated_at"]
     exclude_fields_from_edit = ["id", "created_at", "updated_at"]
 
@@ -99,9 +117,35 @@ class OrganizationAdminView(SafeModelView):
 
 
 class UserAdminView(SafeModelView):
-    exclude_fields_from_list = ["password_hash"]
+    fields = [
+        "id",
+        "email",
+        "full_name",
+        "password_hash",
+        "phone",
+        "avatar_url",
+        "locale",
+        "timezone",
+        "default_organization",
+        "memberships",
+        "mfa_enabled",
+        "is_active",
+        "is_superadmin",
+        "email_verified_at",
+        "last_login_at",
+        "created_at",
+        "updated_at",
+    ]
+    exclude_fields_from_list = [
+        "password_hash",
+        "avatar_url",
+        "timezone",
+        "mfa_enabled",
+        "email_verified_at",
+        "updated_at",
+    ]
     exclude_fields_from_detail = ["password_hash"]
-    exclude_fields_from_create = ["id", "last_login_at", "created_at", "updated_at"]
+    exclude_fields_from_create = ["id", "memberships", "last_login_at", "created_at", "updated_at"]
     exclude_fields_from_edit = ["id", "last_login_at", "created_at", "updated_at"]
 
     async def validate(self, request: Request, data: dict[str, Any]) -> None:
@@ -130,11 +174,15 @@ class MembershipAdminView(SafeModelView):
         "user",
         "organization",
         EnumField("role", choices=[(r, r) for r in _VALID_ROLES], required=True),
+        "job_title",
+        "department",
+        "invited_by",
         "is_active",
         "created_at",
+        "updated_at",
     ]
-    exclude_fields_from_create = ["id", "created_at"]
-    exclude_fields_from_edit = ["id", "created_at"]
+    exclude_fields_from_create = ["id", "created_at", "updated_at"]
+    exclude_fields_from_edit = ["id", "created_at", "updated_at"]
 
     async def validate(self, request: Request, data: dict[str, Any]) -> None:
         errors: dict[str | int, Any] = {}

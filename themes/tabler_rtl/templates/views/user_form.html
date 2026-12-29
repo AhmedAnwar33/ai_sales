@@ -1,0 +1,160 @@
+<section aria-labelledby="user-form-heading" data-action-id="core.users" data-form-mode="{{ form_mode }}" x-data="{ tab: 'profile' }">
+  <div class="toolbar">
+    <h1 id="user-form-heading" style="margin:0">
+      {% if form_mode == 'create' %}
+      {{ _('ui.create_record') }} — {{ _('nav.users') }}
+      {% else %}
+      {{ profile.user.full_name }} <span style="font-size:0.85rem;color:var(--text-muted)">({{ profile.user.email }})</span>
+      {% endif %}
+    </h1>
+    <a
+      class="btn"
+      href="/app/users"
+      hx-get="/app/users"
+      hx-target="#app-main"
+      hx-swap="outerHTML"
+      hx-push-url="true"
+    >
+      <i class="ti ti-arrow-back-up" aria-hidden="true"></i>
+      <span>{{ _('ui.back_to_list') }}</span>
+    </a>
+  </div>
+
+  <form method="post" action="{{ form_action }}" hx-post="{{ form_action }}" novalidate>
+    <div class="odoo-tabs" role="tablist" aria-label="{{ _('users.tabs_label') }}">
+      <button type="button" role="tab" class="odoo-tab-btn" :aria-selected="tab === 'profile'" @click="tab = 'profile'">
+        <i class="ti ti-user" aria-hidden="true"></i>
+        <span>{{ _('users.tab_profile') }}</span>
+      </button>
+      <button type="button" role="tab" class="odoo-tab-btn" :aria-selected="tab === 'companies'" @click="tab = 'companies'">
+        <i class="ti ti-building" aria-hidden="true"></i>
+        <span>{{ _('users.tab_companies') }}</span>
+      </button>
+      <button type="button" role="tab" class="odoo-tab-btn" :aria-selected="tab === 'permissions'" @click="tab = 'permissions'">
+        <i class="ti ti-shield-check" aria-hidden="true"></i>
+        <span>{{ _('users.tab_module_rights') }}</span>
+      </button>
+    </div>
+
+    <!-- Tab 1: Basic Profile -->
+    <div class="card" x-show="tab === 'profile'" style="margin-block-end:1rem">
+      <div class="card-grid" style="margin-block-end:0">
+        <div class="form-field">
+          <label for="u_full_name">{{ _('users.full_name') }}</label>
+          <input class="input" type="text" id="u_full_name" name="full_name" autocomplete="name" value="{{ profile.user.full_name }}" required>
+        </div>
+        <div class="form-field">
+          <label for="u_email">{{ _('auth.email') }}</label>
+          <input class="input" type="email" id="u_email" name="email" autocomplete="email" spellcheck="false" value="{{ profile.user.email }}" required>
+        </div>
+        <div class="form-field">
+          <label for="u_phone">{{ _('users.phone') }}</label>
+          <input class="input" type="tel" id="u_phone" name="phone" autocomplete="tel" value="{{ profile.user.phone }}">
+        </div>
+        <div class="form-field">
+          <label for="u_password">{{ _('auth.password') }} {% if form_mode != 'create' %}({{ _('users.optional_keep') }}){% endif %}</label>
+          <input class="input" type="password" id="u_password" name="password" autocomplete="new-password" {% if form_mode == 'create' %}required{% endif %}>
+        </div>
+        <div class="form-field">
+          <label for="u_locale">{{ _('ui.language') }}</label>
+          <select class="input" id="u_locale" name="locale">
+            <option value="ar" {% if profile.user.locale == 'ar' %}selected{% endif %}>العربية (RTL)</option>
+            <option value="en" {% if profile.user.locale == 'en' %}selected{% endif %}>English (LTR)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="u_timezone">{{ _('users.timezone') }}</label>
+          <input class="input" type="text" id="u_timezone" name="timezone" value="{{ profile.user.timezone }}">
+        </div>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:0.5rem;margin-block-start:0.5rem;font-weight:600">
+        <input type="checkbox" name="is_active" {% if profile.user.is_active %}checked{% endif %}>
+        <span>{{ _('users.is_active') }}</span>
+      </label>
+    </div>
+
+    <!-- Tab 2: Multi-Companies (Odoo Allowed Companies inside User Form) -->
+    <div class="card" x-show="tab === 'companies'" style="margin-block-end:1rem">
+      <p style="margin-block-start:0;color:var(--text-muted)">{{ _('users.companies_hint') }}</p>
+      <div tabindex="0" role="region" aria-label="{{ _('users.tab_companies') }}" class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ _('users.col_allowed') }}</th>
+              <th scope="col">{{ _('users.col_default') }}</th>
+              <th scope="col">{{ _('users.col_company') }}</th>
+              <th scope="col">{{ _('users.col_role') }}</th>
+              <th scope="col">{{ _('users.col_job_title') }}</th>
+              <th scope="col">{{ _('users.col_department') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for org in profile.manageable_orgs %}
+            {% set mem = profile.memberships_by_org.get(org.org_id) %}
+            {% set is_assigned = (mem and mem.is_active) or (form_mode == 'create' and org.org_id == profile.user.default_org_id) %}
+            <tr>
+              <td>
+                <input type="checkbox" name="org_ids" value="{{ org.org_id }}" aria-label="{{ org.name }}" {% if is_assigned %}checked{% endif %}>
+              </td>
+              <td>
+                <input type="radio" name="default_org_id" value="{{ org.org_id }}" aria-label="Default {{ org.name }}" {% if profile.user.default_org_id == org.org_id %}checked{% endif %}>
+              </td>
+              <th scope="row">{{ org.name }} <span style="color:var(--text-muted);font-weight:400">({{ org.slug }})</span></th>
+              <td>
+                <select class="input" name="role_{{ org.org_id }}" style="padding:0.35rem 0.55rem">
+                  {% for r in roles_list %}
+                  <option value="{{ r }}" {% if (mem and mem.role == r) or (not mem and r == 'member') %}selected{% endif %}>{{ r }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td>
+                <input class="input" type="text" name="job_title_{{ org.org_id }}" value="{{ mem.job_title if mem else '' }}" style="padding:0.35rem 0.55rem">
+              </td>
+              <td>
+                <input class="input" type="text" name="department_{{ org.org_id }}" value="{{ mem.department if mem else '' }}" style="padding:0.35rem 0.55rem">
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 3: Dynamic Module Access Rights (Auto-discovered from Core + loaded modules) -->
+    <div class="card" x-show="tab === 'permissions'" style="margin-block-end:1rem">
+      <div class="toolbar" style="margin-block-end:0.85rem">
+        <p style="margin:0;color:var(--text-muted)">{{ _('users.permissions_hint') }}</p>
+        <label style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:700">
+          <input type="checkbox" name="customize_permissions" {% if profile.is_custom_permissions %}checked{% endif %}>
+          <span>{{ _('users.enable_custom_perms') }}</span>
+        </label>
+      </div>
+
+      <div class="card-grid" style="margin-block-end:0">
+        {% for grp in permission_groups %}
+        <fieldset class="card" style="margin:0;background:var(--bg-surface-alt)">
+          <legend style="font-weight:700;display:flex;align-items:center;gap:0.45rem;padding-inline:0.35rem">
+            <i class="ti {{ grp.icon }}" aria-hidden="true"></i>
+            <span>{{ grp.title }}</span>
+          </legend>
+          <div style="display:flex;flex-direction:column;gap:0.45rem;margin-block-start:0.5rem">
+            {% for perm in grp.permissions %}
+            <label style="display:inline-flex;align-items:center;gap:0.5rem;font-size:0.9rem;cursor:pointer">
+              <input type="checkbox" name="perm" value="{{ perm }}" {% if perm in profile.effective_permissions %}checked{% endif %}>
+              <code style="font-size:0.84rem">{{ perm }}</code>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="display:flex;gap:0.6rem">
+      <button type="submit" class="btn btn-primary">
+        <i class="ti ti-device-floppy" aria-hidden="true"></i>
+        <span>{{ _('users.save_user') }}</span>
+      </button>
+    </div>
+  </form>
+</section>

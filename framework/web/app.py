@@ -34,6 +34,7 @@ from framework.web.error_wizard import (
 from framework.web.middleware import LocaleMiddleware
 from framework.web.routes_ai import router as ai_router
 from framework.web.routes_auth import router as auth_router
+from framework.web.routes_users_web import router as users_web_router
 from framework.web.routes_web import register_core_actions
 from framework.web.routes_web import router as web_router
 
@@ -143,6 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(ai_router)
+    app.include_router(users_web_router)
     module_loader.register_routes(app)
     app.include_router(web_router)
 

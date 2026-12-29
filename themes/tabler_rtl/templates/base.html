@@ -53,6 +53,25 @@
       <header class="app-topbar">
         {% include "partials/breadcrumbs.html" %}
         <div class="topbar-controls">
+          {% if user_orgs and user_orgs | length > 0 %}
+          <form method="post" action="/switch-org" style="margin:0;display:inline-flex;align-items:center;gap:0.35rem">
+            <input type="hidden" name="next" value="{{ current_url }}">
+            <i class="ti ti-building" aria-hidden="true" style="color:var(--accent)"></i>
+            <select
+              name="org_id"
+              aria-label="{{ _('ui.current_org') }}"
+              class="input"
+              style="padding:0.36rem 0.65rem;font-size:0.85rem;font-weight:600"
+              onchange="this.form.submit()"
+            >
+              {% for uorg in user_orgs %}
+              <option value="{{ uorg.org_id }}" {% if ctx and uorg.org_id == (ctx.org_id | string) %}selected{% endif %}>
+                {{ uorg.name }} ({{ uorg.role }})
+              </option>
+              {% endfor %}
+            </select>
+          </form>
+          {% endif %}
           <button type="button" class="btn" data-open-theme-drawer aria-haspopup="dialog">
             <i class="ti ti-palette" aria-hidden="true"></i>
             <span>{{ _('theme.customize') }}</span>

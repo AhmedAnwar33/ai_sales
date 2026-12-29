@@ -137,7 +137,7 @@ def _redirect_to_login(request: Request) -> Response:
     return RedirectResponse(url=login_url, status_code=302)
 
 
-def _render_dual_mode(
+async def _render_dual_mode(
     request: Request,
     *,
     ctx: OrgContext,
@@ -149,12 +149,15 @@ def _render_dual_mode(
 ) -> HTMLResponse:
     templates: TemplateEngine = request.app.state.templates
     registry: ActionRegistry = request.app.state.action_registry
+    auth_service: AuthService = request.app.state.auth_service
     current_url = _full_path_with_query(request)
+    user_orgs = await auth_service.list_user_organizations(ctx.user_id)
 
     context: dict[str, Any] = {
         "locale": getattr(request.state, "locale", "ar"),
         "dir": getattr(request.state, "dir", "rtl"),
         "ctx": ctx,
+        "user_orgs": user_orgs,
         "page_title": page_title,
         "active_slug": active_slug,
         "nav_actions": registry.list_actions(),
@@ -364,7 +367,7 @@ async def app_dashboard(request: Request) -> Response:
     i18n: I18nService = request.app.state.i18n
     locale = getattr(request.state, "locale", "ar")
     title = i18n.gettext("nav.dashboard", locale=locale)
-    return _render_dual_mode(
+    return await _render_dual_mode(
         request,
         ctx=ctx,
         content_template="views/dashboard.html",
@@ -391,12 +394,12 @@ async def app_action_list(
     locale = getattr(request.state, "locale", "ar")
     action = registry.resolve_path(slug)
     if action is None:
-        return _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{slug}")
+        return await _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{slug}")
 
     view_mode = view if view in {"list", "kanban"} else action.default_view
     columns, records = await _load_action_records(request, ctx, action, search_query=q)
     title = i18n.gettext(action.title_key, locale=locale)
-    return _render_dual_mode(
+    return await _render_dual_mode(
         request,
         ctx=ctx,
         content_template="views/action_list.html",
@@ -428,14 +431,14 @@ async def app_action_create(slug: str, request: Request) -> Response:
     locale = getattr(request.state, "locale", "ar")
     action = registry.resolve_path(slug)
     if action is None:
-        return _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{slug}/new")
+        return await _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{slug}/new")
 
     action_title = i18n.gettext(action.title_key, locale=locale)
     new_label = i18n.gettext("ui.new_record", locale=locale)
     handlers: dict[str, Any] = getattr(request.app.state, "action_handlers", {})
     handler = handlers.get(action.id)
     create_tpl = getattr(handler, "create_template", None) or "views/action_form.html"
-    return _render_dual_mode(
+    return await _render_dual_mode(
         request,
         ctx=ctx,
         content_template=create_tpl,
@@ -461,7 +464,7 @@ async def app_action_detail(slug: str, record_id: str, request: Request) -> Resp
     locale = getattr(request.state, "locale", "ar")
     action = registry.resolve_path(slug)
     if action is None:
-        return _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{slug}/{record_id}")
+        return await _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{slug}/{record_id}")
 
     _, records = await _load_action_records(request, ctx, action)
     match = next((r for r in records if r.id == record_id), None)
@@ -472,7 +475,7 @@ async def app_action_detail(slug: str, record_id: str, request: Request) -> Resp
         meta=f"Org {ctx.org_id}",
     )
     action_title = i18n.gettext(action.title_key, locale=locale)
-    return _render_dual_mode(
+    return await _render_dual_mode(
         request,
         ctx=ctx,
         content_template="views/action_form.html",
@@ -493,14 +496,14 @@ async def app_spa_catchall_fallback(rest: str, request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
-    return _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{rest}")
+    return await _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{rest}")
 
 
-def _render_spa_fallback(request: Request, *, ctx: OrgContext, unmatched: str) -> HTMLResponse:
+async def _render_spa_fallback(request: Request, *, ctx: OrgContext, unmatched: str) -> HTMLResponse:
     i18n: I18nService = request.app.state.i18n
     locale = getattr(request.state, "locale", "ar")
     title = i18n.gettext("ui.page_not_found_title", locale=locale)
-    return _render_dual_mode(
+    return await _render_dual_mode(
         request,
         ctx=ctx,
         content_template="views/not_found.html",

@@ -173,3 +173,66 @@ msgstr "You do not have permission to perform this action."
 
 msgid "validation.failed"
 msgstr "One or more submitted fields are invalid."
+
+msgid "perm.group_core"
+msgstr "Core & Security"
+
+msgid "perm.group_ai"
+msgstr "AI Engineering Engine"
+
+msgid "users.tabs_label"
+msgstr "User Tabs"
+
+msgid "users.tab_profile"
+msgstr "Profile"
+
+msgid "users.tab_companies"
+msgstr "Allowed Companies"
+
+msgid "users.tab_module_rights"
+msgstr "Module Access Rights"
+
+msgid "users.full_name"
+msgstr "Full Name"
+
+msgid "users.phone"
+msgstr "Phone"
+
+msgid "users.timezone"
+msgstr "Timezone"
+
+msgid "users.optional_keep"
+msgstr "leave blank to keep current"
+
+msgid "users.is_active"
+msgstr "Active Account"
+
+msgid "users.companies_hint"
+msgstr "Select the organizations this user can access, their default company, and role per organization."
+
+msgid "users.col_allowed"
+msgstr "Allowed"
+
+msgid "users.col_default"
+msgstr "Default"
+
+msgid "users.col_company"
+msgstr "Company"
+
+msgid "users.col_role"
+msgstr "Role"
+
+msgid "users.col_job_title"
+msgstr "Job Title"
+
+msgid "users.col_department"
+msgstr "Department"
+
+msgid "users.permissions_hint"
+msgstr "Permissions per active platform module (auto-discovered from module.toml and enforced by PyCasbin)."
+
+msgid "users.enable_custom_perms"
+msgstr "Enable custom per-user permissions"
+
+msgid "users.save_user"
+msgstr "Save User & Access Rights"

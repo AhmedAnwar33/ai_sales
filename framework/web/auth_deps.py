@@ -63,6 +63,7 @@ def require_permission(resource: str, action: str) -> Callable[..., Any]:
                 role=ctx.role,
                 resource=resource,
                 action=action,
+                user_id=ctx.user_id,
                 is_superadmin=ctx.is_superadmin,
             )
         if not allowed:
