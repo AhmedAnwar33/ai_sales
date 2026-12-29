@@ -8,10 +8,10 @@ PYTEST := .venv/bin/pytest
 ALEMBIC := .venv/bin/alembic
 
 lint:
-	$(RUFF) check framework modules tests migrations
+	$(RUFF) check framework modules cli tests migrations
 
 typecheck:
-	$(MYPY) framework modules
+	$(MYPY) framework modules cli
 
 imports:
 	$(LINT_IMPORTS)
@@ -26,6 +26,6 @@ test:
 	$(PYTEST) -v
 
 migrate:
-	$(ALEMBIC) upgrade heads
+	.venv/bin/aifw db-upgrade
 
 check: lint typecheck imports test

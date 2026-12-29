@@ -171,6 +171,12 @@ async def _load_action_records(
     action: ActionDefinition,
     search_query: str = "",
 ) -> tuple[list[str], list[ViewRecord]]:
+    handlers: dict[str, Any] = getattr(request.app.state, "action_handlers", {})
+    handler = handlers.get(action.id)
+    if handler is not None and hasattr(handler, "load_records"):
+        cols, recs = await handler.load_records(request, ctx, search_query=search_query)
+        return list(cols), list(recs)
+
     auth_service: AuthService = request.app.state.auth_service
     q = search_query.strip().lower()
     records: list[ViewRecord] = []
@@ -404,10 +410,13 @@ async def app_action_create(slug: str, request: Request) -> Response:
 
     action_title = i18n.gettext(action.title_key, locale=locale)
     new_label = i18n.gettext("ui.new_record", locale=locale)
+    handlers: dict[str, Any] = getattr(request.app.state, "action_handlers", {})
+    handler = handlers.get(action.id)
+    create_tpl = getattr(handler, "create_template", None) or "views/action_form.html"
     return _render_dual_mode(
         request,
         ctx=ctx,
-        content_template="views/action_form.html",
+        content_template=create_tpl,
         page_title=f"{new_label} — {action_title}",
         active_slug=action.resolved_path,
         breadcrumbs=[

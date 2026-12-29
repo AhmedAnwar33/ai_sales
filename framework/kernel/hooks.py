@@ -25,5 +25,13 @@ class PlatformHookSpec:
         """Register custom adapters into ProviderRegistry."""
 
     @hookspec
+    def register_routes(self, app: Any) -> None:
+        """Mount module-owned FastAPI API or web routes onto the application."""
+
+    @hookspec
+    def register_action_handlers(self, handlers: dict[str, Any]) -> None:
+        """Register action data/view handlers keyed by ActionDefinition.id."""
+
+    @hookspec
     def on_event(self, event: Any) -> None:
         """React to a published DomainEvent asynchronously or synchronously."""

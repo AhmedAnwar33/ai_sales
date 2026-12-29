@@ -1,0 +1,16 @@
+name = "contacts_demo"
+version = "0.1.0"
+depends = []
+permissions = ["contacts:read", "contacts:write"]
+enabled_by_default = true
+
+[[actions]]
+id = "contacts_demo.contacts"
+module = "contacts_demo"
+path = "contacts"
+model = "contacts_demo.contact"
+title_key = "contacts.title"
+views = ["list", "kanban", "form"]
+default_view = "list"
+permission = "contacts:read"
+icon = "ti-address-book"

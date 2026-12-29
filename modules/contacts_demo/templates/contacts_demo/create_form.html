@@ -1,0 +1,43 @@
+<section aria-labelledby="contact-create-heading" data-action-id="{{ action.id }}" data-form-mode="create">
+  <div class="toolbar">
+    <h1 id="contact-create-heading" style="margin:0">{{ _('ui.create_record') }} — {{ _('contacts.title') }}</h1>
+    <a
+      class="btn"
+      href="/app/contacts"
+      hx-get="/app/contacts"
+      hx-target="#app-main"
+      hx-swap="outerHTML"
+      hx-push-url="true"
+    >{{ _('ui.back_to_list') }}</a>
+  </div>
+
+  <div class="card" style="max-inline-size:36rem">
+    <form method="post" action="/app/contacts/new">
+      <div class="form-field">
+        <label for="full_name">{{ _('contacts.full_name') }}</label>
+        <input class="input" type="text" id="full_name" name="full_name" autocomplete="name" required>
+      </div>
+      <div class="form-field">
+        <label for="email">{{ _('auth.email') }}</label>
+        <input class="input" type="email" id="email" name="email" autocomplete="email" spellcheck="false" required>
+      </div>
+      <div class="form-field">
+        <label for="company">{{ _('contacts.company') }}</label>
+        <input class="input" type="text" id="company" name="company" autocomplete="organization">
+      </div>
+      <div class="form-field">
+        <label for="phone">{{ _('contacts.phone') }}</label>
+        <input class="input" type="tel" id="phone" name="phone" autocomplete="tel">
+      </div>
+      <div class="form-field">
+        <label for="stage">{{ _('contacts.stage') }}</label>
+        <select class="input" id="stage" name="stage">
+          <option value="lead">Lead</option>
+          <option value="qualified">Qualified</option>
+          <option value="customer">Customer</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">{{ _('contacts.save_button') }}</button>
+    </form>
+  </div>
+</section>

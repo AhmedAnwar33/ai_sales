@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     app_host: str = "127.0.0.1"
     app_port: int = 8090
     default_locale: str = "ar"
+    modules_dir: str = "modules"
+    disabled_modules: str = ""
 
     # 3-Role PostgreSQL 16 URLs
     database_url: str = "postgresql+psycopg://app_user:change_me_app_user@127.0.0.1:5432/ai_first_platform"

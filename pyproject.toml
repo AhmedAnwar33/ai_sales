@@ -44,12 +44,15 @@ dev = [
     "asgi-lifespan>=2.1.0",
 ]
 
+[project.scripts]
+aifw = "cli.aifw:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["framework", "modules"]
+packages = ["framework", "modules", "cli"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

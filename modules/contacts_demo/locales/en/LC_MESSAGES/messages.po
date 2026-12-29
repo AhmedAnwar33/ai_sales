@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: contacts_demo 0.1.0\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "contacts.title"
+msgstr "Contacts"
+
+msgid "contacts.full_name"
+msgstr "Full name"
+
+msgid "contacts.company"
+msgstr "Company"
+
+msgid "contacts.phone"
+msgstr "Phone"
+
+msgid "contacts.stage"
+msgstr "Stage"
+
+msgid "contacts.save_button"
+msgstr "Save Contact"

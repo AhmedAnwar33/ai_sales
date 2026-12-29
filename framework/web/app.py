@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from framework.i18n.catalogs import I18nService
 from framework.kernel.errors import AppError
+from framework.kernel.events import EventBus
+from framework.kernel.loader import ModuleLoader
 from framework.kernel.manifest import ActionRegistry
 from framework.kernel.registry import ProviderRegistry
 from framework.runtime.config import Settings, get_settings, validate_runtime_security
@@ -27,12 +29,22 @@ from framework.web.routes_web import router as web_router
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def _resolve_modules_root(cfg: Settings) -> Path:
+    raw = Path(cfg.modules_dir)
+    return raw if raw.is_absolute() else (_REPO_ROOT / raw)
+
+
+def _parse_disabled_modules(cfg: Settings) -> set[str]:
+    return {m.strip().lower() for m in cfg.disabled_modules.split(",") if m.strip()}
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or get_settings()
     validate_runtime_security(cfg)
 
     engine = make_async_engine(cfg=cfg)
     session_factory = make_session_factory(engine)
+    event_bus = EventBus()
     action_registry = ActionRegistry(prefix="/app")
     register_core_actions(action_registry)
     provider_registry = ProviderRegistry()
@@ -43,6 +55,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         action_registry=action_registry,
         theme_name="tabler_rtl",
     )
+
+    module_loader = ModuleLoader()
+    loaded_modules = module_loader.load_all(
+        _resolve_modules_root(cfg),
+        disabled_modules=_parse_disabled_modules(cfg),
+    )
+    for mod in loaded_modules:
+        if mod.locales_dir:
+            i18n_service.register_catalog_dir(mod.locales_dir)
+        if mod.templates_dir:
+            templates.add_ui_search_path(mod.templates_dir)
+        if mod.prompts_dir:
+            templates.add_prompt_search_path(mod.prompts_dir)
+
+    module_loader.register_actions(action_registry)
+    module_loader.register_providers(provider_registry)
+    action_handlers: dict[str, Any] = {}
+    module_loader.register_action_handlers(action_handlers)
 
     admin_engine: AsyncEngine | None = None
 
@@ -57,14 +87,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="AI-First Application Platform",
-        version="0.3.0",
+        version="0.4.0",
         lifespan=lifespan,
     )
     app.state.settings = cfg
     app.state.engine = engine
     app.state.session_factory = session_factory
+    app.state.event_bus = event_bus
     app.state.action_registry = action_registry
+    app.state.action_handlers = action_handlers
     app.state.provider_registry = provider_registry
+    app.state.module_loader = module_loader
     app.state.auth_service = auth_service
     app.state.i18n = i18n_service
     app.state.templates = templates
@@ -83,6 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(auth_router)
+    module_loader.register_routes(app)
     app.include_router(web_router)
 
     admin_engine = mount_admin(app, cfg)
@@ -101,6 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "status": "ok" if (db_ok and vector_ok) else "degraded",
             "postgres": db_ok,
             "pgvector": vector_ok,
+            "modules": [m.name for m in module_loader.loaded_modules()],
             "actions_count": len(action_registry.list_actions()),
             "providers": provider_registry.list_providers(),
         }
