@@ -1,0 +1,32 @@
+<nav id="app-nav" aria-label="Primary" {% if oob %}hx-swap-oob="true"{% endif %}>
+  <ul class="nav-list">
+    <li>
+      <a
+        class="nav-link"
+        href="/app"
+        hx-get="/app"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+        {% if active_slug == '' %}aria-current="page"{% endif %}
+      >
+        <span>{{ _('nav.dashboard') }}</span>
+      </a>
+    </li>
+    {% for item in nav_actions %}
+    <li>
+      <a
+        class="nav-link"
+        href="/app/{{ item.resolved_path }}"
+        hx-get="/app/{{ item.resolved_path }}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+        {% if active_slug == item.resolved_path %}aria-current="page"{% endif %}
+      >
+        <span>{{ _(item.title_key) }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</nav>

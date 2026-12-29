@@ -26,4 +26,5 @@ Thumbs.db
 dist/
 build/
 *.log
+*.mo
 !.sdm/evidence/.gitkeep

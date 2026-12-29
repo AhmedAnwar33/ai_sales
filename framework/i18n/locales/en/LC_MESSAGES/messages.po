@@ -1,0 +1,100 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ai-first-platform 0.3.0\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "app.title"
+msgstr "AI-First Application Platform"
+
+msgid "nav.dashboard"
+msgstr "Dashboard"
+
+msgid "nav.users"
+msgstr "Users"
+
+msgid "nav.api_keys"
+msgstr "API Keys"
+
+msgid "nav.audit_logs"
+msgstr "Audit Logs"
+
+msgid "nav.system_info"
+msgstr "System Info"
+
+msgid "nav.admin_panel"
+msgstr "Admin Panel"
+
+msgid "nav.logout"
+msgstr "Sign Out"
+
+msgid "auth.sign_in_title"
+msgstr "Sign In"
+
+msgid "auth.sign_in_subtitle"
+msgstr "Enter your credentials to access your workspace"
+
+msgid "auth.email"
+msgstr "Email address"
+
+msgid "auth.password"
+msgstr "Password"
+
+msgid "auth.org_slug"
+msgstr "Organization slug (optional)"
+
+msgid "auth.show_password"
+msgstr "Show password"
+
+msgid "auth.sign_in_button"
+msgstr "Sign In"
+
+msgid "auth.invalid_credentials"
+msgstr "Invalid email or password. Please try again."
+
+msgid "ui.new_record"
+msgstr "New"
+
+msgid "ui.back_to_list"
+msgstr "Back to list"
+
+msgid "ui.search_placeholder"
+msgstr "Search..."
+
+msgid "ui.view_list"
+msgstr "List"
+
+msgid "ui.view_kanban"
+msgstr "Kanban"
+
+msgid "ui.no_records"
+msgstr "No records found."
+
+msgid "ui.record_details"
+msgstr "Record Details"
+
+msgid "ui.create_record"
+msgstr "Create New Record"
+
+msgid "ui.page_not_found_title"
+msgstr "View Not Found"
+
+msgid "ui.page_not_found_desc"
+msgstr "The requested path is not registered in the platform action registry."
+
+msgid "ui.workspace_overview"
+msgstr "Workspace Overview"
+
+msgid "ui.registered_actions"
+msgstr "Registered Actions"
+
+msgid "ui.current_org"
+msgstr "Active Organization"
+
+msgid "ui.current_role"
+msgstr "Active Role"
+
+msgid "ui.language"
+msgstr "Language"

@@ -1,1 +1,5 @@
-"""Template engine layer (Phase 2): Jinja2 UI (SSR/HTMX), Prompt Registry, Email/PDF templates."""
+from __future__ import annotations
+
+from framework.templates.engine import TemplateEngine
+
+__all__ = ["TemplateEngine"]

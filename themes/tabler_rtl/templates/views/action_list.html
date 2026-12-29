@@ -1,0 +1,89 @@
+<section aria-labelledby="action-list-title" data-action-id="{{ action.id }}" data-view-mode="{{ view_mode }}">
+  <div class="toolbar">
+    <h1 id="action-list-title" style="margin:0">{{ _(action.title_key) }}</h1>
+    <div class="toolbar-group">
+      <form method="get" action="/app/{{ action.resolved_path }}" hx-get="/app/{{ action.resolved_path }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true" style="display:flex;gap:0.4rem">
+        <input type="hidden" name="view" value="{{ view_mode }}">
+        <input class="input" type="search" name="q" value="{{ search_query }}" placeholder="{{ _('ui.search_placeholder') }}" enterkeyhint="search" aria-label="{{ _('ui.search_placeholder') }}">
+      </form>
+      <a
+        class="btn {% if view_mode == 'list' %}btn-primary{% endif %}"
+        href="/app/{{ action.resolved_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+        hx-get="/app/{{ action.resolved_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+      >{{ _('ui.view_list') }}</a>
+      <a
+        class="btn {% if view_mode == 'kanban' %}btn-primary{% endif %}"
+        href="/app/{{ action.resolved_path }}?view=kanban{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+        hx-get="/app/{{ action.resolved_path }}?view=kanban{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+      >{{ _('ui.view_kanban') }}</a>
+      <a
+        class="btn btn-primary"
+        href="/app/{{ action.resolved_path }}/new"
+        hx-get="/app/{{ action.resolved_path }}/new"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+      >+ {{ _('ui.new_record') }}</a>
+    </div>
+  </div>
+
+  {% if view_mode == 'kanban' %}
+  <div class="kanban-grid">
+    {% for rec in records %}
+    <a
+      class="card"
+      href="/app/{{ action.resolved_path }}/{{ rec.id }}"
+      hx-get="/app/{{ action.resolved_path }}/{{ rec.id }}"
+      hx-target="#app-main"
+      hx-swap="outerHTML"
+      hx-push-url="true"
+    >
+      <div style="font-weight:700">{{ rec.title }}</div>
+      <div style="color:var(--text-muted);font-size:0.85rem">{{ rec.subtitle }}</div>
+      <div style="font-size:0.8rem;margin-block-start:0.5rem">{{ rec.meta }}</div>
+    </a>
+    {% else %}
+    <div class="card">{{ _('ui.no_records') }}</div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div tabindex="0" role="region" aria-labelledby="action-list-title" class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          {% for col in columns %}
+          <th scope="col">{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+        <tr>
+          <th scope="row">
+            <a
+              href="/app/{{ action.resolved_path }}/{{ rec.id }}"
+              hx-get="/app/{{ action.resolved_path }}/{{ rec.id }}"
+              hx-target="#app-main"
+              hx-swap="outerHTML"
+              hx-push-url="true"
+            >{{ rec.title }}</a>
+          </th>
+          <td data-label="{{ columns[1] if columns | length > 1 else '' }}">{{ rec.subtitle }}</td>
+          <td data-label="{{ columns[2] if columns | length > 2 else '' }}">{{ rec.meta }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="{{ columns | length }}">{{ _('ui.no_records') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>

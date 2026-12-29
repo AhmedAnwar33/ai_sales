@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="{{ locale }}" dir="{{ dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }} — {{ _('app.title') }}</title>
+  <link rel="stylesheet" href="/static/css/platform.css">
+  <script defer src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <script defer src="/static/js/app_router.js"></script>
+</head>
+<body hx-boost="false">
+  <div class="app-layout">
+    <aside class="app-sidebar">
+      <a class="brand-link" href="/app" hx-get="/app" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <span>{{ _('app.title') }}</span>
+      </a>
+      {% include "partials/nav_menu.html" %}
+    </aside>
+
+    <div class="app-shell">
+      <header class="app-topbar">
+        {% include "partials/breadcrumbs.html" %}
+        <div class="topbar-controls">
+          <div class="lang-switch" role="group" aria-label="{{ _('ui.language') }}">
+            <a href="/set-lang/ar?next={{ current_url | urlencode }}" {% if locale == 'ar' %}aria-current="true"{% endif %}>العربية</a>
+            <a href="/set-lang/en?next={{ current_url | urlencode }}" {% if locale == 'en' %}aria-current="true"{% endif %}>English</a>
+          </div>
+          {% if ctx and ctx.is_superadmin %}
+          <a class="btn" href="/admin">{{ _('nav.admin_panel') }}</a>
+          {% endif %}
+          <form method="post" action="/auth/logout" style="margin:0">
+            <button type="submit" class="btn">{{ _('nav.logout') }}</button>
+          </form>
+        </div>
+      </header>
+
+      <main id="app-main" class="app-main" hx-history-elt>
+        {% include content_template %}
+      </main>
+    </div>
+  </div>
+</body>
+</html>

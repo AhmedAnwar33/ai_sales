@@ -1,0 +1,7 @@
+<title hx-swap-oob="true">{{ page_title }} — {{ _('app.title') }}</title>
+{% set oob = true %}
+{% include "partials/breadcrumbs.html" %}
+{% include "partials/nav_menu.html" %}
+<main id="app-main" class="app-main" hx-history-elt>
+  {% include content_template %}
+</main>

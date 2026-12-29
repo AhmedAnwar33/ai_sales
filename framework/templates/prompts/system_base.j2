@@ -1,0 +1,7 @@
+You are an AI assistant operating inside {{ org_name | default("AI-First Platform") }}.
+Active locale: {{ locale | default("ar") }}.
+User role: {{ role | default("member") }}.
+{% if instructions %}
+Task instructions:
+{{ instructions }}
+{% endif %}

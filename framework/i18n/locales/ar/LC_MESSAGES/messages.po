@@ -1,0 +1,100 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ai-first-platform 0.3.0\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "app.title"
+msgstr "منصة تطبيقات الذكاء الاصطناعي"
+
+msgid "nav.dashboard"
+msgstr "لوحة التحكم"
+
+msgid "nav.users"
+msgstr "المستخدمون"
+
+msgid "nav.api_keys"
+msgstr "مفاتيح API"
+
+msgid "nav.audit_logs"
+msgstr "سجل التدقيق"
+
+msgid "nav.system_info"
+msgstr "معلومات النظام"
+
+msgid "nav.admin_panel"
+msgstr "لوحة الإدارة"
+
+msgid "nav.logout"
+msgstr "تسجيل الخروج"
+
+msgid "auth.sign_in_title"
+msgstr "تسجيل الدخول"
+
+msgid "auth.sign_in_subtitle"
+msgstr "أدخل بيانات حسابك للوصول إلى مساحة العمل"
+
+msgid "auth.email"
+msgstr "البريد الإلكتروني"
+
+msgid "auth.password"
+msgstr "كلمة المرور"
+
+msgid "auth.org_slug"
+msgstr "معرّف المنظمة (اختياري)"
+
+msgid "auth.show_password"
+msgstr "إظهار كلمة المرور"
+
+msgid "auth.sign_in_button"
+msgstr "تسجيل الدخول"
+
+msgid "auth.invalid_credentials"
+msgstr "بيانات الدخول غير صحيحة، يرجى المحاولة مرة أخرى."
+
+msgid "ui.new_record"
+msgstr "جديد"
+
+msgid "ui.back_to_list"
+msgstr "العودة للقائمة"
+
+msgid "ui.search_placeholder"
+msgstr "بحث..."
+
+msgid "ui.view_list"
+msgstr "قائمة"
+
+msgid "ui.view_kanban"
+msgstr "كانبان"
+
+msgid "ui.no_records"
+msgstr "لا توجد سجلات حالياً."
+
+msgid "ui.record_details"
+msgstr "تفاصيل السجل"
+
+msgid "ui.create_record"
+msgstr "إنشاء سجل جديد"
+
+msgid "ui.page_not_found_title"
+msgstr "المسار غير موجود"
+
+msgid "ui.page_not_found_desc"
+msgstr "المسار المطلوب غير مسجل في قائمة إجراءات المنصة."
+
+msgid "ui.workspace_overview"
+msgstr "نظرة عامة على مساحة العمل"
+
+msgid "ui.registered_actions"
+msgstr "الإجراءات المسجلة"
+
+msgid "ui.current_org"
+msgstr "المنظمة الحالية"
+
+msgid "ui.current_role"
+msgstr "الدور الحالي"
+
+msgid "ui.language"
+msgstr "اللغة"

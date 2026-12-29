@@ -1,0 +1,42 @@
+<section aria-labelledby="form-heading" data-action-id="{{ action.id }}" data-form-mode="{{ form_mode }}">
+  <div class="toolbar">
+    <h1 id="form-heading" style="margin:0">
+      {% if form_mode == 'create' %}
+      {{ _('ui.create_record') }} — {{ _(action.title_key) }}
+      {% else %}
+      {{ _('ui.record_details') }} — {{ record.title }}
+      {% endif %}
+    </h1>
+    <a
+      class="btn"
+      href="/app/{{ action.resolved_path }}"
+      hx-get="/app/{{ action.resolved_path }}"
+      hx-target="#app-main"
+      hx-swap="outerHTML"
+      hx-push-url="true"
+    >{{ _('ui.back_to_list') }}</a>
+  </div>
+
+  <div class="card">
+    {% if form_mode == 'create' %}
+    <p style="margin-block-start:0;color:var(--text-muted)">/app/{{ action.resolved_path }}/new</p>
+    <dl style="margin:0">
+      <dt style="font-weight:600">Action ID</dt>
+      <dd style="margin-inline-start:0;margin-block-end:0.75rem">{{ action.id }}</dd>
+      <dt style="font-weight:600">Model</dt>
+      <dd style="margin-inline-start:0">{{ action.model }}</dd>
+    </dl>
+    {% else %}
+    <dl style="margin:0">
+      <dt style="font-weight:600">ID</dt>
+      <dd style="margin-inline-start:0;margin-block-end:0.75rem">{{ record.id }}</dd>
+      <dt style="font-weight:600">Title</dt>
+      <dd style="margin-inline-start:0;margin-block-end:0.75rem">{{ record.title }}</dd>
+      <dt style="font-weight:600">Subtitle</dt>
+      <dd style="margin-inline-start:0;margin-block-end:0.75rem">{{ record.subtitle }}</dd>
+      <dt style="font-weight:600">Meta</dt>
+      <dd style="margin-inline-start:0">{{ record.meta }}</dd>
+    </dl>
+    {% endif %}
+  </div>
+</section>

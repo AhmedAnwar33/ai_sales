@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="{{ locale }}" dir="{{ dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ _('auth.sign_in_title') }} — {{ _('app.title') }}</title>
+  <link rel="stylesheet" href="/static/css/platform.css">
+  <script defer src="/static/js/app_router.js"></script>
+</head>
+<body>
+  <main class="auth-page">
+    <section class="auth-card" aria-labelledby="signin-heading">
+      <div class="toolbar" style="margin-block-end:0.75rem">
+        <h1 id="signin-heading" style="margin:0;font-size:1.35rem">{{ _('auth.sign_in_title') }}</h1>
+        <div class="lang-switch" role="group" aria-label="{{ _('ui.language') }}">
+          <a href="/set-lang/ar?next={{ login_return_url | urlencode }}" {% if locale == 'ar' %}aria-current="true"{% endif %}>العربية</a>
+          <a href="/set-lang/en?next={{ login_return_url | urlencode }}" {% if locale == 'en' %}aria-current="true"{% endif %}>English</a>
+        </div>
+      </div>
+      <p style="margin-block-start:0;color:var(--text-muted)">{{ _('auth.sign_in_subtitle') }}</p>
+
+      {% if error_message %}
+      <div class="alert-error" role="alert">{{ error_message }}</div>
+      {% endif %}
+
+      <form method="post" action="/auth/login">
+        <input type="hidden" name="next" value="{{ next_url }}">
+
+        <div class="form-field">
+          <label for="email">{{ _('auth.email') }}</label>
+          <input
+            class="input"
+            type="email"
+            id="email"
+            name="email"
+            autocomplete="username"
+            spellcheck="false"
+            enterkeyhint="next"
+            value="{{ email_value | default('') }}"
+            required
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="password">{{ _('auth.password') }}</label>
+          <div style="display:flex;gap:0.4rem">
+            <input
+              class="input"
+              style="flex:1"
+              type="password"
+              id="password"
+              name="password"
+              autocomplete="current-password"
+              enterkeyhint="done"
+              required
+            >
+            <button type="button" class="btn" data-toggle-password="password" aria-pressed="false">
+              {{ _('auth.show_password') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="org_slug">{{ _('auth.org_slug') }}</label>
+          <input class="input" type="text" id="org_slug" name="org_slug" autocomplete="organization" spellcheck="false">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%">
+          {{ _('auth.sign_in_button') }}
+        </button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

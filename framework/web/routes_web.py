@@ -1,0 +1,483 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+from urllib.parse import quote
+
+from fastapi import APIRouter, Form, Request, Response
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import select
+
+from framework.i18n.catalogs import I18nService
+from framework.kernel.context import OrgContext
+from framework.kernel.errors import AppError
+from framework.kernel.manifest import ActionDefinition, ActionRegistry
+from framework.runtime.db import tenant_transaction
+from framework.security.models import ApiKey
+from framework.security.service import AuthService
+from framework.templates.engine import TemplateEngine
+from framework.web.auth_deps import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
+from framework.web.middleware import LANG_COOKIE_NAME
+
+router = APIRouter(include_in_schema=False)
+
+
+@dataclass(slots=True)
+class ViewRecord:
+    id: str
+    title: str
+    subtitle: str
+    meta: str
+
+
+def sanitize_next_url(next_url: str | None, default: str = "/app") -> str:
+    """Prevent open-redirect attacks: only allow single-slash relative internal paths."""
+    if not next_url:
+        return default
+    candidate = next_url.strip()
+    if not candidate.startswith("/") or candidate.startswith("//") or "\\" in candidate:
+        return default
+    if candidate.startswith("/auth/logout"):
+        return default
+    return candidate
+
+
+def register_core_actions(registry: ActionRegistry) -> None:
+    """Register core platform actions with both declarative slugs and automatic action-<id> fallback."""
+    core_actions = [
+        ActionDefinition(
+            id="core.users",
+            module="core",
+            path="users",
+            model="security.user",
+            title_key="nav.users",
+            views=["list", "kanban", "form"],
+            permission="users:read",
+            icon="ti-users",
+        ),
+        ActionDefinition(
+            id="core.audit_logs",
+            module="core",
+            path="audit-logs",
+            model="security.audit_log",
+            title_key="nav.audit_logs",
+            views=["list", "form"],
+            permission="audit:read",
+            icon="ti-history",
+        ),
+        ActionDefinition(
+            id="core.api_keys",
+            module="core",
+            path="api-keys",
+            model="security.api_key",
+            title_key="nav.api_keys",
+            views=["list", "form"],
+            permission="api_keys:read",
+            icon="ti-key",
+        ),
+        ActionDefinition(
+            id="core.system_info",
+            module="core",
+            path=None,  # Deliberately omits path -> automatic fallback /app/action-core-system-info
+            model="core.system",
+            title_key="nav.system_info",
+            views=["list", "form"],
+            permission=None,
+            icon="ti-info-circle",
+        ),
+    ]
+    for action in core_actions:
+        if registry.resolve_path(action.resolved_path) is None:
+            registry.register(action)
+
+
+def _is_htmx(request: Request) -> bool:
+    return request.headers.get("HX-Request", "").lower() == "true"
+
+
+def _full_path_with_query(request: Request) -> str:
+    path = request.url.path
+    return f"{path}?{request.url.query}" if request.url.query else path
+
+
+async def _try_resolve_web_ctx(request: Request) -> OrgContext | None:
+    auth_service: AuthService = request.app.state.auth_service
+    auth_header = request.headers.get("Authorization", "").strip()
+    if auth_header.startswith("Bearer "):
+        token = auth_header.removeprefix("Bearer ").strip()
+        try:
+            return await auth_service.resolve_bearer_context(token)
+        except AppError:
+            return None
+
+    cookie_token = request.cookies.get(ACCESS_COOKIE_NAME, "").strip()
+    if cookie_token:
+        try:
+            return await auth_service.resolve_bearer_context(cookie_token)
+        except AppError:
+            return None
+    return None
+
+
+def _redirect_to_login(request: Request) -> Response:
+    next_target = quote(_full_path_with_query(request), safe="")
+    login_url = f"/auth/login?next={next_target}"
+    if _is_htmx(request):
+        return Response(status_code=204, headers={"HX-Redirect": login_url})
+    return RedirectResponse(url=login_url, status_code=302)
+
+
+def _render_dual_mode(
+    request: Request,
+    *,
+    ctx: OrgContext,
+    content_template: str,
+    page_title: str,
+    active_slug: str,
+    breadcrumbs: list[dict[str, str]],
+    extra_context: dict[str, Any] | None = None,
+) -> HTMLResponse:
+    templates: TemplateEngine = request.app.state.templates
+    registry: ActionRegistry = request.app.state.action_registry
+    current_url = _full_path_with_query(request)
+
+    context: dict[str, Any] = {
+        "locale": getattr(request.state, "locale", "ar"),
+        "dir": getattr(request.state, "dir", "rtl"),
+        "ctx": ctx,
+        "page_title": page_title,
+        "active_slug": active_slug,
+        "nav_actions": registry.list_actions(),
+        "breadcrumbs": breadcrumbs,
+        "content_template": content_template,
+        "current_url": current_url,
+        "oob": False,
+    }
+    if extra_context:
+        context.update(extra_context)
+
+    htmx_req = _is_htmx(request)
+    template_name = "partials/content_shell.html" if htmx_req else "base.html"
+    html = templates.render_ui(template_name, context)
+    headers = {"Vary": "HX-Request, Accept-Language"}
+    if htmx_req:
+        headers["HX-Push-Url"] = current_url
+    return HTMLResponse(content=html, status_code=200, headers=headers)
+
+
+async def _load_action_records(
+    request: Request,
+    ctx: OrgContext,
+    action: ActionDefinition,
+    search_query: str = "",
+) -> tuple[list[str], list[ViewRecord]]:
+    auth_service: AuthService = request.app.state.auth_service
+    q = search_query.strip().lower()
+    records: list[ViewRecord] = []
+
+    if action.id == "core.users":
+        users = await auth_service.list_org_users(ctx.org_id)
+        records = [
+            ViewRecord(id=u["user_id"], title=u["full_name"], subtitle=u["email"], meta=u["role"])
+            for u in users
+        ]
+        columns = ["Name", "Email", "Role"]
+    elif action.id == "core.audit_logs":
+        logs = await auth_service.list_audit_logs(ctx.org_id, limit=50)
+        records = [
+            ViewRecord(
+                id=entry["id"],
+                title=entry["action"],
+                subtitle=f"{entry['resource']} ({entry['resource_id'] or '-'})",
+                meta=entry["created_at"],
+            )
+            for entry in logs
+        ]
+        columns = ["Action", "Resource", "Timestamp"]
+    elif action.id == "core.api_keys":
+        async with tenant_transaction(ctx.org_id, request.app.state.session_factory) as session:
+            rows = (await session.execute(select(ApiKey).order_by(ApiKey.created_at.desc()))).scalars().all()
+        records = [
+            ViewRecord(
+                id=str(k.id),
+                title=k.name,
+                subtitle=k.key_prefix,
+                meta=", ".join(k.scopes_json or []),
+            )
+            for k in rows
+        ]
+        columns = ["Name", "Prefix", "Scopes"]
+    else:
+        records = [
+            ViewRecord(
+                id="platform",
+                title="AI-First Application Platform",
+                subtitle=f"Action {action.id}",
+                meta=f"Org {ctx.org_id}",
+            )
+        ]
+        columns = ["Item", "Details", "Context"]
+
+    if q:
+        records = [
+            r for r in records if q in r.title.lower() or q in r.subtitle.lower() or q in r.meta.lower()
+        ]
+    return columns, records
+
+
+@router.get("/")
+async def root_redirect() -> RedirectResponse:
+    return RedirectResponse(url="/app", status_code=302)
+
+
+@router.get("/set-lang/{lang}")
+async def set_language(lang: str, request: Request, next: str | None = None) -> RedirectResponse:
+    i18n: I18nService = request.app.state.i18n
+    normalized = i18n.normalize_locale(lang) or i18n.default_locale
+    target = sanitize_next_url(next, default="/app")
+    response = RedirectResponse(url=target, status_code=303)
+    response.set_cookie(
+        key=LANG_COOKIE_NAME,
+        value=normalized,
+        httponly=False,
+        samesite="lax",
+        path="/",
+        max_age=365 * 24 * 3600,
+    )
+    return response
+
+
+@router.get("/auth/login")
+async def login_page(request: Request, next: str | None = None) -> HTMLResponse:
+    templates: TemplateEngine = request.app.state.templates
+    safe_next = sanitize_next_url(next, default="/app")
+    html = templates.render_ui(
+        "auth/login.html",
+        {
+            "locale": getattr(request.state, "locale", "ar"),
+            "dir": getattr(request.state, "dir", "rtl"),
+            "next_url": safe_next,
+            "login_return_url": _full_path_with_query(request),
+            "error_message": None,
+            "email_value": "",
+        },
+    )
+    return HTMLResponse(content=html, status_code=200)
+
+
+@router.post("/auth/login")
+async def login_submit(
+    request: Request,
+    email: str = Form(...),
+    password: str = Form(...),
+    org_slug: str = Form(default=""),
+    next: str = Form(default="/app"),
+) -> Response:
+    auth_service: AuthService = request.app.state.auth_service
+    i18n: I18nService = request.app.state.i18n
+    templates: TemplateEngine = request.app.state.templates
+    safe_next = sanitize_next_url(next, default="/app")
+
+    try:
+        tokens = await auth_service.login(email=email, password=password, org_slug=org_slug.strip() or None)
+    except AppError:
+        locale = getattr(request.state, "locale", "ar")
+        html = templates.render_ui(
+            "auth/login.html",
+            {
+                "locale": locale,
+                "dir": getattr(request.state, "dir", "rtl"),
+                "next_url": safe_next,
+                "login_return_url": f"/auth/login?next={quote(safe_next, safe='')}",
+                "error_message": i18n.gettext("auth.invalid_credentials", locale=locale),
+                "email_value": email,
+            },
+        )
+        return HTMLResponse(content=html, status_code=401)
+
+    is_secure = request.app.state.settings.is_strict_env
+    response = RedirectResponse(url=safe_next, status_code=303)
+    response.set_cookie(
+        key=ACCESS_COOKIE_NAME,
+        value=tokens["access_token"],
+        httponly=True,
+        secure=is_secure,
+        samesite="lax",
+        path="/",
+        max_age=30 * 60,
+    )
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=tokens["refresh_token"],
+        httponly=True,
+        secure=is_secure,
+        samesite="lax",
+        path="/api/v1/auth",
+        max_age=14 * 24 * 3600,
+    )
+    return response
+
+
+@router.post("/auth/logout")
+async def logout_submit(request: Request) -> RedirectResponse:
+    auth_service: AuthService = request.app.state.auth_service
+    await auth_service.logout(request.cookies.get(REFRESH_COOKIE_NAME))
+    response = RedirectResponse(url="/auth/login", status_code=303)
+    response.delete_cookie(ACCESS_COOKIE_NAME, path="/")
+    response.delete_cookie(REFRESH_COOKIE_NAME, path="/api/v1/auth")
+    return response
+
+
+@router.get("/app")
+async def app_dashboard(request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    i18n: I18nService = request.app.state.i18n
+    locale = getattr(request.state, "locale", "ar")
+    title = i18n.gettext("nav.dashboard", locale=locale)
+    return _render_dual_mode(
+        request,
+        ctx=ctx,
+        content_template="views/dashboard.html",
+        page_title=title,
+        active_slug="",
+        breadcrumbs=[{"label": title, "url": "/app"}],
+    )
+
+
+@router.get("/app/{slug}")
+async def app_action_list(
+    slug: str,
+    request: Request,
+    view: str | None = None,
+    q: str = "",
+    page: int = 1,
+) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+
+    registry: ActionRegistry = request.app.state.action_registry
+    i18n: I18nService = request.app.state.i18n
+    locale = getattr(request.state, "locale", "ar")
+    action = registry.resolve_path(slug)
+    if action is None:
+        return _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{slug}")
+
+    view_mode = view if view in {"list", "kanban"} else action.default_view
+    columns, records = await _load_action_records(request, ctx, action, search_query=q)
+    title = i18n.gettext(action.title_key, locale=locale)
+    return _render_dual_mode(
+        request,
+        ctx=ctx,
+        content_template="views/action_list.html",
+        page_title=title,
+        active_slug=action.resolved_path,
+        breadcrumbs=[
+            {"label": i18n.gettext("nav.dashboard", locale=locale), "url": "/app"},
+            {"label": title, "url": f"/app/{action.resolved_path}"},
+        ],
+        extra_context={
+            "action": action,
+            "view_mode": view_mode,
+            "search_query": q,
+            "page": max(1, page),
+            "columns": columns,
+            "records": records,
+        },
+    )
+
+
+@router.get("/app/{slug}/new")
+async def app_action_create(slug: str, request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+
+    registry: ActionRegistry = request.app.state.action_registry
+    i18n: I18nService = request.app.state.i18n
+    locale = getattr(request.state, "locale", "ar")
+    action = registry.resolve_path(slug)
+    if action is None:
+        return _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{slug}/new")
+
+    action_title = i18n.gettext(action.title_key, locale=locale)
+    new_label = i18n.gettext("ui.new_record", locale=locale)
+    return _render_dual_mode(
+        request,
+        ctx=ctx,
+        content_template="views/action_form.html",
+        page_title=f"{new_label} — {action_title}",
+        active_slug=action.resolved_path,
+        breadcrumbs=[
+            {"label": i18n.gettext("nav.dashboard", locale=locale), "url": "/app"},
+            {"label": action_title, "url": f"/app/{action.resolved_path}"},
+            {"label": new_label, "url": f"/app/{action.resolved_path}/new"},
+        ],
+        extra_context={"action": action, "form_mode": "create", "record": None},
+    )
+
+
+@router.get("/app/{slug}/{record_id}")
+async def app_action_detail(slug: str, record_id: str, request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+
+    registry: ActionRegistry = request.app.state.action_registry
+    i18n: I18nService = request.app.state.i18n
+    locale = getattr(request.state, "locale", "ar")
+    action = registry.resolve_path(slug)
+    if action is None:
+        return _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{slug}/{record_id}")
+
+    _, records = await _load_action_records(request, ctx, action)
+    match = next((r for r in records if r.id == record_id), None)
+    record = match or ViewRecord(
+        id=record_id,
+        title=f"{action.model} #{record_id}",
+        subtitle=f"Record {record_id}",
+        meta=f"Org {ctx.org_id}",
+    )
+    action_title = i18n.gettext(action.title_key, locale=locale)
+    return _render_dual_mode(
+        request,
+        ctx=ctx,
+        content_template="views/action_form.html",
+        page_title=f"{record.title} — {action_title}",
+        active_slug=action.resolved_path,
+        breadcrumbs=[
+            {"label": i18n.gettext("nav.dashboard", locale=locale), "url": "/app"},
+            {"label": action_title, "url": f"/app/{action.resolved_path}"},
+            {"label": record.title, "url": f"/app/{action.resolved_path}/{record_id}"},
+        ],
+        extra_context={"action": action, "form_mode": "detail", "record": record},
+    )
+
+
+@router.get("/app/{rest:path}")
+async def app_spa_catchall_fallback(rest: str, request: Request) -> Response:
+    """Server-Side Fallback (SPA Support): never return raw 404 under /app/*."""
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    return _render_spa_fallback(request, ctx=ctx, unmatched=f"/app/{rest}")
+
+
+def _render_spa_fallback(request: Request, *, ctx: OrgContext, unmatched: str) -> HTMLResponse:
+    i18n: I18nService = request.app.state.i18n
+    locale = getattr(request.state, "locale", "ar")
+    title = i18n.gettext("ui.page_not_found_title", locale=locale)
+    return _render_dual_mode(
+        request,
+        ctx=ctx,
+        content_template="views/not_found.html",
+        page_title=title,
+        active_slug="",
+        breadcrumbs=[
+            {"label": i18n.gettext("nav.dashboard", locale=locale), "url": "/app"},
+            {"label": title, "url": unmatched},
+        ],
+        extra_context={"fallback_path": unmatched},
+    )

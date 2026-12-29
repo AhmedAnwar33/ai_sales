@@ -1,0 +1,36 @@
+<section aria-labelledby="dashboard-title">
+  <h1 id="dashboard-title" style="margin-block-start:0">{{ _('ui.workspace_overview') }}</h1>
+  <div class="card-grid">
+    <article class="card">
+      <div style="color:var(--text-muted);font-size:0.85rem">{{ _('ui.current_org') }}</div>
+      <div style="font-weight:700;font-size:1.1rem;margin-block-start:0.3rem">{{ ctx.org_id }}</div>
+    </article>
+    <article class="card">
+      <div style="color:var(--text-muted);font-size:0.85rem">{{ _('ui.current_role') }}</div>
+      <div style="font-weight:700;font-size:1.1rem;margin-block-start:0.3rem">{{ ctx.role }}</div>
+    </article>
+    <article class="card">
+      <div style="color:var(--text-muted);font-size:0.85rem">{{ _('ui.registered_actions') }}</div>
+      <div style="font-weight:700;font-size:1.1rem;margin-block-start:0.3rem">{{ nav_actions | length }}</div>
+    </article>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-block-start:0;font-size:1.05rem">{{ _('ui.registered_actions') }}</h2>
+    <div class="card-grid" style="margin-block-end:0">
+      {% for item in nav_actions %}
+      <a
+        class="card"
+        href="/app/{{ item.resolved_path }}"
+        hx-get="/app/{{ item.resolved_path }}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+      >
+        <div style="font-weight:700">{{ _(item.title_key) }}</div>
+        <div style="color:var(--text-muted);font-size:0.85rem">/app/{{ item.resolved_path }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>

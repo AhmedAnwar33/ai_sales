@@ -1,0 +1,13 @@
+<nav id="app-breadcrumbs" aria-label="Breadcrumb" {% if oob %}hx-swap-oob="true"{% endif %}>
+  <ol class="breadcrumbs">
+    {% for crumb in breadcrumbs %}
+    <li>
+      {% if crumb.url and not loop.last %}
+      <a href="{{ crumb.url }}" hx-get="{{ crumb.url }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">{{ crumb.label }}</a>
+      {% else %}
+      <span aria-current="page">{{ crumb.label }}</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
