@@ -1,7 +1,7 @@
 # Task Execution Ledger / سجل متابعة المهام
 
 - **Project:** `ai_first_platform`
-- **Last Updated:** `2026-12-29T16:35:00Z`
+- **Last Updated:** `2026-12-29T17:02:00Z`
 
 > **SDM Phase Gate Rule:** No Phase `N+1` code begins until Phase `N` passes
 > `make check` (`ruff` + `mypy` + `lint-imports` + `pytest` + RLS Guard) and is
@@ -11,8 +11,7 @@
 
 | ID | Priority | Status | Task | Scope / Files | Acceptance Gate |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `PHASE-2` | `P0` | `BACKLOG` | Implement `Babel` i18n (`ar` RTL / `en` LTR), `Jinja2` Template Engine (UI + Prompts + Emails), Odoo 18+ `/app/<path>[/<id>\|/new]` Dual-Mode SSR/HTMX Router (`Vary: HX-Request, Accept-Language`, `?next=`, OOB, Catch-all Fallback), and `/admin` `Starlette-Admin` | `framework/i18n/`, `framework/templates/`, `framework/web/`, `themes/tabler_rtl/` | `make check` passes + SSR `F5` vs `HX-Request` Partial, `Vary` header, `ar ↔ en`, and `/app/*` Fallback tests pass |
-| `PHASE-3` | `P1` | `BACKLOG` | Implement `ModuleLoader` (`module.toml` + `pluggy` hooks + per-module Alembic branches), `modules/contacts_demo`, and `Copier` scaffold CLI | `framework/kernel/`, `modules/contacts_demo/`, `cli/` | Disabling/deleting `contacts_demo` leaves core passing `make check` with `0` errors |
+| `PHASE-3` | `P1` | `BACKLOG` | Implement `ModuleLoader` (`module.toml` + `pluggy` hooks + per-module Alembic branches), `modules/contacts_demo`, and `Copier`/module scaffold CLI | `framework/kernel/`, `modules/contacts_demo/`, `cli/` | Disabling/deleting `contacts_demo` leaves core passing `make check` with `0` errors |
 | `PHASE-4` | `P1` | `BACKLOG` | Implement AI Engine (`Aegra` / `LangGraph` + `AsyncPostgresSaver` + pure `interrupt()` gate + `agent_runs` RLS + `LiteLLM` + Hybrid RAG Pre-Retrieval ACL + `FastMCP` + `Langfuse`) | `framework/ai/`, `tests/` | Restart-resilient HITL test + cross-tenant `thread_id` isolation test + RAG ACL test pass |
 | `PHASE-5` | `P2` | `BACKLOG` | Odoo 19 `/json/2` Connector (+ XML-RPC fallback), Evals (`Promptfoo`/Pytest), Archify Diagrams (`Architecture`, `ERD`, `Code Analysis`), and GCP Lean Deploy Runbook | `modules/`, `.archify/`, `.sdm/RUNBOOK.md` | `0` cycles in Archify Code Analysis + all evals & smoke checks pass |
 
@@ -22,3 +21,4 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `PHASE-0` | `2026-12-29` | Clean repo scaffold (`/home/ahmed/projects/ai_first_platform`), pure `framework/kernel` contracts + Odoo 18+ `ActionRegistry`, fail-fast `Settings`, 3-role RLS DB helpers, multi-branch `Alembic`, parameterized `init_roles.sh`, `ADR-001..003`, `ruff C901<=15`, `mypy`, `import-linter` (3 contracts), and CI RLS Coverage Guard | `0d8549d` (`v0.1.0-phase0`) | `ruff` (`0` errors), `mypy` (`19` files clean), `lint-imports` (`3 kept, 0 broken`), `pytest` (`7 passed in 1.00s` on PG16 `ai_first_platform_test`) |
 | `PHASE-1` | `2026-12-29` | Auth (`Argon2id`, HS256 JWT + HttpOnly Rotating Refresh Cookies with family-wide reuse revocation, Scoped `sk_live_<org_hex>_*` API Keys), `PyCasbin` Domain RBAC, `MultiFernet` Vault with zero-downtime rotation, Audit Logging, Core Migration `0002` (`4` global + `4` `ENABLE+FORCE RLS` tables), and real `NOSUPERUSER NOBYPASSRLS` (`ai_first_app_user`) cross-tenant isolation test suite | `d65d455` (`v0.2.0-phase1`) | `ruff` (`0` errors), `mypy` (`27` files clean), `lint-imports` (`3 kept, 0 broken`), `pytest` (`13 passed`, `0` failed, `0` skipped) — log: `.sdm/evidence/20261229-phase1-make-check.log` |
+| `PHASE-2` | `2026-12-29` | `Babel` i18n (`ar` RTL / `en` LTR `.po/.mo` + `LocaleMiddleware`), Dual `Jinja2` `TemplateEngine` (UI/Emails autoescaped + AI Prompts raw + Theme override), `themes/tabler_rtl/` accessible UI, Odoo 18+ `/app/<path>[/<id>\|/new]` Dual-Mode SSR/HTMX Router (`Vary: HX-Request, Accept-Language`, OOB, `HX-Push-Url`, safe `?next=`, SPA catch-all fallback), and isolated superadmin `/admin` (`Starlette-Admin` on `DATABASE_ADMIN_URL`) | `a30bffa` (`v0.3.0-phase2`) | `ruff` (`0` errors), `mypy` (`33` files clean), `lint-imports` (`3 kept, 0 broken`), `pytest` (`18 passed`, `0` failed, `0` skipped) — log: `.sdm/evidence/20261229-phase2-make-check.log` |

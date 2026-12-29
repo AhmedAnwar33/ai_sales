@@ -1,7 +1,7 @@
 # System Runbook & Usage Guide / دليل تشغيل واستخدام النظام
 
 - **Project:** `ai_first_platform`
-- **Last Verified:** `2026-12-29T16:35:00Z` @ `d65d455` (`v0.2.0-phase1`)
+- **Last Verified:** `2026-12-29T17:02:00Z` @ `a30bffa` (`v0.3.0-phase2`)
 
 ---
 
@@ -12,17 +12,17 @@
 
 ## 2. Local Setup & Verification
 
-`[VERIFIED @ d65d455 on 2026-12-29]`
+`[VERIFIED @ a30bffa on 2026-12-29]`
 
 ```bash
 cd /home/ahmed/projects/ai_first_platform
 python3 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
+.venv/bin/pip install -e ".[dev,admin]"
 ```
 
 ## 3. Run All Quality Gates (Lint + Typecheck + Architecture Contracts + Tests)
 
-`[VERIFIED @ d65d455 on 2026-12-29]`
+`[VERIFIED @ a30bffa on 2026-12-29]`
 
 ```bash
 cd /home/ahmed/projects/ai_first_platform
@@ -30,23 +30,24 @@ make check
 ```
 Runs:
 1. `.venv/bin/ruff check framework modules tests migrations` (`C901 <= 15`)
-2. `.venv/bin/mypy framework modules` (`27` files)
+2. `.venv/bin/mypy framework modules` (`33` files)
 3. `.venv/bin/lint-imports` (`3` architectural contracts, `0` cycles)
-4. `.venv/bin/pytest -v` (`13` tests: unit + isolated PG16 `alembic upgrade heads` as owner + runtime tests as real `NOSUPERUSER NOBYPASSRLS` role `ai_first_app_user` + CI RLS Coverage Guard + Auth/RBAC/Vault/API Keys)
+4. `.venv/bin/pytest -v` (`18` tests: unit + PG16 `alembic upgrade heads` + `NOBYPASSRLS` FORCE RLS isolation + Auth/RBAC/Vault/API Keys + Babel RTL/LTR + Jinja2 Dual Engine + Odoo 18+ Dual-Mode `/app/*` SSR/HTMX + Isolated `/admin`)
 
-## 4. Phase 1 Auth & Org Security API Endpoints
+## 4. Web & Admin Routes (Phase 2 Verified)
 
-Verified via `httpx.ASGITransport` integration tests (`tests/integration/test_phase1_auth_rls_rbac.py`):
-
-- `POST /api/v1/auth/bootstrap` — Create initial Organization + `tenant_admin` + seed default PyCasbin RBAC policies
-- `POST /api/v1/auth/login` — Argon2id login returning Bearer JWT + HttpOnly rotating refresh cookie (`aifw_refresh_token`)
-- `POST /api/v1/auth/refresh` — Rotate refresh token (replay of any revoked token revokes the entire `family_id`)
-- `POST /api/v1/auth/logout` — Revoke refresh token & clear auth cookies
-- `GET /api/v1/auth/me` — Return verified `OrgContext` (never trusts `org_id` from URL/body)
-- `POST /api/v1/org/users`, `GET /api/v1/org/users` — Manage org users (`users:write` / `users:read`)
-- `POST /api/v1/org/api-keys` — Issue scoped `sk_live_<org_hex>_<rand>` API keys operating inside `FORCE RLS` (`api_keys:write`)
-- `PUT /api/v1/org/secrets/{namespace}/{secret_key}`, `GET /api/v1/org/secrets/{namespace}/{secret_key}` — `MultiFernet` tenant-encrypted secrets (`secrets:write` / `secrets:read`)
-- `GET /api/v1/org/audit-logs` — Tenant-isolated audit trail (`audit:read`)
+- **Clean Odoo 18+ Workspace URLs:**
+  - `GET /app` — Workspace Dashboard
+  - `GET /app/users?view=list|kanban&q=...&page=1` — Users List/Kanban view
+  - `GET /app/users/new` — Creation view
+  - `GET /app/users/<record_id>` — Deep-linkable Detail view
+  - `GET /app/audit-logs`, `GET /app/api-keys`, `GET /app/action-core-system-info` — Declarative & fallback action routes
+  - `GET /app/*` — SPA Catch-all Fallback serving authenticated app shell (`Vary: HX-Request, Accept-Language`)
+- **Authentication & Language:**
+  - `GET /auth/login?next=/app/...`, `POST /auth/login`, `POST /auth/logout`
+  - `GET /set-lang/ar?next=...`, `GET /set-lang/en?next=...` (or `?lang=ar|en`)
+- **Isolated Platform Superadmin Panel:**
+  - `GET /admin/` & `GET /admin/login` — `Starlette-Admin` backed by dedicated `DATABASE_ADMIN_URL`, CSRF double-submit cookies, and strict `is_superadmin=True` guard.
 
 ## 5. Start Local Development Server
 

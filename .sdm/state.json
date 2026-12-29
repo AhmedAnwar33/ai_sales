@@ -3,35 +3,35 @@
   "project_name": "ai_first_platform",
   "repo_root": "/home/ahmed/projects/ai_first_platform",
   "initialized_at": "2026-12-29T14:09:00Z",
-  "last_audit_at": "2026-12-29T16:35:00Z",
-  "last_audit_commit": "d65d455bcc7760af3d08d66020c15c1de1a90ab8",
+  "last_audit_at": "2026-12-29T17:02:00Z",
+  "last_audit_commit": "a30bffaed25f106ad49a2a7f9b4e17f1e866efd2",
   "last_audit_branch": "main",
-  "current_phase": "phase1_complete",
+  "current_phase": "phase2_complete",
   "components": [
     {
       "name": "Pure Kernel Contracts & Odoo 18+ ActionRegistry",
       "status": "VERIFIED_WORKING",
-      "evidence": "lint-imports 3/3 kept; pytest unit tests passed @ d65d455"
+      "evidence": "lint-imports 3/3 kept; pytest unit tests passed @ a30bffa"
     },
     {
       "name": "Runtime Config (Fail-Fast) & 3-Role RLS DB Foundation",
       "status": "VERIFIED_WORKING",
-      "evidence": "alembic upgrade heads + /health + CI RLS Coverage Guard passed on PG16 @ d65d455"
+      "evidence": "alembic upgrade heads + /health + CI RLS Coverage Guard passed on PG16 @ a30bffa"
     },
     {
-      "name": "Argon2id Auth, Rotating Refresh Cookies & Reuse Detection",
+      "name": "Argon2id Auth, Rotating Refresh Cookies, PyCasbin RBAC, Scoped API Keys & MultiFernet Vault",
       "status": "VERIFIED_WORKING",
-      "evidence": "pytest integration test proved replay returns 401 and commits full family revocation @ d65d455"
+      "evidence": "Verified under real NOBYPASSRLS ai_first_app_user with 0 cross-tenant leaks @ a30bffa"
     },
     {
-      "name": "PostgreSQL FORCE RLS Cross-Tenant Isolation (NOBYPASSRLS)",
+      "name": "Babel i18n (ar RTL / en LTR) & Dual Jinja2 TemplateEngine (UI/Emails/Prompts)",
       "status": "VERIFIED_WORKING",
-      "evidence": "Verified under ai_first_app_user (rolsuper=false, rolbypassrls=false) with 0 cross-tenant rows @ d65d455"
+      "evidence": "Unit + integration tests proved .po->.mo, RTL/LTR switching, autoescaping vs raw prompts, theme override @ a30bffa"
     },
     {
-      "name": "PyCasbin Domain RBAC, Scoped API Keys & MultiFernet Vault",
+      "name": "Odoo 18+ Clean /app/* Dual-Mode SSR/HTMX Router & Isolated /admin Starlette-Admin",
       "status": "VERIFIED_WORKING",
-      "evidence": "Unit + integration tests proved 403 RBAC/scope enforcement, tampered key 401, and zero-downtime key rotation @ d65d455"
+      "evidence": "Integration test proved SSR F5 vs HTMX OOB, Vary header, safe ?next=, /app/* SPA fallback, and superadmin-only /admin @ a30bffa"
     }
   ],
   "test_runs": [
@@ -47,9 +47,18 @@
     {
       "timestamp": "2026-12-29T16:34:00Z",
       "commit_sha": "d65d455bcc7760af3d08d66020c15c1de1a90ab8",
-      "suite": "make check (Phase 1: ruff + mypy + lint-imports + pytest)",
+      "suite": "make check (Phase 1)",
       "exit_code": 0,
       "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "timestamp": "2026-12-29T17:01:00Z",
+      "commit_sha": "a30bffaed25f106ad49a2a7f9b4e17f1e866efd2",
+      "suite": "make check (Phase 2: ruff + mypy + lint-imports + pytest)",
+      "exit_code": 0,
+      "passed": 18,
       "failed": 0,
       "skipped": 0
     }
