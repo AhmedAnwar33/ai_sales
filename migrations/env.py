@@ -7,6 +7,7 @@ from pathlib import Path
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from framework.ai import models as _ai_models  # noqa: F401
 from framework.runtime.config import get_settings
 from framework.runtime.db import CoreBase
 from framework.security import models as _security_models  # noqa: F401

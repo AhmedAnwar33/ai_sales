@@ -76,6 +76,16 @@ def register_core_actions(registry: ActionRegistry) -> None:
             icon="ti-key",
         ),
         ActionDefinition(
+            id="core.approvals",
+            module="core",
+            path="approvals",
+            model="ai.agent_run",
+            title_key="nav.approvals",
+            views=["list", "kanban", "form"],
+            permission="hitl:approve",
+            icon="ti-checkbox",
+        ),
+        ActionDefinition(
             id="core.system_info",
             module="core",
             path=None,  # Deliberately omits path -> automatic fallback /app/action-core-system-info
@@ -213,6 +223,18 @@ async def _load_action_records(
             for k in rows
         ]
         columns = ["Name", "Prefix", "Scopes"]
+    elif action.id == "core.approvals":
+        runs = await request.app.state.agent_runtime.list_runs(org_id=ctx.org_id, limit=50)
+        records = [
+            ViewRecord(
+                id=r["thread_id"],
+                title=f"{r['graph_name']} ({r['status']})",
+                subtitle=r["thread_id"],
+                meta=r["created_at"],
+            )
+            for r in runs
+        ]
+        columns = ["Run / Status", "Thread ID", "Created"]
     else:
         records = [
             ViewRecord(

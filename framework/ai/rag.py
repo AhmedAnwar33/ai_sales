@@ -1,0 +1,221 @@
+from __future__ import annotations
+
+import hashlib
+import math
+import re
+from collections.abc import Callable
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from framework.ai.models import EMBEDDING_DIM, RagChunk, RagDocument
+from framework.runtime.db import tenant_transaction
+
+_TOKEN_RE = re.compile(r"[\w\u0600-\u06FF]+", re.UNICODE)
+
+EmbedFn = Callable[[str], list[float]]
+
+
+def compute_deterministic_embedding(content: str, dim: int = EMBEDDING_DIM) -> list[float]:
+    """
+    Fast, Unicode-aware (Arabic + English) hashed feature vector normalized to unit length.
+    Provides real pgvector cosine similarity offline/locally and can be swapped via embed_fn.
+    """
+    vec = [0.0] * dim
+    tokens = _TOKEN_RE.findall((content or "").lower())
+    if not tokens:
+        vec[0] = 1.0
+        return vec
+
+    for tok in tokens:
+        digest = hashlib.blake2b(tok.encode("utf-8"), digest_size=8).digest()
+        idx = int.from_bytes(digest[:4], "big") % dim
+        sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+        vec[idx] += sign
+        # Character 3-grams improve Arabic morphological/prefix recall
+        if len(tok) >= 4:
+            for i in range(len(tok) - 2):
+                gram = tok[i : i + 3]
+                gd = hashlib.blake2b(gram.encode("utf-8"), digest_size=4).digest()
+                gidx = int.from_bytes(gd, "big") % dim
+                vec[gidx] += 0.35
+
+    norm = math.sqrt(sum(v * v for v in vec)) or 1.0
+    return [v / norm for v in vec]
+
+
+def _chunk_text(content: str, chunk_size: int = 500, overlap: int = 80) -> list[str]:
+    cleaned = content.strip()
+    if not cleaned:
+        return []
+    if len(cleaned) <= chunk_size:
+        return [cleaned]
+    chunks: list[str] = []
+    start = 0
+    step = max(1, chunk_size - overlap)
+    while start < len(cleaned):
+        part = cleaned[start : start + chunk_size].strip()
+        if part:
+            chunks.append(part)
+        if start + chunk_size >= len(cleaned):
+            break
+        start += step
+    return chunks
+
+
+def _vector_literal(vec: list[float]) -> str:
+    return "[" + ",".join(f"{v:.6f}" for v in vec) + "]"
+
+
+class HybridRAGService:
+    """
+    Multi-tenant Hybrid RAG (pgvector Cosine + PostgreSQL Full-Text RRF)
+    enforcing FORCE RLS and Pre-Retrieval Role ACL strictly inside SQL BEFORE scoring.
+    """
+
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        *,
+        embed_fn: EmbedFn | None = None,
+    ) -> None:
+        self._sf = session_factory
+        self._embed_fn = embed_fn or compute_deterministic_embedding
+
+    async def ingest_document(
+        self,
+        *,
+        org_id: UUID,
+        title: str,
+        content: str,
+        allowed_roles: list[str] | None = None,
+        source_uri: str = "",
+        metadata: dict[str, Any] | None = None,
+        chunk_size: int = 500,
+    ) -> dict[str, Any]:
+        norm_roles = sorted({r.strip() for r in (allowed_roles or []) if r.strip()})
+        parts = _chunk_text(content, chunk_size=chunk_size)
+        async with tenant_transaction(org_id, self._sf) as session:
+            doc = RagDocument(
+                org_id=org_id,
+                title=title.strip(),
+                source_uri=source_uri.strip(),
+                allowed_roles_json=norm_roles,
+                metadata_json=metadata or {},
+            )
+            session.add(doc)
+            await session.flush()
+
+            for idx, chunk_text in enumerate(parts):
+                session.add(
+                    RagChunk(
+                        org_id=org_id,
+                        document_id=doc.id,
+                        chunk_index=idx,
+                        content=chunk_text,
+                        allowed_roles_json=norm_roles,
+                        embedding=self._embed_fn(chunk_text),
+                    )
+                )
+            await session.flush()
+            doc_id = doc.id
+
+        return {
+            "document_id": str(doc_id),
+            "title": title.strip(),
+            "chunks_count": len(parts),
+            "allowed_roles": norm_roles,
+        }
+
+    async def hybrid_search(
+        self,
+        *,
+        org_id: UUID,
+        role: str,
+        query: str,
+        limit: int = 5,
+        is_superadmin: bool = False,
+    ) -> list[dict[str, Any]]:
+        """
+        Execute Pre-Retrieval ACL + FORCE RLS + Reciprocal Rank Fusion (pgvector + FTS).
+        Unauthorized chunks are excluded BEFORE vector distance or FTS ranking runs.
+        """
+        qvec = _vector_literal(self._embed_fn(query))
+        sql = text(
+            """
+            WITH acl_chunks AS (
+                SELECT c.id, c.document_id, d.title, c.chunk_index, c.content,
+                       c.allowed_roles_json, c.embedding
+                FROM rag_chunks c
+                JOIN rag_documents d ON d.id = c.document_id
+                WHERE (
+                    :is_superadmin = true
+                    OR jsonb_array_length(c.allowed_roles_json) = 0
+                    OR c.allowed_roles_json ? :user_role
+                )
+            ),
+            vec_ranked AS (
+                SELECT id,
+                       ROW_NUMBER() OVER (ORDER BY embedding <=> CAST(:qvec AS vector)) AS v_rank,
+                       1.0 - (embedding <=> CAST(:qvec AS vector)) AS cosine_score
+                FROM acl_chunks
+                LIMIT :pool_limit
+            ),
+            fts_ranked AS (
+                SELECT id,
+                       ROW_NUMBER() OVER (
+                           ORDER BY ts_rank_cd(to_tsvector('simple', content), plainto_tsquery('simple', :query)) DESC
+                       ) AS f_rank,
+                       ts_rank_cd(to_tsvector('simple', content), plainto_tsquery('simple', :query)) AS fts_score
+                FROM acl_chunks
+                WHERE to_tsvector('simple', content) @@ plainto_tsquery('simple', :query)
+                LIMIT :pool_limit
+            )
+            SELECT a.id,
+                   a.document_id,
+                   a.title,
+                   a.chunk_index,
+                   a.content,
+                   a.allowed_roles_json,
+                   COALESCE(1.0 / (60.0 + v.v_rank), 0.0) + COALESCE(1.0 / (60.0 + f.f_rank), 0.0) AS rrf_score,
+                   COALESCE(v.cosine_score, 0.0) AS cosine_score,
+                   COALESCE(f.fts_score, 0.0) AS fts_score
+            FROM acl_chunks a
+            LEFT JOIN vec_ranked v ON v.id = a.id
+            LEFT JOIN fts_ranked f ON f.id = a.id
+            WHERE v.id IS NOT NULL OR f.id IS NOT NULL
+            ORDER BY rrf_score DESC, cosine_score DESC
+            LIMIT :top_k
+            """
+        )
+        async with tenant_transaction(org_id, self._sf) as session:
+            rows = (
+                await session.execute(
+                    sql,
+                    {
+                        "is_superadmin": is_superadmin,
+                        "user_role": role,
+                        "qvec": qvec,
+                        "query": query,
+                        "pool_limit": max(20, limit * 4),
+                        "top_k": limit,
+                    },
+                )
+            ).mappings().all()
+
+        return [
+            {
+                "chunk_id": str(r["id"]),
+                "document_id": str(r["document_id"]),
+                "title": r["title"],
+                "chunk_index": int(r["chunk_index"]),
+                "content": r["content"],
+                "allowed_roles": list(r["allowed_roles_json"] or []),
+                "rrf_score": round(float(r["rrf_score"]), 6),
+                "cosine_score": round(float(r["cosine_score"]), 4),
+                "fts_score": round(float(r["fts_score"]), 4),
+            }
+            for r in rows
+        ]

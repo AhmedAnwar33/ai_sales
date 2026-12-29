@@ -28,9 +28,11 @@ dependencies = [
 [project.optional-dependencies]
 ai = [
     "langgraph>=0.2.60",
+    "langgraph-checkpoint-postgres>=2.0.0",
     "langchain-core>=0.3.25",
     "litellm>=1.55.0",
     "mcp>=1.2.0",
+    "pgvector>=0.3.6",
 ]
 admin = [
     "starlette-admin>=0.14.1",

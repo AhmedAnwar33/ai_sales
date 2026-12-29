@@ -21,6 +21,9 @@ msgstr "مفاتيح API"
 msgid "nav.audit_logs"
 msgstr "سجل التدقيق"
 
+msgid "nav.approvals"
+msgstr "موافقات الوكلاء"
+
 msgid "nav.system_info"
 msgstr "معلومات النظام"
 

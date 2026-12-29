@@ -49,6 +49,11 @@ def _grant_app_role_privileges_and_clean() -> None:
         conn.execute(f"GRANT USAGE ON SCHEMA public TO {TEST_APP_ROLE}")
         conn.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {TEST_APP_ROLE}")
         conn.execute(f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {TEST_APP_ROLE}")
+        conn.execute("CREATE SCHEMA IF NOT EXISTS langgraph_state")
+        conn.execute(f"GRANT USAGE, CREATE ON SCHEMA langgraph_state TO {TEST_APP_ROLE}")
+        conn.execute(
+            f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA langgraph_state TO {TEST_APP_ROLE}"
+        )
         tables = [
             row[0]
             for row in conn.execute(

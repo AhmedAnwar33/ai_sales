@@ -10,6 +10,10 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from framework.ai.llm_gateway import LiteLLMGateway
+from framework.ai.mcp_server import PlatformMCPServer
+from framework.ai.rag import HybridRAGService
+from framework.ai.runtime import DurableAgentRuntime
 from framework.i18n.catalogs import I18nService
 from framework.kernel.errors import AppError
 from framework.kernel.events import EventBus
@@ -22,6 +26,7 @@ from framework.security.service import AuthService
 from framework.templates.engine import TemplateEngine
 from framework.web.admin import mount_admin
 from framework.web.middleware import LocaleMiddleware
+from framework.web.routes_ai import router as ai_router
 from framework.web.routes_auth import router as auth_router
 from framework.web.routes_web import register_core_actions
 from framework.web.routes_web import router as web_router
@@ -56,6 +61,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         theme_name="tabler_rtl",
     )
 
+    # Phase 4: AI Engineering Engine services
+    llm_gateway = LiteLLMGateway(cfg=cfg)
+    rag_service = HybridRAGService(session_factory)
+    agent_runtime = DurableAgentRuntime(session_factory, cfg=cfg)
+    mcp_server = PlatformMCPServer(rag_service=rag_service, agent_runtime=agent_runtime)
+
     module_loader = ModuleLoader()
     loaded_modules = module_loader.load_all(
         _resolve_modules_root(cfg),
@@ -87,7 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="AI-First Application Platform",
-        version="0.4.0",
+        version="0.5.0",
         lifespan=lifespan,
     )
     app.state.settings = cfg
@@ -101,6 +112,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.auth_service = auth_service
     app.state.i18n = i18n_service
     app.state.templates = templates
+    app.state.llm_gateway = llm_gateway
+    app.state.rag_service = rag_service
+    app.state.agent_runtime = agent_runtime
+    app.state.mcp_server = mcp_server
 
     app.add_middleware(LocaleMiddleware, i18n=i18n_service)
 
@@ -116,6 +131,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(auth_router)
+    app.include_router(ai_router)
     module_loader.register_routes(app)
     app.include_router(web_router)
 
@@ -137,6 +153,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "pgvector": vector_ok,
             "modules": [m.name for m in module_loader.loaded_modules()],
             "actions_count": len(action_registry.list_actions()),
+            "mcp_tools": [t["name"] for t in mcp_server.list_tools_metadata()],
             "providers": provider_registry.list_providers(),
         }
 

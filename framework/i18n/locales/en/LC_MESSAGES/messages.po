@@ -21,6 +21,9 @@ msgstr "API Keys"
 msgid "nav.audit_logs"
 msgstr "Audit Logs"
 
+msgid "nav.approvals"
+msgstr "AI Approvals"
+
 msgid "nav.system_info"
 msgstr "System Info"
 
