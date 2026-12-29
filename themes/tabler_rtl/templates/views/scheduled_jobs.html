@@ -1,0 +1,119 @@
+<section aria-labelledby="jobs-heading" data-action-id="core.jobs" x-data="{ showNew: false }">
+  <div class="toolbar">
+    <div>
+      <h1 id="jobs-heading" style="margin:0;font-size:1.35rem;display:flex;align-items:center;gap:0.5rem">
+        <i class="ti ti-clock" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ 'المهام المجدولة والطوابير (Scheduled Jobs / Cron)' if locale == 'ar' else 'Scheduled Jobs & Queue' }}</span>
+      </h1>
+      <div style="font-size:0.84rem;color:var(--text-muted);margin-block-start:0.2rem">
+        {{ 'مهام دورية محمية بـ PostgreSQL FOR UPDATE SKIP LOCKED وFORCE RLS لتشغيل وكلاء AI والـ Webhooks دون Redis' if locale == 'ar' else 'Durable PostgreSQL SKIP LOCKED recurring jobs isolated by FORCE RLS — zero external broker required.' }}
+      </div>
+    </div>
+
+    <div class="toolbar-group">
+      <button type="button" class="btn btn-primary" @click="showNew = !showNew">
+        <i class="ti ti-plus" aria-hidden="true"></i>
+        <span>{{ 'مهمة مجدولة جديدة' if locale == 'ar' else 'New Scheduled Job' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="o-form-sheet" style="margin-block-end:1.15rem" x-show="showNew">
+    <h2 style="margin:0 0 0.9rem;font-size:1.05rem">{{ 'إنشاء مهمة مجدولة' if locale == 'ar' else 'Create Scheduled Job' }}</h2>
+    <form method="post" action="/app/jobs/new" hx-post="/app/jobs/new" novalidate>
+      <div class="o-group-grid">
+        <div class="o-field-row">
+          <label for="job_name">{{ 'اسم المهمة' if locale == 'ar' else 'Job Name' }}</label>
+          <input class="input" id="job_name" name="name" type="text" placeholder="ملخص المبيعات اليومي بالذكاء الاصطناعي" required>
+        </div>
+        <div class="o-field-row">
+          <label for="job_sched">{{ 'نوع الجدولة' if locale == 'ar' else 'Schedule Type' }}</label>
+          <select class="input" id="job_sched" name="schedule_type">
+            <option value="interval">Interval (كل N ثانية)</option>
+            <option value="cron">Cron (تعبير 5 حقول)</option>
+          </select>
+        </div>
+        <div class="o-field-row">
+          <label for="job_int">{{ 'الفاصل (ثانية)' if locale == 'ar' else 'Interval (sec)' }}</label>
+          <input class="input" id="job_int" name="interval_seconds" type="number" value="3600" min="10">
+        </div>
+        <div class="o-field-row">
+          <label for="job_cron">{{ 'تعبير Cron' if locale == 'ar' else 'Cron Expr' }}</label>
+          <input class="input" id="job_cron" name="cron_expr" type="text" placeholder="0 9 * * *" dir="ltr">
+        </div>
+        <div class="o-field-row">
+          <label for="job_action">{{ 'الإجراء' if locale == 'ar' else 'Action Type' }}</label>
+          <select class="input" id="job_action" name="action_type">
+            <option value="run_agent">run_agent — تشغيل وكيل LangGraph</option>
+            <option value="webhook">webhook — استدعاء Webhook</option>
+            <option value="emit_event">emit_event — إطلاق DomainEvent</option>
+          </select>
+        </div>
+        <div class="o-field-row">
+          <label for="job_cfg">{{ 'الإعدادات (JSON)' if locale == 'ar' else 'Config (JSON)' }}</label>
+          <input class="input" id="job_cfg" name="action_config_json" type="text" value='{"graph_name": "daily_sales_digest"}' dir="ltr">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">
+        <i class="ti ti-device-floppy" aria-hidden="true"></i>
+        <span>{{ 'حفظ المهمة' if locale == 'ar' else 'Save Job' }}</span>
+      </button>
+    </form>
+  </div>
+
+  <div tabindex="0" role="region" aria-label="{{ 'المهام المجدولة' if locale == 'ar' else 'Scheduled Jobs' }}" class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'المهمة' if locale == 'ar' else 'Job' }}</th>
+          <th scope="col">{{ 'الجدولة' if locale == 'ar' else 'Schedule' }}</th>
+          <th scope="col">{{ 'الإجراء' if locale == 'ar' else 'Action' }}</th>
+          <th scope="col">{{ 'التشغيل القادم' if locale == 'ar' else 'Next Run' }}</th>
+          <th scope="col">{{ 'آخر حالة' if locale == 'ar' else 'Last Status' }}</th>
+          <th scope="col">{{ 'العداد' if locale == 'ar' else 'Runs' }}</th>
+          <th scope="col">{{ 'إجراءات' if locale == 'ar' else 'Actions' }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for j in jobs %}
+        <tr>
+          <th scope="row">{{ j.name }}</th>
+          <td>
+            {% if j.schedule_type == 'cron' %}
+            <code>cron: {{ j.cron_expr }}</code>
+            {% else %}
+            <code>every {{ j.interval_seconds }}s</code>
+            {% endif %}
+          </td>
+          <td><span class="badge">{{ j.action_type }}</span></td>
+          <td style="font-size:0.8rem;color:var(--text-muted)">{{ j.next_run_at[:19] if j.next_run_at else '—' }}</td>
+          <td><span class="badge">{{ j.last_status }}</span></td>
+          <td><strong>{{ j.run_count }}</strong></td>
+          <td>
+            <div style="display:flex;gap:0.4rem">
+              <form method="post" action="/app/jobs/{{ j.id }}/run-now" hx-post="/app/jobs/{{ j.id }}/run-now" style="margin:0">
+                <button type="submit" class="btn btn-primary" style="padding:0.28rem 0.65rem;font-size:0.8rem">
+                  <i class="ti ti-player-play" aria-hidden="true"></i>
+                  <span>{{ 'تشغيل الآن' if locale == 'ar' else 'Run Now' }}</span>
+                </button>
+              </form>
+              <form method="post" action="/app/jobs/{{ j.id }}/toggle" hx-post="/app/jobs/{{ j.id }}/toggle" style="margin:0">
+                <button type="submit" class="btn" style="padding:0.28rem 0.55rem;font-size:0.8rem">
+                  <i class="ti ti-power" aria-hidden="true"></i>
+                </button>
+              </form>
+              <form method="post" action="/app/jobs/{{ j.id }}/delete" hx-post="/app/jobs/{{ j.id }}/delete" style="margin:0">
+                <button type="submit" class="btn" style="padding:0.28rem 0.55rem;font-size:0.8rem;color:var(--danger)">
+                  <i class="ti ti-trash" aria-hidden="true"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

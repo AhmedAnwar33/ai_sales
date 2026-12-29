@@ -9,8 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from framework.kernel.context import OrgContext
 from framework.kernel.errors import AppError
 from framework.kernel.events import DomainEvent, EventBus
+from framework.runtime.chatter import ChatterService
 from framework.runtime.db import tenant_transaction
 from modules.contacts_demo.models import Contact, ContactActivity, ContactTag, ContactTagRel
+
+_TRACKED_CONTACT_FIELDS: tuple[str, ...] = ("full_name", "email", "phone", "company", "stage", "owner_id")
 
 _DEFAULT_TAGS: tuple[tuple[str, str], ...] = (
     ("VIP", "odoo"),
@@ -28,9 +31,11 @@ class ContactsService:
         session_factory: async_sessionmaker[AsyncSession],
         *,
         event_bus: EventBus | None = None,
+        chatter: ChatterService | None = None,
     ) -> None:
         self._sf = session_factory
         self._bus = event_bus
+        self._chatter = chatter
 
     @staticmethod
     def _serialize(row: Contact) -> dict[str, Any]:
@@ -150,8 +155,12 @@ class ContactsService:
                     name="contacts.created",
                     org_id=actor.org_id,
                     payload={
+                        "model": "contacts_demo.contact",
+                        "record_id": payload["id"],
                         "contact_id": payload["id"],
+                        "full_name": payload["full_name"],
                         "email": payload["email"],
+                        "stage": payload["stage"],
                         "actor_id": str(actor.user_id),
                     },
                 )
@@ -176,6 +185,7 @@ class ContactsService:
             rec = (await session.execute(select(Contact).where(Contact.id == contact_id))).scalar_one_or_none()
             if rec is None:
                 raise AppError("contacts.not_found", status_code=404, params={"id": str(contact_id)})
+            old_snapshot = self._serialize(rec)
             rec.full_name = full_name.strip()
             rec.email = email.strip().lower()
             rec.phone = phone.strip()
@@ -186,7 +196,37 @@ class ContactsService:
             await session.flush()
             await self._sync_tags(session, org_id=actor.org_id, contact_id=rec.id, tag_ids=tag_ids)
             await session.refresh(rec, attribute_names=["owner", "tag_ids", "activity_ids"])
-            return self._serialize(rec)
+            payload = self._serialize(rec)
+
+        if self._chatter is not None:
+            await self._chatter.track_changes(
+                org_id=actor.org_id,
+                model_name="contacts_demo.contact",
+                record_id=payload["id"],
+                old_values=old_snapshot,
+                new_values=payload,
+                tracked_fields=_TRACKED_CONTACT_FIELDS,
+                author_id=actor.user_id,
+                author_name=f"User ({actor.role})",
+                summary="تم تحديث بيانات جهة الاتصال",
+            )
+        if self._bus is not None and old_snapshot["stage"] != payload["stage"]:
+            await self._bus.publish(
+                DomainEvent(
+                    name="contacts.stage_changed",
+                    org_id=actor.org_id,
+                    payload={
+                        "model": "contacts_demo.contact",
+                        "record_id": payload["id"],
+                        "contact_id": payload["id"],
+                        "full_name": payload["full_name"],
+                        "from_stage": old_snapshot["stage"],
+                        "to_stage": payload["stage"],
+                        "actor_id": str(actor.user_id),
+                    },
+                )
+            )
+        return payload
 
     async def update_stage(
         self,
@@ -211,13 +251,28 @@ class ContactsService:
             await session.flush()
             payload = self._serialize(rec)
 
+        if self._chatter is not None and old_stage != clean_stage:
+            await self._chatter.track_changes(
+                org_id=actor.org_id,
+                model_name="contacts_demo.contact",
+                record_id=payload["id"],
+                old_values={"stage": old_stage},
+                new_values={"stage": clean_stage},
+                tracked_fields=("stage",),
+                author_id=actor.user_id,
+                author_name=f"User ({actor.role})",
+                summary="تم تغيير مرحلة جهة الاتصال عبر لوحة الكانبان",
+            )
         if self._bus is not None and old_stage != clean_stage:
             await self._bus.publish(
                 DomainEvent(
                     name="contacts.stage_changed",
                     org_id=actor.org_id,
                     payload={
+                        "model": "contacts_demo.contact",
+                        "record_id": payload["id"],
                         "contact_id": payload["id"],
+                        "full_name": payload["full_name"],
                         "from_stage": old_stage,
                         "to_stage": clean_stage,
                         "actor_id": str(actor.user_id),

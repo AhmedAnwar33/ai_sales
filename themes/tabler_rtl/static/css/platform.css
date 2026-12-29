@@ -964,6 +964,27 @@ dialog::backdrop {
   opacity: 0.75;
 }
 
+.o-timeline-item.is-ai {
+  border-inline-start-color: #714b67;
+  background: color-mix(in srgb, #714b67 9%, var(--bg-surface-alt));
+}
+
+.o-timeline-item.is-tracking {
+  border-inline-start-color: #066fd1;
+}
+
+.o-diff-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+}
+
 /* Reusable Widget Controls (boolean_toggle, monetary, progressbar, ai_suggest) */
 .o-switch {
   display: inline-flex;

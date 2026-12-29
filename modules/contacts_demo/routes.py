@@ -37,7 +37,11 @@ class AddActivityReq(BaseModel):
 
 
 def _get_service(request: Request) -> ContactsService:
-    return ContactsService(request.app.state.session_factory, event_bus=request.app.state.event_bus)
+    return ContactsService(
+        request.app.state.session_factory,
+        event_bus=request.app.state.event_bus,
+        chatter=getattr(request.app.state, "chatter_service", None),
+    )
 
 
 def _parse_optional_uuid(raw: str | None) -> UUID | None:
@@ -193,6 +197,13 @@ async def _render_contact_sheet(
     page_label = i18n.gettext("ui.new_record", locale=locale) if is_create else contact["full_name"]
     form_action = "/app/contacts/new" if is_create else f"/app/contacts/{contact['id']}"
     view = request.app.state.view_registry.require(CONTACT_FORM_VIEW_ID)
+    chatter_messages: list[dict[str, Any]] = []
+    if not is_create and hasattr(request.app.state, "chatter_service"):
+        chatter_messages = await request.app.state.chatter_service.list_messages(
+            org_id=ctx.org_id,
+            model_name="contacts_demo.contact",
+            record_id=contact["id"],
+        )
 
     return await _render_dual_mode(
         request,
@@ -210,6 +221,8 @@ async def _render_contact_sheet(
             "form_mode": "create" if is_create else "detail",
             "form_action": form_action,
             "record": contact,
+            "chatter_messages": chatter_messages,
+            "chatter_post_url": "" if is_create else f"/app/chatter/contacts_demo.contact/{contact['id']}",
             "options": {
                 "all_tags": all_tags,
                 "org_users": org_users,

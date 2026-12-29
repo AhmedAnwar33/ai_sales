@@ -236,3 +236,9 @@ msgstr "Enable custom per-user permissions"
 
 msgid "users.save_user"
 msgstr "Save User & Access Rights"
+
+msgid "nav.automations"
+msgstr "Automation Rules"
+
+msgid "nav.jobs"
+msgstr "Scheduled Jobs"

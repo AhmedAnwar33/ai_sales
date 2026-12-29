@@ -86,6 +86,26 @@ def register_core_actions(registry: ActionRegistry) -> None:
             icon="ti-checkbox",
         ),
         ActionDefinition(
+            id="core.automations",
+            module="core",
+            path="automations",
+            model="core.automation_rule",
+            title_key="nav.automations",
+            views=["list"],
+            permission="automations:read",
+            icon="ti-bolt",
+        ),
+        ActionDefinition(
+            id="core.jobs",
+            module="core",
+            path="jobs",
+            model="core.scheduled_job",
+            title_key="nav.jobs",
+            views=["list"],
+            permission="jobs:read",
+            icon="ti-clock",
+        ),
+        ActionDefinition(
             id="core.system_info",
             module="core",
             path=None,  # Deliberately omits path -> automatic fallback /app/action-core-system-info

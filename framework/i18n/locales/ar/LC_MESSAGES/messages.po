@@ -236,3 +236,9 @@ msgstr "تفعيل صلاحيات مخصصة لهذا المستخدم"
 
 msgid "users.save_user"
 msgstr "حفظ المستخدم والصلاحيات"
+
+msgid "nav.automations"
+msgstr "قواعد الأتمتة"
+
+msgid "nav.jobs"
+msgstr "المهام المجدولة"

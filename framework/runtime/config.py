@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     litellm_default_model: str = "gemini/gemini-2.5-flash-lite"
     gemini_api_key: str = ""
 
+    # P1 Background Scheduler
+    enable_scheduler: bool = True
+    scheduler_poll_seconds: int = 15
+
     @property
     def is_strict_env(self) -> bool:
         return self.app_env.strip().lower() in {"production", "prod", "staging"}

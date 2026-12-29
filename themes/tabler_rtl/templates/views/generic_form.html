@@ -164,6 +164,52 @@
         </div>
         {% endif %}
 
+        {% if chatter_post_url and form_mode != 'create' %}
+        <div class="o-chatter-card">
+          <h2>
+            <i class="ti ti-messages" aria-hidden="true"></i>
+            <span>{{ 'سجل المحادثات والتتبع (Chatter)' if locale == 'ar' else 'Unified Chatter & Tracking' }}</span>
+          </h2>
+          <div style="display:flex;gap:0.4rem;margin-block-end:0.75rem">
+            <input
+              class="input"
+              type="text"
+              name="body"
+              form="chatter-post-form"
+              placeholder="{{ 'أضف ملاحظة داخلية...' if locale == 'ar' else 'Add an internal note...' }}"
+              style="flex:1;min-inline-size:0;padding:0.4rem 0.6rem;font-size:0.84rem"
+              required
+            >
+            <button type="submit" form="chatter-post-form" class="btn btn-primary" style="padding:0.4rem 0.7rem;font-size:0.82rem">
+              <i class="ti ti-send" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          {% if chatter_messages %}
+          <ul class="o-timeline">
+            {% for msg in chatter_messages[:8] %}
+            <li class="o-timeline-item {% if msg.message_type == 'ai_note' %}is-ai{% elif msg.message_type == 'tracking' %}is-tracking{% endif %}">
+              <div style="display:flex;justify-content:space-between;gap:0.35rem;font-size:0.75rem;color:var(--text-muted);margin-block-end:0.2rem">
+                <strong>{{ msg.author_name }}</strong>
+                <span>{{ msg.created_at[:16] }}</span>
+              </div>
+              <div style="font-size:0.83rem">{{ msg.body }}</div>
+              {% if msg.changes %}
+              <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-block-start:0.35rem">
+                {% for fname, diff in msg.changes.items() %}
+                <span class="o-diff-chip">{{ fname }}: {{ diff.from or '—' }} → {{ diff.to or '—' }}</span>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p style="margin:0;color:var(--text-muted);font-size:0.82rem">{{ 'لا توجد رسائل أو تغييرات مسجّلة بعد.' if locale == 'ar' else 'No messages or field changes tracked yet.' }}</p>
+          {% endif %}
+        </div>
+        {% endif %}
+
         {% if view.chatter_timeline_field %}
         {% set timeline_items = record.get(view.chatter_timeline_field, []) %}
         <div class="o-chatter-card">
@@ -204,5 +250,16 @@
   {% endif %}
   {% endfor %}
   {% endfor %}
+  {% endif %}
+  {% if chatter_post_url and form_mode != 'create' %}
+  <form
+    id="chatter-post-form"
+    method="post"
+    action="{{ chatter_post_url }}"
+    hx-post="{{ chatter_post_url }}"
+    novalidate
+  >
+    <input type="hidden" name="next_url" value="{{ form_action }}">
+  </form>
   {% endif %}
 </section>
