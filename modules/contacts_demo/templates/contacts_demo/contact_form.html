@@ -1,0 +1,252 @@
+<section aria-labelledby="contact-sheet-heading" data-action-id="contacts_demo.contacts" data-form-mode="{{ form_mode }}" x-data="{ tab: 'activities', stage: '{{ contact.stage }}' }">
+  <form id="contact-main-form" method="post" action="{{ form_action }}" hx-post="{{ form_action }}" novalidate>
+    <input type="hidden" name="stage" :value="stage">
+
+    <!-- Odoo 18+ Top Control Bar + Interactive Pipeline Statusbar -->
+    <div class="o-form-controlbar">
+      <div class="toolbar-group">
+        <button type="submit" class="btn btn-primary">
+          <i class="ti ti-device-floppy" aria-hidden="true"></i>
+          <span>{{ _('contacts.save_button') }}</span>
+        </button>
+        <a
+          class="btn"
+          href="/app/contacts"
+          hx-get="/app/contacts"
+          hx-target="#app-main"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+        >
+          <i class="ti ti-arrow-back-up" aria-hidden="true"></i>
+          <span>{{ _('ui.back_to_list') }}</span>
+        </a>
+      </div>
+
+      <div class="o-statusbar" role="group" aria-label="{{ _('contacts.stage') }}">
+        <button type="button" class="o-status-step" :aria-current="stage === 'lead' ? 'step' : 'false'" @click="stage = 'lead'">
+          <i class="ti ti-sparkles" aria-hidden="true"></i>
+          <span>{{ _('contacts.stage_lead') }}</span>
+        </button>
+        <button type="button" class="o-status-step" :aria-current="stage === 'qualified' ? 'step' : 'false'" @click="stage = 'qualified'">
+          <i class="ti ti-target-arrow" aria-hidden="true"></i>
+          <span>{{ _('contacts.stage_qualified') }}</span>
+        </button>
+        <button type="button" class="o-status-step" :aria-current="stage === 'customer' ? 'step' : 'false'" @click="stage = 'customer'">
+          <i class="ti ti-circle-check" aria-hidden="true"></i>
+          <span>{{ _('contacts.stage_customer') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Odoo 18+ Full-Width 2-Zone Workspace (Form Sheet + Side Chatter Rail) -->
+    <div class="o-form-workspace">
+      <div class="o-form-sheet">
+        <div class="o-sheet-top">
+          <div class="o-sheet-hero">
+            <span class="o-avatar-lg" aria-hidden="true">
+              {{ (contact.full_name[:1] | upper) if contact.full_name else 'C' }}
+            </span>
+            <div style="flex:1;min-inline-size:0">
+              <h1 id="contact-sheet-heading" class="visually-hidden" style="position:absolute;clip:rect(0,0,0,0)">
+                {{ contact.full_name or _('ui.create_record') }}
+              </h1>
+              <input
+                class="o-title-input"
+                type="text"
+                id="full_name"
+                name="full_name"
+                value="{{ contact.full_name }}"
+                placeholder="{{ _('contacts.full_name') }}..."
+                autocomplete="name"
+                required
+              >
+              <div style="margin-block-start:0.55rem">
+                <div class="o-tag-pills" role="group" aria-label="{{ _('contacts.tags') }}">
+                  {% set tag_colors = {'blue': '#066fd1', 'odoo': '#714b67', 'emerald': '#2fb344', 'orange': '#f76707', 'rose': '#d63939', 'indigo': '#4263eb'} %}
+                  {% for tag in all_tags %}
+                  <label class="o-tag-chip" style="--chip-color: {{ tag_colors.get(tag.color, '#066fd1') }}">
+                    <input type="checkbox" name="tag_ids" value="{{ tag.id }}" {% if tag.id in contact.tag_ids %}checked{% endif %}>
+                    <span>{{ tag.name }}</span>
+                  </label>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="o-stat-buttons">
+            <div class="o-stat-btn">
+              <i class="ti ti-checklist" aria-hidden="true"></i>
+              <div>
+                <div class="o-stat-val">{{ contact.activities | length }}</div>
+                <div class="o-stat-lbl">One2many</div>
+              </div>
+            </div>
+            <div class="o-stat-btn">
+              <i class="ti ti-tags" aria-hidden="true"></i>
+              <div>
+                <div class="o-stat-val">{{ contact.tags | length }}</div>
+                <div class="o-stat-lbl">Many2many</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Odoo 2-Column Balanced Field Grid -->
+        <div class="o-group-grid">
+          <div class="o-field-row">
+            <label for="email">{{ _('auth.email') }}</label>
+            <input class="input" type="email" id="email" name="email" value="{{ contact.email }}" autocomplete="email" spellcheck="false" required>
+          </div>
+
+          <div class="o-field-row">
+            <label for="owner_id">{{ _('contacts.owner') }}</label>
+            <select class="input" id="owner_id" name="owner_id">
+              <option value="">— {{ _('contacts.unassigned') }} —</option>
+              {% for u in org_users %}
+              <option value="{{ u.user_id }}" {% if contact.owner_id == u.user_id %}selected{% endif %}>
+                {{ u.full_name }} ({{ u.role }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="o-field-row">
+            <label for="phone">{{ _('contacts.phone') }}</label>
+            <input class="input" type="tel" id="phone" name="phone" value="{{ contact.phone }}" autocomplete="tel">
+          </div>
+
+          <div class="o-field-row">
+            <label for="company">{{ _('contacts.company') }}</label>
+            <input class="input" type="text" id="company" name="company" value="{{ contact.company }}" autocomplete="organization">
+          </div>
+        </div>
+
+        <!-- Odoo Notebook Tabs -->
+        <div class="odoo-tabs" role="tablist">
+          <button type="button" role="tab" class="odoo-tab-btn" :aria-selected="tab === 'activities'" @click="tab = 'activities'">
+            <i class="ti ti-checklist" aria-hidden="true"></i>
+            <span>{{ _('contacts.activities') }} ({{ contact.activities | length }})</span>
+          </button>
+          <button type="button" role="tab" class="odoo-tab-btn" :aria-selected="tab === 'notes'" @click="tab = 'notes'">
+            <i class="ti ti-notes" aria-hidden="true"></i>
+            <span>{{ _('contacts.notes') }}</span>
+          </button>
+        </div>
+
+        <div x-show="tab === 'notes'">
+          <textarea class="input" name="notes" rows="5" style="width:100%" placeholder="{{ _('contacts.notes') }}...">{{ contact.notes }}</textarea>
+        </div>
+      </div>
+
+      <!-- Side Chatter / Relational Summary Rail -->
+      <aside class="o-chatter-rail">
+        <div class="o-chatter-card">
+          <h2><i class="ti ti-link" aria-hidden="true"></i> <span>علاقات النموذج (Odoo ORM)</span></h2>
+          <div style="display:flex;flex-direction:column;gap:0.55rem;font-size:0.86rem">
+            <div>
+              <strong>Many2one:</strong>
+              <span style="color:var(--text-muted)">{{ contact.owner_name or _('contacts.unassigned') }}</span>
+            </div>
+            <div>
+              <strong>Many2many:</strong>
+              <span style="color:var(--text-muted)">{{ contact.tags | map(attribute='name') | join('، ') or '—' }}</span>
+            </div>
+            <div>
+              <strong>One2many:</strong>
+              <span style="color:var(--text-muted)">{{ contact.activities | length }} نشاط</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="o-chatter-card">
+          <h2><i class="ti ti-timeline" aria-hidden="true"></i> <span>{{ _('contacts.activities') }}</span></h2>
+          {% if contact.activities %}
+          <ul class="o-timeline">
+            {% for act in contact.activities[:5] %}
+            <li class="o-timeline-item {% if act.is_done %}is-done{% endif %}">
+              <div style="font-weight:700">{{ act.activity_type | upper }} — {{ act.summary }}</div>
+              <div style="font-size:0.76rem;color:var(--text-muted);margin-block-start:0.2rem">{{ act.created_at[:16] }}</div>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p style="margin:0;color:var(--text-muted);font-size:0.85rem">{{ _('ui.no_records') }}</p>
+          {% endif %}
+        </div>
+      </aside>
+    </div>
+  </form>
+
+  <!-- One2many Inline Activities Panel (separate form outside main contact form so nested HTML forms never collide) -->
+  {% if form_mode != 'create' %}
+  <div class="o-form-workspace" style="margin-block-start:1rem" x-show="tab === 'activities'">
+    <div class="o-form-sheet">
+      <div class="toolbar" style="margin-block-end:0.85rem">
+        <h2 style="margin:0;font-size:1.02rem;display:flex;align-items:center;gap:0.45rem">
+          <i class="ti ti-checklist" aria-hidden="true"></i>
+          <span>{{ _('contacts.activities') }}</span>
+        </h2>
+      </div>
+
+      <form
+        method="post"
+        action="/app/contacts/{{ contact.id }}/activities"
+        hx-post="/app/contacts/{{ contact.id }}/activities"
+        style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-block-end:1rem"
+        novalidate
+      >
+        <select class="input" name="activity_type" aria-label="Activity Type" style="min-inline-size:8rem">
+          <option value="call">مكالمة / Call</option>
+          <option value="meeting">اجتماع / Meeting</option>
+          <option value="email">بريد / Email</option>
+          <option value="quote">عرض سعر / Quote</option>
+        </select>
+        <input class="input" type="text" name="summary" placeholder="{{ _('contacts.activity_summary') }}" style="flex:1;min-inline-size:14rem" required>
+        <button type="submit" class="btn btn-primary">
+          <i class="ti ti-plus" aria-hidden="true"></i>
+          <span>{{ _('contacts.add_activity') }}</span>
+        </button>
+      </form>
+
+      <div tabindex="0" role="region" aria-label="{{ _('contacts.activities') }}" class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Type</th>
+              <th scope="col">Summary</th>
+              <th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for act in contact.activities %}
+            <tr>
+              <td><code>{{ act.activity_type }}</code></td>
+              <th scope="row" style="{% if act.is_done %}text-decoration:line-through;opacity:0.65{% endif %}">{{ act.summary }}</th>
+              <td>{{ '✓ Done' if act.is_done else '● Open' }}</td>
+              <td style="display:flex;gap:0.4rem">
+                <form method="post" action="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/toggle" hx-post="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/toggle" style="margin:0">
+                  <button type="submit" class="btn" style="padding:0.28rem 0.6rem;font-size:0.8rem">
+                    <i class="ti ti-check" aria-hidden="true"></i>
+                  </button>
+                </form>
+                <form method="post" action="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/delete" hx-post="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/delete" style="margin:0">
+                  <button type="submit" class="btn" style="padding:0.28rem 0.6rem;font-size:0.8rem;color:var(--danger)">
+                    <i class="ti ti-trash" aria-hidden="true"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</section>

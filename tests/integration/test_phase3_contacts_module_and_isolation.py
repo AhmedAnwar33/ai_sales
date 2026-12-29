@@ -123,9 +123,42 @@ async def test_phase3_contacts_demo_module_crud_rls_events_i18n_and_web(migrated
         assert en_list.status_code == 200
         assert "Contacts" in en_list.text
 
+        # Test Many2one (owner_id), Many2many (tag_ids), and One2many (activities) end-to-end!
+        tags_res = await client.get("/api/v1/contacts/tags", headers=headers_a)
+        assert tags_res.status_code == 200
+        tags = tags_res.json()["tags"]
+        assert len(tags) >= 4
+        selected_tag_ids = [tags[0]["id"], tags[1]["id"]]
+
+        update_res = await client.post(
+            f"/app/contacts/{contact_id}",
+            headers={**headers_a, "HX-Request": "true"},
+            data={
+                "full_name": "Eng. Tarek Mansour",
+                "email": "tarek@oracon.eg",
+                "company": "Oracon Contracting",
+                "stage": "customer",
+                "owner_id": org_a.json()["user_id"],
+                "tag_ids": selected_tag_ids,
+                "notes": "Key strategic account",
+            },
+        )
+        assert update_res.status_code == 204
+
+        act_res = await client.post(
+            f"/app/contacts/{contact_id}/activities",
+            headers={**headers_a, "HX-Request": "true"},
+            data={"activity_type": "meeting", "summary": "Executive demo meeting in Cairo"},
+        )
+        assert act_res.status_code == 204
+
         detail_view = await client.get(f"/app/contacts/{contact_id}", headers=headers_a)
         assert detail_view.status_code == 200
         assert "tarek@oracon.eg" in detail_view.text
+        assert "o-form-sheet" in detail_view.text
+        assert "Executive demo meeting in Cairo" in detail_view.text
+        assert "Alpha Admin" in detail_view.text
+        assert tags[0]["name"] in detail_view.text
 
         # 6. Cross-Tenant FORCE RLS Isolation Proof on Module Table
         org_b_list = await client.get("/api/v1/contacts", headers=headers_b)

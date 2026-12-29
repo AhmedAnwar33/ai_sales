@@ -1,42 +1,82 @@
 <section aria-labelledby="form-heading" data-action-id="{{ action.id }}" data-form-mode="{{ form_mode }}">
-  <div class="toolbar">
-    <h1 id="form-heading" style="margin:0">
-      {% if form_mode == 'create' %}
-      {{ _('ui.create_record') }} — {{ _(action.title_key) }}
-      {% else %}
-      {{ _('ui.record_details') }} — {{ record.title }}
-      {% endif %}
-    </h1>
-    <a
-      class="btn"
-      href="/app/{{ action.resolved_path }}"
-      hx-get="/app/{{ action.resolved_path }}"
-      hx-target="#app-main"
-      hx-swap="outerHTML"
-      hx-push-url="true"
-    >{{ _('ui.back_to_list') }}</a>
+  <div class="o-form-controlbar">
+    <div class="toolbar-group">
+      <a
+        class="btn"
+        href="/app/{{ action.resolved_path }}"
+        hx-get="/app/{{ action.resolved_path }}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+      >
+        <i class="ti ti-arrow-back-up" aria-hidden="true"></i>
+        <span>{{ _('ui.back_to_list') }}</span>
+      </a>
+    </div>
+    <div class="o-statusbar">
+      <span class="o-status-step" aria-current="step">{{ action.model }}</span>
+    </div>
   </div>
 
-  <div class="card">
-    {% if form_mode == 'create' %}
-    <p style="margin-block-start:0;color:var(--text-muted)">/app/{{ action.resolved_path }}/new</p>
-    <dl style="margin:0">
-      <dt style="font-weight:600">Action ID</dt>
-      <dd style="margin-inline-start:0;margin-block-end:0.75rem">{{ action.id }}</dd>
-      <dt style="font-weight:600">Model</dt>
-      <dd style="margin-inline-start:0">{{ action.model }}</dd>
-    </dl>
-    {% else %}
-    <dl style="margin:0">
-      <dt style="font-weight:600">ID</dt>
-      <dd style="margin-inline-start:0;margin-block-end:0.75rem">{{ record.id }}</dd>
-      <dt style="font-weight:600">Title</dt>
-      <dd style="margin-inline-start:0;margin-block-end:0.75rem">{{ record.title }}</dd>
-      <dt style="font-weight:600">Subtitle</dt>
-      <dd style="margin-inline-start:0;margin-block-end:0.75rem">{{ record.subtitle }}</dd>
-      <dt style="font-weight:600">Meta</dt>
-      <dd style="margin-inline-start:0">{{ record.meta }}</dd>
-    </dl>
-    {% endif %}
+  <div class="o-form-workspace">
+    <div class="o-form-sheet">
+      <div class="o-sheet-top">
+        <div class="o-sheet-hero">
+          <span class="o-avatar-lg"><i class="ti {{ action.icon or 'ti-box' }}" aria-hidden="true"></i></span>
+          <div>
+            <h1 id="form-heading" style="margin:0;font-size:1.35rem">
+              {% if form_mode == 'create' %}
+              {{ _('ui.create_record') }} — {{ _(action.title_key) }}
+              {% else %}
+              {{ record.title }}
+              {% endif %}
+            </h1>
+            <div style="color:var(--text-muted);font-size:0.86rem">/app/{{ action.resolved_path }}{% if record %}/{{ record.id }}{% else %}/new{% endif %}</div>
+          </div>
+        </div>
+      </div>
+
+      {% if form_mode == 'create' %}
+      <div class="o-group-grid">
+        <div class="o-field-row">
+          <label>Action ID</label>
+          <div class="input">{{ action.id }}</div>
+        </div>
+        <div class="o-field-row">
+          <label>Model</label>
+          <div class="input">{{ action.model }}</div>
+        </div>
+      </div>
+      {% else %}
+      <div class="o-group-grid">
+        <div class="o-field-row">
+          <label>ID</label>
+          <div class="input" style="direction:ltr;text-align:start">{{ record.id }}</div>
+        </div>
+        <div class="o-field-row">
+          <label>Title</label>
+          <div class="input">{{ record.title }}</div>
+        </div>
+        <div class="o-field-row">
+          <label>Subtitle</label>
+          <div class="input">{{ record.subtitle }}</div>
+        </div>
+        <div class="o-field-row">
+          <label>Meta</label>
+          <div class="input">{{ record.meta }}</div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <aside class="o-chatter-rail">
+      <div class="o-chatter-card">
+        <h2><i class="ti ti-info-circle" aria-hidden="true"></i> <span>معلومات السجل</span></h2>
+        <div style="font-size:0.85rem;color:var(--text-muted)">
+          <div>Action: <code>{{ action.id }}</code></div>
+          <div>Model: <code>{{ action.model }}</code></div>
+        </div>
+      </div>
+    </aside>
   </div>
 </section>

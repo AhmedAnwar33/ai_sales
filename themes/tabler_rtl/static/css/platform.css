@@ -707,6 +707,278 @@ dialog::backdrop {
   color: color-mix(in srgb, var(--accent) 45%, #ffffff);
 }
 
+/* ========================================================================= */
+/* Odoo 18+ Enterprise Form Sheet + Control Bar + Statusbar + Side Chatter   */
+/* ========================================================================= */
+.o-form-controlbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  margin-block-end: 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.o-statusbar {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-surface-alt);
+}
+
+.o-status-step {
+  padding: 0.38rem 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  border: 0;
+  border-inline-start: 1px solid var(--border-subtle);
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.o-status-step:first-child {
+  border-inline-start: 0;
+}
+
+.o-status-step[aria-current="step"] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.o-form-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 1.15rem;
+  align-items: start;
+}
+
+.o-form-sheet {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 1.4rem 1.6rem;
+}
+
+.o-sheet-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-block-end: 1.15rem;
+  margin-block-end: 1.25rem;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.o-sheet-hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  min-inline-size: 16rem;
+}
+
+.o-avatar-lg {
+  inline-size: 4rem;
+  block-size: 4rem;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-grid;
+  place-items: center;
+  font-size: 1.65rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.o-title-input {
+  inline-size: 100%;
+  font: inherit;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--text-main);
+  background: transparent;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  padding: 0.15rem 0;
+}
+
+.o-title-input:focus {
+  outline: none;
+  border-block-end-color: var(--accent);
+}
+
+.o-stat-buttons {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.o-stat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.48rem 0.8rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--bg-surface-alt);
+  color: var(--text-main);
+  font-size: 0.84rem;
+  min-inline-size: 7.5rem;
+}
+
+.o-stat-btn i.ti {
+  font-size: 1.35rem;
+  color: var(--accent);
+}
+
+.o-stat-val {
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+.o-stat-lbl {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.o-group-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 2rem;
+  margin-block-end: 1.4rem;
+}
+
+.o-field-row {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.o-field-row label {
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.o-field-row .input {
+  inline-size: 100%;
+  padding: 0.48rem 0.7rem;
+}
+
+/* Many2many Pill Chips */
+.o-tag-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.o-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  color: var(--text-main);
+  cursor: pointer;
+  user-select: none;
+}
+
+.o-tag-chip:has(input:checked) {
+  border-color: var(--chip-color, var(--accent));
+  background: color-mix(in srgb, var(--chip-color, var(--accent)) 16%, transparent);
+  color: var(--chip-color, var(--accent));
+}
+
+:root[data-bs-theme="dark"] .o-tag-chip:has(input:checked) {
+  color: color-mix(in srgb, var(--chip-color, var(--accent)) 40%, #ffffff);
+}
+
+.o-tag-chip input {
+  margin: 0;
+}
+
+/* Side Chatter / Metadata Rail */
+.o-chatter-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.o-chatter-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 1rem 1.15rem;
+}
+
+.o-chatter-card h2 {
+  margin: 0 0 0.75rem;
+  font-size: 0.92rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.o-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.o-timeline-item {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--bg-surface-alt);
+  border-inline-start: 3px solid var(--accent);
+  font-size: 0.85rem;
+}
+
+.o-timeline-item.is-done {
+  border-inline-start-color: var(--success);
+  opacity: 0.75;
+}
+
+@media (max-width: 1180px) {
+  .o-form-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 780px) {
+  .o-group-grid {
+    grid-template-columns: 1fr;
+  }
+  .o-field-row {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+}
+
 @media (max-width: 860px) {
   .app-layout {
     grid-template-columns: 1fr;
