@@ -11,6 +11,8 @@ from framework.kernel.errors import AppError
 from framework.kernel.events import DomainEvent, EventBus
 from framework.runtime.chatter import ChatterService
 from framework.runtime.db import tenant_transaction
+from framework.runtime.sequences import SequenceService
+from framework.security.record_scope import RecordScopePolicy
 from modules.contacts_demo.models import Contact, ContactActivity, ContactTag, ContactTagRel
 
 _TRACKED_CONTACT_FIELDS: tuple[str, ...] = ("full_name", "email", "phone", "company", "stage", "owner_id")
@@ -32,10 +34,12 @@ class ContactsService:
         *,
         event_bus: EventBus | None = None,
         chatter: ChatterService | None = None,
+        sequences: SequenceService | None = None,
     ) -> None:
         self._sf = session_factory
         self._bus = event_bus
         self._chatter = chatter
+        self._sequences = sequences
 
     @staticmethod
     def _serialize(row: Contact) -> dict[str, Any]:
@@ -54,6 +58,7 @@ class ContactsService:
         return {
             "id": str(row.id),
             "org_id": str(row.org_id),
+            "code": row.code or "",
             "full_name": row.full_name,
             "email": row.email,
             "phone": row.phone,
@@ -80,11 +85,25 @@ class ContactsService:
                 ).scalars().all()
             return [{"id": str(t.id), "name": t.name, "color": t.color} for t in existing]
 
-    async def list_contacts(self, org_id: UUID, *, search: str = "") -> list[dict[str, Any]]:
+    async def list_contacts(
+        self,
+        org_id: UUID,
+        *,
+        search: str = "",
+        actor: OrgContext | None = None,
+        mine_only: bool = False,
+    ) -> list[dict[str, Any]]:
         async with tenant_transaction(org_id, self._sf) as session:
-            rows = (
-                await session.execute(select(Contact).order_by(Contact.created_at.desc()))
-            ).scalars().all()
+            stmt = select(Contact).order_by(Contact.created_at.desc())
+            if actor is not None:
+                stmt = RecordScopePolicy.apply_owner_scope(
+                    stmt,
+                    Contact.owner_id,
+                    actor,
+                    include_unassigned=True,
+                    force_mine_only=mine_only,
+                )
+            rows = (await session.execute(stmt)).scalars().all()
         items = [self._serialize(r) for r in rows]
         q = search.strip().lower()
         if q:
@@ -94,6 +113,7 @@ class ContactsService:
                 if q in item["full_name"].lower()
                 or q in item["email"].lower()
                 or q in item["company"].lower()
+                or q in item["code"].lower()
             ]
         return items
 
@@ -132,9 +152,18 @@ class ContactsService:
         owner_id: UUID | None = None,
         tag_ids: list[UUID] | None = None,
     ) -> dict[str, Any]:
+        seq_code = ""
+        if self._sequences is not None:
+            seq_code = await self._sequences.next_code(
+                actor.org_id,
+                "contacts.contact",
+                default_prefix="CNT/",
+                default_name="Contacts",
+            )
         async with tenant_transaction(actor.org_id, self._sf) as session:
             rec = Contact(
                 org_id=actor.org_id,
+                code=seq_code,
                 full_name=full_name.strip(),
                 email=email.strip().lower(),
                 phone=phone.strip(),

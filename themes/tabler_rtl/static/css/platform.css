@@ -1310,6 +1310,132 @@ dialog::backdrop {
   font-weight: 600;
 }
 
+/* Hierarchical Sidebar Menu Groups (MenuRegistry) */
+.nav-group {
+  margin-block-start: 0.45rem;
+}
+
+.nav-group-toggle {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.65rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-sidebar-muted, var(--text-muted));
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.nav-group-toggle:hover {
+  color: var(--text-sidebar, var(--text-main));
+}
+
+.nav-sublist {
+  list-style: none;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  padding-inline-start: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+/* Favorites Dropdown, Grouped List Sections & Smart Sequence Badge */
+.o-fav-wrap {
+  position: relative;
+}
+
+.o-fav-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 0.4rem);
+  inset-inline-end: 0;
+  inline-size: 17.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  padding: 0.85rem;
+  z-index: 40;
+}
+
+.o-fav-list {
+  list-style: none;
+  margin: 0 0 0.65rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.o-fav-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: var(--radius);
+  background: var(--bg-surface-alt);
+  font-size: 0.84rem;
+}
+
+.o-fav-list li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-main);
+  text-decoration: none;
+  font-weight: 600;
+  flex: 1;
+}
+
+.o-icon-del {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.1rem;
+}
+
+.o-group-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.o-group-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 1rem;
+  background: var(--bg-surface-alt);
+  font-weight: 800;
+  font-size: 0.92rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.o-code-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.6rem;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 @media (max-width: 1180px) {
   .o-form-workspace {
     grid-template-columns: 1fr;

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="{{ locale or 'ar' }}" dir="{{ 'rtl' if (locale or 'ar') == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ record.full_name }} — {{ record.code or 'Brief' }}</title>
+  <style>
+    @page { size: A4; margin: 18mm; }
+    body {
+      font-family: "DejaVu Sans", "Cairo", sans-serif;
+      color: #1e293b;
+      font-size: 10.5pt;
+      line-height: 1.55;
+      margin: 0;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #066fd1;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .brand { font-size: 14pt; font-weight: 800; color: #066fd1; }
+    .code-pill {
+      display: inline-block;
+      background: #e8f1fb;
+      color: #066fd1;
+      border: 1px solid #bfdbfe;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 9pt;
+      font-weight: 700;
+    }
+    h1 { margin: 0 0 6px; font-size: 17pt; }
+    h2 { font-size: 12pt; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 18px 0 8px; }
+    .grid { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    .grid td { padding: 6px 8px; border: 1px solid #e2e8f0; }
+    .grid td.lbl { width: 24%; font-weight: 700; background: #f8fafc; color: #475569; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 8.5pt;
+      font-weight: 700;
+      background: #f3e8ff;
+      color: #714b67;
+      margin-inline-end: 4px;
+    }
+    table.items { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+    table.items th, table.items td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: start; }
+    table.items th { background: #f1f5f9; font-weight: 700; }
+    .footer { margin-top: 24px; font-size: 8.5pt; color: #64748b; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">{{ org_name or 'AI-First Application Platform' }}</div>
+      <h1>{{ record.full_name }}</h1>
+      {% if record.tags %}
+      <div>
+        {% for t in record.tags %}<span class="tag">{{ t.name }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    <div style="text-align:end">
+      <div class="code-pill">{{ record.code or 'CNT/DRAFT' }}</div>
+      <div style="font-size:9pt;color:#64748b;margin-top:6px">{{ generated_at }}</div>
+    </div>
+  </div>
+
+  <table class="grid">
+    <tr>
+      <td class="lbl">{{ 'البريد الإلكتروني' if locale == 'ar' else 'Email' }}</td>
+      <td>{{ record.email or '—' }}</td>
+      <td class="lbl">{{ 'الهاتف' if locale == 'ar' else 'Phone' }}</td>
+      <td>{{ record.phone or '—' }}</td>
+    </tr>
+    <tr>
+      <td class="lbl">{{ 'الشركة' if locale == 'ar' else 'Company' }}</td>
+      <td>{{ record.company or '—' }}</td>
+      <td class="lbl">{{ 'المرحلة' if locale == 'ar' else 'Stage' }}</td>
+      <td><strong>{{ record.stage }}</strong></td>
+    </tr>
+    <tr>
+      <td class="lbl">{{ 'مسؤول المبيعات' if locale == 'ar' else 'Owner' }}</td>
+      <td colspan="3">{{ record.owner_name or '—' }}</td>
+    </tr>
+  </table>
+
+  {% if record.notes %}
+  <h2>{{ 'ملاحظات داخلية' if locale == 'ar' else 'Internal Notes' }}</h2>
+  <p>{{ record.notes }}</p>
+  {% endif %}
+
+  <h2>{{ 'الأنشطة والمهام' if locale == 'ar' else 'Activities' }} ({{ record.activities | length }})</h2>
+  <table class="items">
+    <thead>
+      <tr>
+        <th>{{ 'النوع' if locale == 'ar' else 'Type' }}</th>
+        <th>{{ 'الملخص' if locale == 'ar' else 'Summary' }}</th>
+        <th>{{ 'الحالة' if locale == 'ar' else 'Status' }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for act in record.activities %}
+      <tr>
+        <td>{{ act.activity_type }}</td>
+        <td>{{ act.summary }}</td>
+        <td>{{ ('مكتمل' if locale == 'ar' else 'Done') if act.is_done else ('مفتوح' if locale == 'ar' else 'Open') }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">{{ 'لا توجد أنشطة مسجلة' if locale == 'ar' else 'No activities recorded' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="footer">
+    {{ 'تم توليد هذا المستند آلياً عبر محرك المستندات في منصة تطبيقات الذكاء الاصطناعي (WeasyPrint RTL)' if locale == 'ar' else 'Generated automatically via AI-First Platform Document Engine (WeasyPrint)' }}
+  </div>
+</body>
+</html>

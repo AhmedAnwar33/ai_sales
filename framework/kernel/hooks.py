@@ -21,6 +21,10 @@ class PlatformHookSpec:
         """Register Odoo 18+ declarative URL actions into ActionRegistry."""
 
     @hookspec
+    def register_menus(self, registry: Any) -> None:
+        """Register hierarchical MenuItems into MenuRegistry."""
+
+    @hookspec
     def register_providers(self, registry: Any) -> None:
         """Register custom adapters into ProviderRegistry."""
 

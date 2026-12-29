@@ -6,6 +6,7 @@ from fastapi import Request
 
 from framework.kernel.context import OrgContext
 from framework.kernel.hooks import hookimpl
+from framework.kernel.menus import MenuItem
 from framework.web.routes_web import ViewRecord
 from modules.contacts_demo.routes import api_router, web_router
 from modules.contacts_demo.service import ContactsService
@@ -26,9 +27,15 @@ class ContactsActionHandler:
         request: Request,
         ctx: OrgContext,
         search_query: str = "",
+        mine_only: bool = False,
     ) -> list[dict[str, Any]]:
-        svc = ContactsService(request.app.state.session_factory, event_bus=request.app.state.event_bus)
-        return await svc.list_contacts(ctx.org_id, search=search_query)
+        svc = ContactsService(
+            request.app.state.session_factory,
+            event_bus=request.app.state.event_bus,
+            chatter=getattr(request.app.state, "chatter_service", None),
+            sequences=getattr(request.app.state, "sequence_service", None),
+        )
+        return await svc.list_contacts(ctx.org_id, search=search_query, actor=ctx, mine_only=mine_only)
 
     async def load_records(
         self,
@@ -64,6 +71,20 @@ class ContactsDemoPlugin:
         registry.register(build_contact_form_view())
         registry.register_list(build_contact_list_view())
         registry.register_kanban(build_contact_kanban_view())
+
+    @hookimpl
+    def register_menus(self, registry: Any) -> None:
+        registry.register(
+            MenuItem(
+                id="crm.contacts",
+                label="جهات الاتصال",
+                label_en="Contacts",
+                icon="ti-address-book",
+                action_id="contacts_demo.contacts",
+                parent_id="crm",
+                sequence=1,
+            )
+        )
 
 
 def create_plugin() -> ContactsDemoPlugin:

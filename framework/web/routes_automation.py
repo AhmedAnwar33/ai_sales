@@ -427,3 +427,100 @@ async def delete_job_web(
     scheduler: SchedulerService = request.app.state.scheduler_service
     await scheduler.delete_job(ctx.org_id, _parse_uuid(job_id))
     return _redirect_response(request, "/app/jobs")
+
+
+# =============================================================================
+# P2: Smart Sequences, Saved Favorite Searches & Transactional Email Renderer
+# =============================================================================
+
+
+class RenderEmailReq(BaseModel):
+    subject: str = Field(min_length=2, max_length=200)
+    recipient_name: str = Field(min_length=1, max_length=160)
+    message_body: str = Field(min_length=1, max_length=4000)
+    reference_code: str = ""
+    locale: str = "ar"
+
+
+@router.get("/api/v1/sequences", tags=["Sequences"])
+async def list_sequences_api(
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("automations", "read")),
+) -> dict[str, Any]:
+    return {"sequences": await request.app.state.sequence_service.list_sequences(ctx.org_id)}
+
+
+@router.post("/api/v1/sequences/{code}/next", tags=["Sequences"])
+async def next_sequence_api(
+    code: str,
+    request: Request,
+    prefix: str = "DOC/",
+    ctx: OrgContext = Depends(require_permission("automations", "write")),
+) -> dict[str, str]:
+    value = await request.app.state.sequence_service.next_code(ctx.org_id, code, default_prefix=prefix)
+    return {"code": code, "value": value}
+
+
+@router.post("/api/v1/documents/render-email", tags=["Documents"])
+async def render_email_api(
+    req: RenderEmailReq,
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("chatter", "read")),
+) -> dict[str, str]:
+    rendered: dict[str, str] = request.app.state.document_service.render_email(
+        "emails/contact_welcome.html",
+        subject=req.subject,
+        context={
+            "locale": req.locale,
+            "recipient_name": req.recipient_name,
+            "message_body": req.message_body,
+            "reference_code": req.reference_code,
+        },
+    )
+    return rendered
+
+
+@router.post("/app/saved-filters", include_in_schema=False)
+async def save_favorite_filter_web(
+    request: Request,
+    action_id: str = Form(...),
+    name: str = Form(...),
+    q: str = Form(default=""),
+    stage: str = Form(default=""),
+    group_by: str = Form(default=""),
+    mine: str = Form(default=""),
+    is_shared: str = Form(default=""),
+    next_url: str = Form(default="/app"),
+    ctx: OrgContext = Depends(require_permission("chatter", "read")),
+) -> Response:
+    if len(name.strip()) < 2:
+        raise AppError(
+            "validation.failed",
+            status_code=422,
+            params={"fields": [{"field": "name", "message": "يرجى إدخال اسم للمفضلة / Favorite name required."}]},
+        )
+    params = {k: v for k, v in (("q", q.strip()), ("stage", stage.strip()), ("group_by", group_by.strip()), ("mine", mine.strip())) if v}
+    await request.app.state.saved_filter_service.create_filter(
+        org_id=ctx.org_id,
+        action_id=action_id,
+        name=name,
+        user_id=ctx.user_id,
+        query_params=params,
+        is_shared=is_shared.lower() in {"true", "1", "on"},
+    )
+    return _redirect_response(request, next_url)
+
+
+@router.post("/app/saved-filters/{filter_id}/delete", include_in_schema=False)
+async def delete_favorite_filter_web(
+    filter_id: str,
+    request: Request,
+    next_url: str = Form(default="/app"),
+    ctx: OrgContext = Depends(require_permission("chatter", "read")),
+) -> Response:
+    await request.app.state.saved_filter_service.delete_filter(
+        org_id=ctx.org_id,
+        filter_id=_parse_uuid(filter_id),
+        user_id=ctx.user_id,
+    )
+    return _redirect_response(request, next_url)

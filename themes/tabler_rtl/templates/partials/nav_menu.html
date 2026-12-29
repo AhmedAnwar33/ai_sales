@@ -1,34 +1,50 @@
 <nav id="app-nav" aria-label="Primary" {% if oob %}hx-swap-oob="true"{% endif %}>
   <ul class="nav-list">
+    {% for group in menu_tree %}
+    {% if group.children %}
+    <li class="nav-group" x-data="{ open: true }">
+      <button type="button" class="nav-group-toggle" @click="open = !open" :aria-expanded="open ? 'true' : 'false'">
+        <span style="display:inline-flex;align-items:center;gap:0.45rem">
+          <i class="ti {{ group.icon }}" aria-hidden="true"></i>
+          <span>{{ tr_label(group.label, group.label_en) }}</span>
+        </span>
+        <i class="ti" :class="open ? 'ti-chevron-down' : 'ti-chevron-left'" aria-hidden="true" style="font-size:0.85rem;opacity:0.7"></i>
+      </button>
+      <ul class="nav-sublist" x-show="open">
+        {% for child in group.children %}
+        <li>
+          <a
+            class="nav-link"
+            href="{{ child.url }}"
+            hx-get="{{ child.url }}"
+            hx-target="#app-main"
+            hx-swap="outerHTML"
+            hx-push-url="true"
+            {% if active_slug == child.slug %}aria-current="page"{% endif %}
+          >
+            <i class="ti {{ child.icon or 'ti-box' }}" aria-hidden="true"></i>
+            <span>{{ _(child.title_key) if child.get('title_key') else tr_label(child.label, child.label_en) }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </li>
+    {% else %}
     <li>
       <a
         class="nav-link"
-        href="/app"
-        hx-get="/app"
+        href="{{ group.url }}"
+        hx-get="{{ group.url }}"
         hx-target="#app-main"
         hx-swap="outerHTML"
         hx-push-url="true"
-        {% if active_slug == '' %}aria-current="page"{% endif %}
+        {% if active_slug == group.slug %}aria-current="page"{% endif %}
       >
-        <i class="ti ti-home" aria-hidden="true"></i>
-        <span>{{ _('nav.dashboard') }}</span>
+        <i class="ti {{ group.icon }}" aria-hidden="true"></i>
+        <span>{{ tr_label(group.label, group.label_en) }}</span>
       </a>
     </li>
-    {% for item in nav_actions %}
-    <li>
-      <a
-        class="nav-link"
-        href="/app/{{ item.resolved_path }}"
-        hx-get="/app/{{ item.resolved_path }}"
-        hx-target="#app-main"
-        hx-swap="outerHTML"
-        hx-push-url="true"
-        {% if active_slug == item.resolved_path %}aria-current="page"{% endif %}
-      >
-        <i class="ti {{ item.icon or 'ti-box' }}" aria-hidden="true"></i>
-        <span>{{ _(item.title_key) }}</span>
-      </a>
-    </li>
+    {% endif %}
     {% endfor %}
   </ul>
 </nav>

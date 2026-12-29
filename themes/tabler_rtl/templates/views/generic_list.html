@@ -1,5 +1,12 @@
 {% set base_path = '/app/' ~ action.resolved_path %}
-<section aria-labelledby="view-heading" data-view-id="{{ list_view.id }}" data-action-id="{{ action.id }}" data-view-mode="list">
+{% set tag_colors = {'blue': '#066fd1', 'odoo': '#714b67', 'emerald': '#2fb344', 'orange': '#f76707', 'rose': '#d63939', 'indigo': '#4263eb'} %}
+<section
+  aria-labelledby="view-heading"
+  data-view-id="{{ list_view.id }}"
+  data-action-id="{{ action.id }}"
+  data-view-mode="list"
+  x-data="{ favOpen: false }"
+>
   <div class="toolbar">
     <h1 id="view-heading" style="margin:0;font-size:1.35rem">{{ _(action.title_key) }}</h1>
 
@@ -16,14 +23,108 @@
       >
         <input type="hidden" name="view" value="list">
         {% if active_filter %}<input type="hidden" name="stage" value="{{ active_filter }}">{% endif %}
+        {% if active_group_by %}<input type="hidden" name="group_by" value="{{ active_group_by }}">{% endif %}
+        {% if mine_only %}<input type="hidden" name="mine" value="1">{% endif %}
         <input class="input" type="search" name="q" value="{{ search_query }}" placeholder="{{ _('ui.search_placeholder') }}" aria-label="{{ _('ui.search_placeholder') }}">
       </form>
       {% endif %}
 
+      {% if list_view.group_by_options %}
+      <form
+        method="get"
+        action="{{ base_path }}"
+        hx-get="{{ base_path }}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+        style="margin:0"
+      >
+        <input type="hidden" name="view" value="list">
+        {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+        {% if active_filter %}<input type="hidden" name="stage" value="{{ active_filter }}">{% endif %}
+        {% if mine_only %}<input type="hidden" name="mine" value="1">{% endif %}
+        <select
+          class="input"
+          name="group_by"
+          aria-label="{{ 'تجميع حسب' if locale == 'ar' else 'Group By' }}"
+          style="padding:0.42rem 0.65rem;font-size:0.84rem"
+          onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"
+        >
+          <option value="">{{ 'تجميع حسب: بدون' if locale == 'ar' else 'Group By: None' }}</option>
+          {% for gopt in list_view.group_by_options %}
+          <option value="{{ gopt.value }}" {% if active_group_by == gopt.value %}selected{% endif %}>
+            {{ ('تجميع: ' if locale == 'ar' else 'Group: ') ~ tr_label(gopt.label, gopt.label_en) }}
+          </option>
+          {% endfor %}
+        </select>
+      </form>
+      {% endif %}
+
+      {% if list_view.supports_favorites %}
+      <div class="o-fav-wrap">
+        <button type="button" class="btn" @click="favOpen = !favOpen" :aria-expanded="favOpen ? 'true' : 'false'">
+          <i class="ti ti-star" aria-hidden="true" style="color:#f59f00"></i>
+          <span>{{ 'المفضلة' if locale == 'ar' else 'Favorites' }}</span>
+          {% if saved_filters %}
+          <span class="badge" style="padding:0.05rem 0.4rem;font-size:0.74rem">{{ saved_filters | length }}</span>
+          {% endif %}
+        </button>
+
+        <div class="o-fav-menu" x-show="favOpen" @click.outside="favOpen = false">
+          <div style="font-weight:800;font-size:0.84rem;margin-block-end:0.5rem">
+            {{ 'عمليات البحث المحفوظة' if locale == 'ar' else 'Saved Searches' }}
+          </div>
+
+          {% if saved_filters %}
+          <ul class="o-fav-list">
+            {% for sf in saved_filters %}
+            {% set fp = sf.query_params %}
+            {% set sf_url = base_path ~ '?view=list' ~ ('&q=' ~ (fp.get('q', '') | urlencode) if fp.get('q') else '') ~ ('&stage=' ~ (fp.get('stage', '') | urlencode) if fp.get('stage') else '') ~ ('&group_by=' ~ (fp.get('group_by', '') | urlencode) if fp.get('group_by') else '') ~ ('&mine=1' if fp.get('mine') else '') %}
+            <li>
+              <a href="{{ sf_url }}" hx-get="{{ sf_url }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true" @click="favOpen = false">
+                <i class="ti {{ 'ti-users' if sf.is_shared else 'ti-star-filled' }}" aria-hidden="true" style="color:#f59f00"></i>
+                <span>{{ sf.name }}</span>
+              </a>
+              <form method="post" action="/app/saved-filters/{{ sf.id }}/delete" hx-post="/app/saved-filters/{{ sf.id }}/delete" style="margin:0">
+                <input type="hidden" name="next_url" value="{{ current_url }}">
+                <button type="submit" class="o-icon-del" title="{{ 'حذف' if locale == 'ar' else 'Delete' }}">
+                  <i class="ti ti-x" aria-hidden="true"></i>
+                </button>
+              </form>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-block-end:0.65rem">
+            {{ 'لا توجد مفضلات محفوظة بعد.' if locale == 'ar' else 'No saved favorites yet.' }}
+          </div>
+          {% endif %}
+
+          <form method="post" action="/app/saved-filters" hx-post="/app/saved-filters" style="border-block-start:1px solid var(--border-subtle);padding-block-start:0.65rem;display:flex;flex-direction:column;gap:0.45rem">
+            <input type="hidden" name="action_id" value="{{ action.id }}">
+            <input type="hidden" name="q" value="{{ search_query }}">
+            <input type="hidden" name="stage" value="{{ active_filter }}">
+            <input type="hidden" name="group_by" value="{{ active_group_by }}">
+            <input type="hidden" name="mine" value="{{ '1' if mine_only else '' }}">
+            <input type="hidden" name="next_url" value="{{ current_url }}">
+            <input class="input" type="text" name="name" placeholder="{{ 'اسم البحث المفضل...' if locale == 'ar' else 'Favorite search name...' }}" style="padding:0.36rem 0.55rem;font-size:0.82rem" required>
+            <label style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted)">
+              <input type="checkbox" name="is_shared" value="true">
+              <span>{{ 'مشاركة مع الفريق' if locale == 'ar' else 'Share with team' }}</span>
+            </label>
+            <button type="submit" class="btn btn-primary" style="padding:0.35rem 0.65rem;font-size:0.82rem">
+              <i class="ti ti-star" aria-hidden="true"></i>
+              <span>{{ 'حفظ البحث الحالي' if locale == 'ar' else 'Save current search' }}</span>
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
       <div class="lang-switch" role="group" aria-label="{{ _('ui.view_mode') }}">
         <a
-          href="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_filter %}&stage={{ active_filter | urlencode }}{% endif %}"
-          hx-get="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_filter %}&stage={{ active_filter | urlencode }}{% endif %}"
+          href="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_filter %}&stage={{ active_filter | urlencode }}{% endif %}{% if active_group_by %}&group_by={{ active_group_by | urlencode }}{% endif %}{% if mine_only %}&mine=1{% endif %}"
+          hx-get="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_filter %}&stage={{ active_filter | urlencode }}{% endif %}{% if active_group_by %}&group_by={{ active_group_by | urlencode }}{% endif %}{% if mine_only %}&mine=1{% endif %}"
           hx-target="#app-main"
           hx-swap="outerHTML"
           hx-push-url="true"
@@ -55,8 +156,8 @@
   <div class="o-filter-bar" role="group" aria-label="{{ 'تصفية سريعة' if locale == 'ar' else 'Quick filters' }}">
     <a
       class="o-filter-pill"
-      href="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
-      hx-get="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+      href="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_group_by %}&group_by={{ active_group_by | urlencode }}{% endif %}{% if mine_only %}&mine=1{% endif %}"
+      hx-get="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_group_by %}&group_by={{ active_group_by | urlencode }}{% endif %}{% if mine_only %}&mine=1{% endif %}"
       hx-target="#app-main"
       hx-swap="outerHTML"
       hx-push-url="true"
@@ -65,8 +166,8 @@
     {% for flt in list_view.filters %}
     <a
       class="o-filter-pill"
-      href="{{ base_path }}?view=list&stage={{ flt.value | urlencode }}{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
-      hx-get="{{ base_path }}?view=list&stage={{ flt.value | urlencode }}{% if search_query %}&q={{ search_query | urlencode }}{% endif %}"
+      href="{{ base_path }}?view=list&stage={{ flt.value | urlencode }}{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_group_by %}&group_by={{ active_group_by | urlencode }}{% endif %}{% if mine_only %}&mine=1{% endif %}"
+      hx-get="{{ base_path }}?view=list&stage={{ flt.value | urlencode }}{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_group_by %}&group_by={{ active_group_by | urlencode }}{% endif %}{% if mine_only %}&mine=1{% endif %}"
       hx-target="#app-main"
       hx-swap="outerHTML"
       hx-push-url="true"
@@ -76,60 +177,100 @@
       <span>{{ tr_label(flt.label, flt.label_en) }}</span>
     </a>
     {% endfor %}
+
+    {% set mine_toggle_url = base_path ~ '?view=list' ~ ('&stage=' ~ (active_filter | urlencode) if active_filter else '') ~ ('&q=' ~ (search_query | urlencode) if search_query else '') ~ ('&group_by=' ~ (active_group_by | urlencode) if active_group_by else '') ~ ('' if mine_only else '&mine=1') %}
+    <a
+      class="o-filter-pill"
+      href="{{ mine_toggle_url }}"
+      hx-get="{{ mine_toggle_url }}"
+      hx-target="#app-main"
+      hx-swap="outerHTML"
+      hx-push-url="true"
+      aria-current="{{ 'true' if mine_only else 'false' }}"
+    >
+      <i class="ti ti-user-check" aria-hidden="true"></i>
+      <span>{{ 'سجلاتي فقط' if locale == 'ar' else 'My Records' }}</span>
+    </a>
   </div>
   {% endif %}
 
+  {% macro render_rows(rows_subset) %}
+  {% for rec in rows_subset %}
+  {% set rec_url = list_view.record_url_template.replace('{id}', rec.get('id', '')) %}
+  <tr>
+    {% for col in list_view.columns %}
+    {% set val = rec.get(col.name, '') %}
+    {% if col.widget == 'link' %}
+    <th scope="row">
+      <a
+        href="{{ rec_url }}"
+        hx-get="{{ rec_url }}"
+        hx-target="#app-main"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+      >{{ val }}</a>
+    </th>
+    {% elif col.widget == 'badge' %}
+    <td><span class="badge">{{ col.value_map.get(val, val) if locale == 'ar' else val }}</span></td>
+    {% elif col.widget == 'tags' %}
+    <td>
+      <div class="o-tag-pills">
+        {% for t in (val or []) %}
+        <span class="o-tag-mini" style="--chip-color: {{ tag_colors.get(t.get('color', 'blue'), '#066fd1') }}">{{ t.get('name') }}</span>
+        {% else %}
+        <span style="color:var(--text-muted)">—</span>
+        {% endfor %}
+      </div>
+    </td>
+    {% elif col.widget == 'count' %}
+    <td><span class="badge">{{ (val or []) | length }}</span></td>
+    {% else %}
+    <td>{{ val if val else '—' }}</td>
+    {% endif %}
+    {% endfor %}
+  </tr>
+  {% else %}
+  <tr>
+    <td colspan="{{ list_view.columns | length }}" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td>
+  </tr>
+  {% endfor %}
+  {% endmacro %}
+
+  {% if grouped_records %}
+  <div style="display:flex;flex-direction:column;gap:0.85rem">
+    {% for grp_label, grp_rows in grouped_records %}
+    <details class="o-group-section" open>
+      <summary class="o-group-summary">
+        <span><i class="ti ti-folder" aria-hidden="true" style="color:var(--accent)"></i> {{ grp_label }}</span>
+        <span class="badge">{{ grp_rows | length }}</span>
+      </summary>
+      <div tabindex="0" role="region" aria-label="{{ grp_label }}" class="table-wrapper" style="border:0;border-radius:0;box-shadow:none">
+        <table class="data-table">
+          <thead>
+            <tr>
+              {% for col in list_view.columns %}
+              <th scope="col">{{ tr_label(col.label, col.label_en) }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>{{ render_rows(grp_rows) }}</tbody>
+        </table>
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+  {% else %}
   <div tabindex="0" role="region" aria-label="{{ _(action.title_key) }}" class="table-wrapper">
     <table class="data-table">
-        <thead>
-          <tr>
-            {% for col in list_view.columns %}
-            <th scope="col">{{ tr_label(col.label, col.label_en) }}</th>
-            {% endfor %}
-          </tr>
-        </thead>
-        <tbody>
-          {% set tag_colors = {'blue': '#066fd1', 'odoo': '#714b67', 'emerald': '#2fb344', 'orange': '#f76707', 'rose': '#d63939', 'indigo': '#4263eb'} %}
-          {% for rec in dict_records %}
-          {% set rec_url = list_view.record_url_template.replace('{id}', rec.get('id', '')) %}
-          <tr>
-            {% for col in list_view.columns %}
-            {% set val = rec.get(col.name, '') %}
-            {% if col.widget == 'link' %}
-            <th scope="row">
-              <a
-                href="{{ rec_url }}"
-                hx-get="{{ rec_url }}"
-                hx-target="#app-main"
-                hx-swap="outerHTML"
-                hx-push-url="true"
-              >{{ val }}</a>
-            </th>
-            {% elif col.widget == 'badge' %}
-            <td><span class="badge">{{ col.value_map.get(val, val) if locale == 'ar' else val }}</span></td>
-            {% elif col.widget == 'tags' %}
-            <td>
-              <div class="o-tag-pills">
-                {% for t in (val or []) %}
-                <span class="o-tag-mini" style="--chip-color: {{ tag_colors.get(t.get('color', 'blue'), '#066fd1') }}">{{ t.get('name') }}</span>
-                {% else %}
-                <span style="color:var(--text-muted)">—</span>
-                {% endfor %}
-              </div>
-            </td>
-            {% elif col.widget == 'count' %}
-            <td><span class="badge">{{ (val or []) | length }}</span></td>
-            {% else %}
-            <td>{{ val if val else '—' }}</td>
-            {% endif %}
-            {% endfor %}
-          </tr>
-          {% else %}
-          <tr>
-            <td colspan="{{ list_view.columns | length }}" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td>
-          </tr>
+      <thead>
+        <tr>
+          {% for col in list_view.columns %}
+          <th scope="col">{{ tr_label(col.label, col.label_en) }}</th>
           {% endfor %}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>{{ render_rows(dict_records) }}</tbody>
+    </table>
+  </div>
+  {% endif %}
 </section>

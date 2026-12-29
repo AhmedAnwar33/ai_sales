@@ -178,7 +178,7 @@ def test_declarative_list_and_kanban_views_registration_and_extension() -> None:
         CONTACT_LIST_VIEW_ID,
         lambda v: v.insert_column_after("company", ColumnDef("ai_score", "تقييم AI", "AI Score")),
     )
-    assert [c.name for c in extended_list.columns][:3] == ["full_name", "company", "ai_score"]
+    assert [c.name for c in extended_list.columns][:4] == ["code", "full_name", "company", "ai_score"]
 
     # Programmatically extend KanbanView (add a 4th stage)
     extended_kanban = view_reg.extend_kanban(

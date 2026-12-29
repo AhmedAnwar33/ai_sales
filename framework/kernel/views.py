@@ -150,6 +150,8 @@ class FormView:
     chatter_timeline_field: str | None = None
     chatter_timeline_label: str = "الأنشطة"
     chatter_timeline_label_en: str = "Activities"
+    pdf_url_template: str = ""
+    code_field: str = ""
 
     def clone(self) -> FormView:
         return copy.deepcopy(self)
@@ -244,6 +246,8 @@ class ListView:
     columns: list[ColumnDef] = field(default_factory=list)
     filter_field: str = ""
     filters: list[ChoiceOption] = field(default_factory=list)
+    group_by_options: list[ChoiceOption] = field(default_factory=list)
+    supports_favorites: bool = True
     searchable: bool = True
 
     def clone(self) -> ListView:

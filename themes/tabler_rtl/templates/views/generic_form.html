@@ -27,6 +27,13 @@
           <i class="ti ti-arrow-back-up" aria-hidden="true"></i>
           <span>{{ _('ui.back_to_list') }}</span>
         </a>
+        {% if view.pdf_url_template and form_mode != 'create' %}
+        {% set pdf_url = view.pdf_url_template.replace('{record_id}', record.get('id', '')) %}
+        <a class="btn" href="{{ pdf_url }}" target="_blank" rel="noopener">
+          <i class="ti ti-file-type-pdf" aria-hidden="true" style="color:var(--danger)"></i>
+          <span>{{ 'طباعة PDF' if locale == 'ar' else 'Print PDF' }}</span>
+        </a>
+        {% endif %}
       </div>
 
       {% if view.statusbar %}
@@ -47,6 +54,11 @@
               <h1 id="generic-sheet-heading" style="position:absolute;clip:rect(0,0,0,0)">
                 {{ title_val or _('ui.create_record') }}
               </h1>
+              {% if view.code_field and record.get(view.code_field) %}
+              <div style="margin-block-end:0.2rem">
+                <span class="o-code-badge">{{ record.get(view.code_field) }}</span>
+              </div>
+              {% endif %}
               <input
                 class="o-title-input"
                 type="text"

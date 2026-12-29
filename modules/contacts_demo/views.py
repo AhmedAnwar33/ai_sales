@@ -189,11 +189,13 @@ def build_contact_form_view() -> FormView:
         chatter_timeline_field="activities",
         chatter_timeline_label="الأنشطة والمهام (One2many)",
         chatter_timeline_label_en="Activities Timeline",
+        pdf_url_template="/app/contacts/{record_id}/pdf",
+        code_field="code",
     )
 
 
 def build_contact_list_view() -> ListView:
-    """Declarative ListView for `/app/contacts?view=list` with stage filters & relational columns."""
+    """Declarative ListView for `/app/contacts?view=list` with stage filters, Group By & Favorites."""
     return ListView(
         id=CONTACT_LIST_VIEW_ID,
         action_id="contacts_demo.contacts",
@@ -202,7 +204,14 @@ def build_contact_list_view() -> ListView:
         create_url="/app/contacts/new",
         filter_field="stage",
         filters=list(_STAGE_CHOICES),
+        group_by_options=[
+            ChoiceOption("stage", "المرحلة", "Stage"),
+            ChoiceOption("owner_name", "المسؤول", "Owner"),
+            ChoiceOption("company", "الشركة", "Company"),
+        ],
+        supports_favorites=True,
         columns=[
+            ColumnDef("code", "الرقم", "Code", widget="badge"),
             ColumnDef("full_name", "الاسم", "Name", widget="link"),
             ColumnDef("company", "الشركة", "Company"),
             ColumnDef("owner_name", "المسؤول", "Owner"),

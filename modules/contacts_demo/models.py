@@ -63,6 +63,7 @@ class Contact(CoreBase, TenantMixin):
     __tablename__ = "mod_contacts_demo_contacts"
 
     id: Mapped[UUID] = fields.Id()
+    code: Mapped[str] = fields.Char(64, index=True, default="")
     full_name: Mapped[str] = fields.Char(160, required=True, default=None)
     email: Mapped[str] = fields.Char(255, required=True, default=None, index=True)
     phone: Mapped[str] = fields.Char(64, default="")

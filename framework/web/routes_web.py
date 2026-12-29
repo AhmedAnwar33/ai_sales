@@ -12,6 +12,7 @@ from framework.i18n.catalogs import I18nService
 from framework.kernel.context import OrgContext
 from framework.kernel.errors import AppError
 from framework.kernel.manifest import ActionDefinition, ActionRegistry
+from framework.kernel.menus import MenuItem, MenuRegistry
 from framework.runtime.db import tenant_transaction
 from framework.security.models import ApiKey
 from framework.security.service import AuthService
@@ -121,6 +122,25 @@ def register_core_actions(registry: ActionRegistry) -> None:
             registry.register(action)
 
 
+def register_core_menus(registry: MenuRegistry) -> None:
+    """Register hierarchical sidebar MenuItems grouped cleanly by domain."""
+    items = [
+        MenuItem("dashboard", "لوحة التحكم", "Dashboard", icon="ti-home", url="/app", sequence=1),
+        MenuItem("crm", "المبيعات والعملاء", "Sales & CRM", icon="ti-briefcase", sequence=10),
+        MenuItem("ai_ops", "الذكاء والأتمتة", "AI & Automation", icon="ti-sparkles", sequence=20),
+        MenuItem("ai_ops.approvals", "موافقات الوكلاء", "Approvals", icon="ti-checkbox", action_id="core.approvals", parent_id="ai_ops", sequence=1),
+        MenuItem("ai_ops.automations", "قواعد الأتمتة", "Automation Rules", icon="ti-bolt", action_id="core.automations", parent_id="ai_ops", sequence=2),
+        MenuItem("ai_ops.jobs", "المهام المجدولة", "Scheduled Jobs", icon="ti-clock", action_id="core.jobs", parent_id="ai_ops", sequence=3),
+        MenuItem("admin_sec", "الإدارة والأمان", "Admin & Security", icon="ti-shield-lock", sequence=30),
+        MenuItem("admin_sec.users", "المستخدمون", "Users", icon="ti-users", action_id="core.users", parent_id="admin_sec", sequence=1),
+        MenuItem("admin_sec.audit", "سجل التدقيق", "Audit Logs", icon="ti-history", action_id="core.audit_logs", parent_id="admin_sec", sequence=2),
+        MenuItem("admin_sec.api_keys", "مفاتيح API", "API Keys", icon="ti-key", action_id="core.api_keys", parent_id="admin_sec", sequence=3),
+        MenuItem("admin_sec.sysinfo", "معلومات النظام", "System Info", icon="ti-info-circle", action_id="core.system_info", parent_id="admin_sec", sequence=4),
+    ]
+    for item in items:
+        registry.register(item)
+
+
 def _is_htmx(request: Request) -> bool:
     return request.headers.get("HX-Request", "").lower() == "true"
 
@@ -169,9 +189,11 @@ async def _render_dual_mode(
 ) -> HTMLResponse:
     templates: TemplateEngine = request.app.state.templates
     registry: ActionRegistry = request.app.state.action_registry
+    menu_registry: MenuRegistry | None = getattr(request.app.state, "menu_registry", None)
     auth_service: AuthService = request.app.state.auth_service
     current_url = _full_path_with_query(request)
     user_orgs = await auth_service.list_user_organizations(ctx.user_id)
+    menu_tree = menu_registry.build_tree(registry) if menu_registry is not None else []
 
     context: dict[str, Any] = {
         "locale": getattr(request.state, "locale", "ar"),
@@ -181,6 +203,7 @@ async def _render_dual_mode(
         "page_title": page_title,
         "active_slug": active_slug,
         "nav_actions": registry.list_actions(),
+        "menu_tree": menu_tree,
         "breadcrumbs": breadcrumbs,
         "content_template": content_template,
         "current_url": current_url,
@@ -397,6 +420,24 @@ async def app_dashboard(request: Request) -> Response:
     )
 
 
+def _group_dict_records(
+    records: list[dict[str, Any]],
+    group_by: str,
+    *,
+    locale: str,
+    stage_labels: dict[str, str],
+) -> list[tuple[str, list[dict[str, Any]]]]:
+    buckets: dict[str, list[dict[str, Any]]] = {}
+    empty_lbl = "غير محدد" if locale == "ar" else "Unassigned"
+    for rec in records:
+        raw = str(rec.get(group_by) or "").strip()
+        label = stage_labels.get(raw, raw) if (group_by == "stage" and locale == "ar") else (raw or empty_lbl)
+        if not label:
+            label = empty_lbl
+        buckets.setdefault(label, []).append(rec)
+    return list(buckets.items())
+
+
 @router.get("/app/{slug}")
 async def app_action_list(
     slug: str,
@@ -404,6 +445,8 @@ async def app_action_list(
     view: str | None = None,
     q: str = "",
     stage: str = "",
+    group_by: str = "",
+    mine: str = "",
     page: int = 1,
 ) -> Response:
     ctx = await _try_resolve_web_ctx(request)
@@ -427,12 +470,13 @@ async def app_action_list(
     view_registry = getattr(request.app.state, "view_registry", None)
     handlers: dict[str, Any] = getattr(request.app.state, "action_handlers", {})
     handler = handlers.get(action.id)
+    mine_only = mine.strip() in {"1", "true", "yes"}
 
     if view_registry is not None and handler is not None and hasattr(handler, "load_dict_records"):
         if view_mode == "kanban":
             kanban_view = view_registry.get_kanban_for_action(action.id)
             if kanban_view is not None:
-                dict_records = await handler.load_dict_records(request, ctx, search_query=q)
+                dict_records = await handler.load_dict_records(request, ctx, search_query=q, mine_only=mine_only)
                 return await _render_dual_mode(
                     request,
                     ctx=ctx,
@@ -450,10 +494,23 @@ async def app_action_list(
         else:
             list_view = view_registry.get_list_for_action(action.id)
             if list_view is not None:
-                dict_records = await handler.load_dict_records(request, ctx, search_query=q)
+                dict_records = await handler.load_dict_records(request, ctx, search_query=q, mine_only=mine_only)
                 active_filter = stage.strip()
                 if active_filter and list_view.filter_field:
                     dict_records = [r for r in dict_records if r.get(list_view.filter_field) == active_filter]
+                active_group_by = group_by.strip()
+                stage_map = {f.value: f.label for f in list_view.filters}
+                grouped_records = (
+                    _group_dict_records(dict_records, active_group_by, locale=locale, stage_labels=stage_map)
+                    if active_group_by
+                    else []
+                )
+                saved_filter_svc = getattr(request.app.state, "saved_filter_service", None)
+                saved_filters = (
+                    await saved_filter_svc.list_filters(org_id=ctx.org_id, action_id=action.id, user_id=ctx.user_id)
+                    if saved_filter_svc is not None
+                    else []
+                )
                 return await _render_dual_mode(
                     request,
                     ctx=ctx,
@@ -465,7 +522,11 @@ async def app_action_list(
                         "action": action,
                         "list_view": list_view,
                         "dict_records": dict_records,
+                        "grouped_records": grouped_records,
+                        "saved_filters": saved_filters,
                         "active_filter": active_filter,
+                        "active_group_by": active_group_by,
+                        "mine_only": mine_only,
                         "search_query": q,
                     },
                 )

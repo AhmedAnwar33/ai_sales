@@ -21,12 +21,16 @@ from framework.kernel.errors import AppError
 from framework.kernel.events import EventBus
 from framework.kernel.loader import ModuleLoader
 from framework.kernel.manifest import ActionRegistry
+from framework.kernel.menus import MenuRegistry
 from framework.kernel.registry import ProviderRegistry
 from framework.kernel.views import ViewRegistry, WidgetRegistry
 from framework.runtime.chatter import ChatterService
 from framework.runtime.config import Settings, get_settings, validate_runtime_security
 from framework.runtime.db import make_async_engine, make_session_factory, unscoped_transaction
+from framework.runtime.saved_filters import SavedFilterService
+from framework.runtime.sequences import SequenceService
 from framework.security.service import AuthService
+from framework.templates.documents import DocumentService
 from framework.templates.engine import TemplateEngine
 from framework.web.admin import mount_admin
 from framework.web.error_wizard import (
@@ -39,7 +43,7 @@ from framework.web.routes_ai import router as ai_router
 from framework.web.routes_auth import router as auth_router
 from framework.web.routes_automation import router as automation_router
 from framework.web.routes_users_web import router as users_web_router
-from framework.web.routes_web import register_core_actions
+from framework.web.routes_web import register_core_actions, register_core_menus
 from framework.web.routes_web import router as web_router
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -63,6 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     event_bus = EventBus()
     action_registry = ActionRegistry(prefix="/app")
     register_core_actions(action_registry)
+    menu_registry = MenuRegistry()
+    register_core_menus(menu_registry)
     provider_registry = ProviderRegistry()
     widget_registry = WidgetRegistry()
     view_registry = ViewRegistry()
@@ -74,6 +80,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         widget_registry=widget_registry,
         theme_name="tabler_rtl",
     )
+    document_service = DocumentService(templates)
+    sequence_service = SequenceService(session_factory)
+    saved_filter_service = SavedFilterService(session_factory)
 
     # Phase 4: AI Engineering Engine services
     llm_gateway = LiteLLMGateway(cfg=cfg)
@@ -110,6 +119,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             templates.add_prompt_search_path(mod.prompts_dir)
 
     module_loader.register_actions(action_registry)
+    module_loader.register_menus(menu_registry)
     module_loader.register_providers(provider_registry)
     module_loader.register_widgets(widget_registry)
     module_loader.register_views(view_registry)
@@ -141,6 +151,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = session_factory
     app.state.event_bus = event_bus
     app.state.action_registry = action_registry
+    app.state.menu_registry = menu_registry
     app.state.action_handlers = action_handlers
     app.state.provider_registry = provider_registry
     app.state.widget_registry = widget_registry
@@ -149,6 +160,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.auth_service = auth_service
     app.state.i18n = i18n_service
     app.state.templates = templates
+    app.state.document_service = document_service
+    app.state.sequence_service = sequence_service
+    app.state.saved_filter_service = saved_filter_service
     app.state.llm_gateway = llm_gateway
     app.state.rag_service = rag_service
     app.state.agent_runtime = agent_runtime

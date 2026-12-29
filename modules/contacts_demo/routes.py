@@ -41,6 +41,7 @@ def _get_service(request: Request) -> ContactsService:
         request.app.state.session_factory,
         event_bus=request.app.state.event_bus,
         chatter=getattr(request.app.state, "chatter_service", None),
+        sequences=getattr(request.app.state, "sequence_service", None),
     )
 
 
@@ -92,10 +93,11 @@ async def list_tags(
 async def list_contacts(
     request: Request,
     q: str = "",
+    mine: bool = False,
     ctx: OrgContext = Depends(require_permission("contacts", "read")),
 ) -> dict[str, Any]:
     svc = _get_service(request)
-    return {"contacts": await svc.list_contacts(ctx.org_id, search=q)}
+    return {"contacts": await svc.list_contacts(ctx.org_id, search=q, actor=ctx, mine_only=mine)}
 
 
 @api_router.post("", status_code=201)
@@ -237,6 +239,34 @@ async def contact_create_page(request: Request) -> Response:
     if ctx is None:
         return _redirect_to_login(request)
     return await _render_contact_sheet(request, ctx=ctx, contact_id=None)
+
+
+@web_router.get("/app/contacts/{contact_id}/pdf")
+async def contact_pdf_export(contact_id: str, request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    uid = _parse_optional_uuid(contact_id)
+    assert uid is not None
+    contact = await _get_service(request).get_contact(ctx.org_id, uid)
+    locale = getattr(request.state, "locale", "ar")
+    from datetime import UTC, datetime
+
+    pdf_bytes = await request.app.state.document_service.render_pdf(
+        "documents/contact_brief.html",
+        {
+            "locale": locale,
+            "record": contact,
+            "org_name": "AI-First Application Platform",
+            "generated_at": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        },
+    )
+    filename = (contact.get("code") or str(uid)).replace("/", "-")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}.pdf"'},
+    )
 
 
 @web_router.get("/app/contacts/{contact_id}")

@@ -13,6 +13,7 @@ import pluggy
 from framework.kernel.errors import AppError
 from framework.kernel.hooks import HOOK_NAMESPACE, PlatformHookSpec
 from framework.kernel.manifest import ActionRegistry, ModuleManifest
+from framework.kernel.menus import MenuRegistry
 from framework.kernel.registry import ProviderRegistry
 from framework.kernel.views import ViewRegistry, WidgetRegistry
 
@@ -180,6 +181,11 @@ class ModuleLoader:
                 if action_registry.resolve_path(action.resolved_path) is None:
                     action_registry.register(action)
         self.pm.hook.register_actions(registry=action_registry)
+
+    def register_menus(self, menu_registry: MenuRegistry) -> None:
+        for mod in self._loaded:
+            if mod.plugin is not None and hasattr(mod.plugin, "register_menus"):
+                mod.plugin.register_menus(registry=menu_registry)
 
     def register_providers(self, provider_registry: ProviderRegistry) -> None:
         self.pm.hook.register_providers(registry=provider_registry)
