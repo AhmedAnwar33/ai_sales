@@ -64,20 +64,19 @@ permission = "{slug}:read"
     (target_dir / "models.py").write_text(
         f"""from __future__ import annotations
 
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from sqlalchemy import String
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped
 
+from framework.runtime import fields
 from framework.runtime.db import CoreBase, TenantMixin
 
 
 class {class_prefix}Item(CoreBase, TenantMixin):
     __tablename__ = "{table_name}"
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    id: Mapped[UUID] = fields.Id()
+    name: Mapped[str] = fields.Char(160, required=True, default=None)
 """,
         encoding="utf-8",
     )

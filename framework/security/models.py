@@ -20,6 +20,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from framework.runtime import fields
 from framework.runtime.db import CoreBase, TenantMixin
 
 
@@ -81,15 +82,20 @@ class User(CoreBase):
         DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
     )
 
-    default_organization: Mapped[Organization | None] = relationship(
-        "Organization", foreign_keys=[default_org_id], lazy="selectin"
+    default_organization: Mapped[Organization | None] = fields.Many2oneRel(
+        "Organization", foreign_keys=[default_org_id]
     )
-    memberships: Mapped[list[Membership]] = relationship(
+    memberships: Mapped[list[Membership]] = fields.One2many(
         "Membership",
         back_populates="user",
         foreign_keys="[Membership.user_id]",
-        cascade="all, delete-orphan",
-        lazy="selectin",
+    )
+    allowed_organizations: Mapped[list[Organization]] = fields.Many2many(
+        "Organization",
+        secondary="memberships",
+        primaryjoin="User.id == Membership.user_id",
+        secondaryjoin="Organization.id == Membership.org_id",
+        viewonly=True,
     )
 
     async def __admin_repr__(self, _request: Any) -> str:

@@ -127,6 +127,7 @@ class UserAdminView(SafeModelView):
         "locale",
         "timezone",
         "default_organization",
+        "allowed_organizations",
         "memberships",
         "mfa_enabled",
         "is_active",
@@ -140,13 +141,14 @@ class UserAdminView(SafeModelView):
         "password_hash",
         "avatar_url",
         "timezone",
+        "memberships",
         "mfa_enabled",
         "email_verified_at",
         "updated_at",
     ]
     exclude_fields_from_detail = ["password_hash"]
-    exclude_fields_from_create = ["id", "memberships", "last_login_at", "created_at", "updated_at"]
-    exclude_fields_from_edit = ["id", "last_login_at", "created_at", "updated_at"]
+    exclude_fields_from_create = ["id", "allowed_organizations", "memberships", "last_login_at", "created_at", "updated_at"]
+    exclude_fields_from_edit = ["id", "allowed_organizations", "memberships", "last_login_at", "created_at", "updated_at"]
 
     async def validate(self, request: Request, data: dict[str, Any]) -> None:
         errors: dict[str | int, Any] = {}
@@ -157,15 +159,21 @@ class UserAdminView(SafeModelView):
             errors["email"] = "Please enter a valid email address."
         if len(full_name) < 2:
             errors["full_name"] = "Full name must be at least 2 characters."
-        if not pwd:
+        is_create = request.url.path.endswith("/create")
+        if is_create and not pwd:
             errors["password_hash"] = "Password is required."
         if errors:
             raise FormValidationError(errors)
         data["email"] = email
         data["full_name"] = full_name
-        if not pwd.startswith("$argon2"):
+        if pwd and not pwd.startswith("$argon2"):
             data["password_hash"] = hash_password(pwd)
         await super().validate(request, data)
+
+    async def before_edit(self, request: Request, data: dict[str, Any], obj: Any) -> None:
+        if not str(data.get("password_hash") or "").strip():
+            data["password_hash"] = obj.password_hash
+        await super().before_edit(request, data, obj)
 
 
 class MembershipAdminView(SafeModelView):

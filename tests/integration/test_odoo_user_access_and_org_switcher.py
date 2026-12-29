@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import httpx
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from framework.runtime.config import Settings
 from framework.runtime.db import admin_transaction, make_async_engine, make_session_factory
@@ -129,6 +129,72 @@ async def test_odoo_style_user_form_multi_company_module_permissions_and_org_swi
             assert "Mona El-Sayed" in detail_form.text
             assert "Senior Accountant" in detail_form.text
             assert "+201099887766" in detail_form.text
+
+            # Verify Odoo-style ORM One2many (`user.memberships`) & Many2many (`user.allowed_organizations`)
+            created_uid = redirect_url.rsplit("/", 1)[-1]
+            verify_engine = make_async_engine(cfg.database_admin_url, cfg=cfg)
+            verify_sf = make_session_factory(verify_engine)
+            try:
+                async with admin_transaction(verify_sf) as session:
+                    mona_orm = (
+                        await session.execute(select(User).where(User.email == "mona@grouphq.eg"))
+                    ).scalar_one()
+                    assert len(mona_orm.memberships) == 2
+                    assert {o.slug for o in mona_orm.allowed_organizations} == {"group-hq", "branch-ksa"}
+            finally:
+                await verify_engine.dispose()
+
+            # Verify Two-Level Sync (/app <-> /admin): login to /admin and see Mona created from /app!
+            await client.get("/admin/login")
+            csrf = client.cookies.get("starlette_admin_csrftoken", "")
+            admin_login = await client.post(
+                "/admin/login",
+                data={"username": "boss@grouphq.eg", "password": "Password#1234", "csrftoken": csrf},
+            )
+            assert admin_login.status_code == 303
+
+            admin_detail = await client.get(f"/admin/user/detail?pk={created_uid}")
+            assert admin_detail.status_code == 200
+            assert "Mona El-Sayed" in admin_detail.text
+            assert "+201099887766" in admin_detail.text
+            assert "Group HQ" in admin_detail.text
+            assert "Branch KSA" in admin_detail.text
+
+            # Edit Mona's phone from /admin -> verify it immediately syncs back to /app/users/<id>!
+            admin_edit_page = await client.get(f"/admin/user/edit?pk={created_uid}")
+            assert admin_edit_page.status_code == 200
+            # Extract existing password_hash or submit edit preserving credentials
+            verify_engine2 = make_async_engine(cfg.database_admin_url, cfg=cfg)
+            verify_sf2 = make_session_factory(verify_engine2)
+            try:
+                async with admin_transaction(verify_sf2) as session:
+                    mona_row = (
+                        await session.execute(select(User).where(User.email == "mona@grouphq.eg"))
+                    ).scalar_one()
+                    existing_hash = mona_row.password_hash
+            finally:
+                await verify_engine2.dispose()
+
+            admin_edit_post = await client.post(
+                f"/admin/user/edit?pk={created_uid}",
+                data={
+                    "email": "mona@grouphq.eg",
+                    "full_name": "Mona El-Sayed Updated",
+                    "password_hash": existing_hash,
+                    "phone": "+201055554444",
+                    "avatar_url": "",
+                    "locale": "ar",
+                    "timezone": "Africa/Cairo",
+                    "is_active": "on",
+                    "csrftoken": csrf,
+                },
+            )
+            assert admin_edit_post.status_code == 303
+
+            app_after_admin_edit = await client.get(redirect_url)
+            assert app_after_admin_edit.status_code == 200
+            assert "Mona El-Sayed Updated" in app_after_admin_edit.text
+            assert "+201055554444" in app_after_admin_edit.text
 
         # 4. Login as Mona in a fresh client -> verify per-user PyCasbin override + Org Switcher!
         async with httpx.AsyncClient(transport=transport, base_url="http://test", follow_redirects=False) as mona_client:

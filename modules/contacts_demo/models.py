@@ -1,21 +1,20 @@
 from __future__ import annotations
 
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from sqlalchemy import String, Text
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped
 
+from framework.runtime import fields
 from framework.runtime.db import CoreBase, TenantMixin
 
 
 class Contact(CoreBase, TenantMixin):
     __tablename__ = "mod_contacts_demo_contacts"
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    full_name: Mapped[str] = mapped_column(String(160), nullable=False)
-    email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
-    phone: Mapped[str] = mapped_column(String(64), nullable=False, default="")
-    company: Mapped[str] = mapped_column(String(160), nullable=False, default="")
-    stage: Mapped[str] = mapped_column(String(32), nullable=False, default="lead")
-    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    id: Mapped[UUID] = fields.Id()
+    full_name: Mapped[str] = fields.Char(160, required=True, default=None)
+    email: Mapped[str] = fields.Char(255, required=True, default=None, index=True)
+    phone: Mapped[str] = fields.Char(64, default="")
+    company: Mapped[str] = fields.Char(160, default="")
+    stage: Mapped[str] = fields.Selection(("lead", "qualified", "customer"), default="lead")
+    notes: Mapped[str] = fields.Text(default="")
