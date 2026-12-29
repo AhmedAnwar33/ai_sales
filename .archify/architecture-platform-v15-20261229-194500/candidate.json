@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AI-First Application Platform v1.5 Architecture",
+    "locale": "en",
+    "output": ".archify/architecture-platform-v15-20261229-194500/platform-v15.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4
+  },
+  "components": [
+    {
+      "id": "web_ui",
+      "type": "frontend",
+      "icon": "globe",
+      "label": "Tabler RTL & HTMX UI",
+      "sublabel": "15 Widgets, DnD Kanban, Chatter",
+      "row": 0,
+      "col": 0,
+      "detail": "Source: themes/tabler_rtl/templates/views/generic_form.html:1-120, themes/tabler_rtl/static/js/kanban_dnd.js:1-120"
+    },
+    {
+      "id": "web_gateway",
+      "type": "backend",
+      "icon": "gateway",
+      "label": "FastAPI Web, Search & PDF",
+      "sublabel": "Odoo URLs, GroupBy, WeasyPrint",
+      "row": 0,
+      "col": 1,
+      "detail": "Source: framework/web/routes_web.py:423-510, framework/templates/documents.py:1-38"
+    },
+    {
+      "id": "auth_rbac",
+      "type": "security",
+      "icon": "lock",
+      "label": "Auth, PyCasbin & Scope",
+      "sublabel": "Argon2id, JWT, RecordScope, Vault",
+      "row": 0,
+      "col": 2,
+      "detail": "Source: framework/security/service.py:39-240, framework/security/record_scope.py:1-42"
+    },
+    {
+      "id": "postgres_rls",
+      "type": "database",
+      "icon": "database",
+      "label": "PostgreSQL 16 + pgvector",
+      "sublabel": "3-Role FORCE RLS, Sequences",
+      "row": 0,
+      "col": 3,
+      "detail": "Source: framework/runtime/db.py:18-93, framework/runtime/sequences.py:1-106"
+    },
+    {
+      "id": "admin_panel",
+      "type": "security",
+      "icon": "key",
+      "label": "Starlette-Admin (/admin)",
+      "sublabel": "Superadmin + DATABASE_ADMIN_URL",
+      "row": 1,
+      "col": 0,
+      "detail": "Source: framework/web/admin.py:18-230"
+    },
+    {
+      "id": "module_kernel",
+      "type": "backend",
+      "icon": "sync",
+      "label": "Pure Kernel & Registries",
+      "sublabel": "View, Widget, Menu, EventBus",
+      "row": 1,
+      "col": 1,
+      "detail": "Source: framework/kernel/views.py:1-451, framework/kernel/menus.py:1-126"
+    },
+    {
+      "id": "automation_cron",
+      "type": "backend",
+      "icon": "messagebus",
+      "label": "Automation & Cron Engine",
+      "sublabel": "Event Rules, SKIP LOCKED, Chatter",
+      "row": 1,
+      "col": 2,
+      "detail": "Source: framework/ai/automation.py:1-540, framework/runtime/chatter.py:1-118"
+    },
+    {
+      "id": "ai_engine",
+      "type": "cloud",
+      "icon": "ai",
+      "label": "LangGraph HITL, RAG & LLM",
+      "sublabel": "AsyncPostgresSaver, LiteLLM, MCP",
+      "row": 1,
+      "col": 3,
+      "detail": "Source: framework/ai/runtime.py:133-277, framework/ai/rag.py:71-205, framework/ai/mcp_server.py:20-78"
+    },
+    {
+      "id": "aifw_cli",
+      "type": "backend",
+      "icon": "terminal",
+      "tone": "amber",
+      "label": "aifw Scaffold & DB CLI",
+      "sublabel": "new-module (ORM+Views) & migrate",
+      "row": 2,
+      "col": 0,
+      "detail": "Source: cli/aifw.py:15-290"
+    },
+    {
+      "id": "biz_modules",
+      "type": "backend",
+      "icon": "server",
+      "label": "Isolated Business Modules",
+      "sublabel": "contacts_demo & odoo_connector",
+      "row": 2,
+      "col": 1,
+      "detail": "Source: modules/contacts_demo/views.py:1-250, modules/odoo_connector/plugin.py:11-39"
+    },
+    {
+      "id": "webhooks_ext",
+      "type": "external",
+      "icon": "webhook",
+      "label": "External Webhooks & ERP",
+      "sublabel": "Odoo 19 /json/2 & n8n/Slack",
+      "row": 2,
+      "col": 2,
+      "detail": "Source: modules/odoo_connector/client.py:25-108, framework/ai/automation.py:400-415"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "core_runtime",
+      "kind": "region",
+      "label": "Composable FastAPI Core v1.5 (7-Layer Contract)",
+      "wraps": [
+        "web_gateway",
+        "auth_rbac",
+        "module_kernel",
+        "automation_cron"
+      ]
+    },
+    {
+      "id": "data_boundary",
+      "kind": "security-group",
+      "label": "3-Role PostgreSQL Isolation (NOBYPASSRLS)",
+      "wraps": [
+        "postgres_rls"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "ui_to_web",
+      "from": "web_ui",
+      "to": "web_gateway",
+      "label": "SSR / HTMX / DnD",
+      "variant": "emphasis",
+      "detail": "Verified at framework/web/routes_web.py:423-510"
+    },
+    {
+      "id": "web_to_auth",
+      "from": "web_gateway",
+      "to": "auth_rbac",
+      "label": "JWT + RBAC + Scope",
+      "variant": "security",
+      "detail": "Verified at framework/web/auth_deps.py:21-71"
+    },
+    {
+      "id": "auth_to_pg",
+      "from": "auth_rbac",
+      "to": "postgres_rls",
+      "label": "set_config app.org_id",
+      "variant": "security",
+      "detail": "Verified at framework/runtime/db.py:56-71"
+    },
+    {
+      "id": "admin_to_pg",
+      "from": "admin_panel",
+      "to": "postgres_rls",
+      "label": "Isolated admin pool",
+      "variant": "security",
+      "detail": "Verified at framework/web/admin.py:56-84"
+    },
+    {
+      "id": "web_to_kernel",
+      "from": "web_gateway",
+      "to": "module_kernel",
+      "label": "Views, Menus, Hooks",
+      "variant": "emphasis",
+      "detail": "Verified at framework/web/app.py:72-130"
+    },
+    {
+      "id": "kernel_to_modules",
+      "from": "module_kernel",
+      "to": "biz_modules",
+      "label": "DAG pluggy load",
+      "variant": "dashed",
+      "detail": "Verified at framework/kernel/loader.py:98-185"
+    },
+    {
+      "id": "kernel_to_auto",
+      "from": "module_kernel",
+      "to": "automation_cron",
+      "label": "EventBus * trigger",
+      "variant": "emphasis",
+      "detail": "Verified at framework/ai/automation.py:218-222"
+    },
+    {
+      "id": "auto_to_ai",
+      "from": "automation_cron",
+      "to": "ai_engine",
+      "label": "Start LangGraph HITL",
+      "variant": "emphasis",
+      "detail": "Verified at framework/ai/automation.py:345-380"
+    },
+    {
+      "id": "ai_to_pg",
+      "from": "ai_engine",
+      "to": "postgres_rls",
+      "label": "Checkpoints & RRF ACL",
+      "variant": "emphasis",
+      "detail": "Verified at framework/ai/rag.py:122-190"
+    },
+    {
+      "id": "auto_to_ext",
+      "from": "automation_cron",
+      "to": "webhooks_ext",
+      "label": "Outbound Webhook JSON",
+      "variant": "dashed",
+      "detail": "Verified at framework/ai/automation.py:400-415"
+    },
+    {
+      "id": "modules_to_ext",
+      "from": "biz_modules",
+      "to": "webhooks_ext",
+      "label": "Odoo 19 /json/2 sync",
+      "variant": "security",
+      "detail": "Verified at modules/odoo_connector/client.py:44-69"
+    },
+    {
+      "id": "cli_to_pg",
+      "from": "aifw_cli",
+      "to": "postgres_rls",
+      "label": "Multi-branch Alembic",
+      "variant": "dashed",
+      "detail": "Verified at cli/aifw.py:245-265"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Zero-Trust Tenant & Record Isolation",
+      "items": [
+        "All 18 tenant tables enforce PostgreSQL ENABLE + FORCE ROW LEVEL SECURITY on app.org_id.",
+        "RecordScopePolicy layers per-owner visibility for sales reps above RLS without BYPASSRLS."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "AI-First Automation & Clean Contracts",
+      "items": [
+        "import-linter verifies 113 files / 465 deps with 0 layer violations and 0 circular dependencies.",
+        "Kanban stage drops fire EventBus -> Field Tracking + LangGraph Agent + Chatter AI notes automatically."
+      ]
+    }
+  ]
+}

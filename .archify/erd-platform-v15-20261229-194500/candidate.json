@@ -1,0 +1,342 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "AI-First Platform v1.5 Schema (FORCE RLS + P1/P2)",
+    "locale": "en",
+    "output": ".archify/erd-platform-v15-20261229-194500/platform-v15-schema.html",
+    "quality_profile": "standard"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "organizations",
+      "label": "organizations",
+      "sublabel": "GLOBAL_TABLES allowlist",
+      "tag": "Global Identity",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "slug", "type": "varchar(80)", "key": "uk" },
+        { "name": "name", "type": "varchar(160)" },
+        { "name": "timezone", "type": "varchar(64)" },
+        { "name": "currency", "type": "varchar(8)" },
+        { "name": "ai_monthly_budget_usd", "type": "numeric(10,2)" },
+        { "name": "is_active", "type": "boolean" }
+      ],
+      "detail": "Source: framework/security/models.py:22-45"
+    },
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "GLOBAL_TABLES allowlist",
+      "tag": "Global Identity",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "email", "type": "varchar(255)", "key": "uk" },
+        { "name": "full_name", "type": "varchar(160)" },
+        { "name": "phone", "type": "varchar(40)" },
+        { "name": "password_hash", "type": "text" },
+        { "name": "is_superadmin", "type": "boolean" },
+        { "name": "is_active", "type": "boolean" }
+      ],
+      "detail": "Source: framework/security/models.py:48-70"
+    },
+    {
+      "id": "memberships",
+      "label": "memberships",
+      "sublabel": "Multi-Company Roles",
+      "tag": "Global Identity",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "org_id", "type": "uuid", "key": "fk", "references": "organizations.id" },
+        { "name": "role", "type": "varchar(64)" },
+        { "name": "job_title", "type": "varchar(120)" },
+        { "name": "is_active", "type": "boolean" }
+      ],
+      "detail": "Source: framework/security/models.py:73-96"
+    },
+    {
+      "id": "role_permissions",
+      "label": "role_permissions",
+      "sublabel": "PyCasbin + FORCE RLS",
+      "tag": "Tenant Security",
+      "row": 3,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "role_name", "type": "varchar(64)" },
+        { "name": "resource", "type": "varchar(80)" },
+        { "name": "action", "type": "varchar(64)" }
+      ],
+      "detail": "Source: framework/security/models.py:110-120"
+    },
+    {
+      "id": "core_automation_rules",
+      "label": "core_automation_rules",
+      "sublabel": "P1 Event Rules + FORCE RLS",
+      "tag": "P1/P2 Core Engine",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "name", "type": "varchar(180)" },
+        { "name": "trigger_event", "type": "varchar(120)" },
+        { "name": "condition_json", "type": "jsonb" },
+        { "name": "action_type", "type": "varchar(32)" },
+        { "name": "action_config_json", "type": "jsonb" },
+        { "name": "run_count", "type": "integer" }
+      ],
+      "detail": "Source: framework/runtime/automation_models.py:31-51"
+    },
+    {
+      "id": "core_automation_runs",
+      "label": "core_automation_runs",
+      "sublabel": "Telemetry + FORCE RLS",
+      "tag": "P1/P2 Core Engine",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "rule_id", "type": "uuid", "key": "fk", "references": "core_automation_rules.id" },
+        { "name": "status", "type": "varchar(32)" },
+        { "name": "duration_ms", "type": "integer" },
+        { "name": "result_json", "type": "jsonb" }
+      ],
+      "detail": "Source: framework/runtime/automation_models.py:54-69"
+    },
+    {
+      "id": "core_scheduled_jobs",
+      "label": "core_scheduled_jobs",
+      "sublabel": "SKIP LOCKED Cron + RLS",
+      "tag": "P1/P2 Core Engine",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "name", "type": "varchar(180)" },
+        { "name": "schedule_type", "type": "varchar(32)" },
+        { "name": "cron_expr", "type": "varchar(64)" },
+        { "name": "action_type", "type": "varchar(32)" },
+        { "name": "next_run_at", "type": "timestamptz" },
+        { "name": "run_count", "type": "integer" }
+      ],
+      "detail": "Source: framework/runtime/automation_models.py:72-92"
+    },
+    {
+      "id": "core_chatter_messages",
+      "label": "core_chatter_messages",
+      "sublabel": "Chatter + Tracking + RLS",
+      "tag": "P1/P2 Core Engine",
+      "row": 3,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "model_name", "type": "varchar(120)" },
+        { "name": "record_id", "type": "varchar(64)" },
+        { "name": "message_type", "type": "varchar(32)" },
+        { "name": "body", "type": "text" },
+        { "name": "changes_json", "type": "jsonb" }
+      ],
+      "detail": "Source: framework/runtime/automation_models.py:12-28"
+    },
+    {
+      "id": "core_sequences",
+      "label": "core_sequences",
+      "sublabel": "Atomic Counters + RLS",
+      "tag": "P2 Core Utilities",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "code", "type": "varchar(64)", "key": "uk" },
+        { "name": "prefix", "type": "varchar(32)" },
+        { "name": "padding", "type": "integer" },
+        { "name": "next_number", "type": "integer" }
+      ],
+      "detail": "Source: framework/runtime/p2_models.py:12-27"
+    },
+    {
+      "id": "core_saved_filters",
+      "label": "core_saved_filters",
+      "sublabel": "Favorites + FORCE RLS",
+      "tag": "P2 Core Utilities",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "action_id", "type": "varchar(120)" },
+        { "name": "name", "type": "varchar(160)" },
+        { "name": "is_shared", "type": "boolean" },
+        { "name": "query_params_json", "type": "jsonb" }
+      ],
+      "detail": "Source: framework/runtime/p2_models.py:30-42"
+    },
+    {
+      "id": "agent_runs",
+      "label": "agent_runs",
+      "sublabel": "LangGraph HITL + RLS",
+      "tag": "AI Engine",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "thread_id", "type": "varchar(160)", "key": "uk" },
+        { "name": "graph_name", "type": "varchar(120)" },
+        { "name": "status", "type": "varchar(32)" },
+        { "name": "pending_approval_json", "type": "jsonb" }
+      ],
+      "detail": "Source: framework/ai/models.py:18-32"
+    },
+    {
+      "id": "rag_chunks",
+      "label": "rag_chunks",
+      "sublabel": "pgvector HNSW + Pre-ACL",
+      "tag": "AI Engine",
+      "row": 3,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "document_id", "type": "uuid" },
+        { "name": "content", "type": "text" },
+        { "name": "allowed_roles_json", "type": "jsonb" },
+        { "name": "embedding", "type": "vector(128)" }
+      ],
+      "detail": "Source: framework/ai/models.py:47-62"
+    },
+    {
+      "id": "mod_contacts_demo_contacts",
+      "label": "mod_contacts_demo_contacts",
+      "sublabel": "M2O + Sequence + RLS",
+      "tag": "Contacts Module",
+      "row": 0,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "code", "type": "varchar(64)" },
+        { "name": "full_name", "type": "varchar(160)" },
+        { "name": "email", "type": "varchar(255)" },
+        { "name": "stage", "type": "varchar(32)" },
+        { "name": "owner_id", "type": "uuid", "key": "fk", "references": "users.id" }
+      ],
+      "detail": "Source: modules/contacts_demo/models.py:61-96"
+    },
+    {
+      "id": "mod_contacts_demo_activities",
+      "label": "mod_contacts_demo_activities",
+      "sublabel": "One2many + FORCE RLS",
+      "tag": "Contacts Module",
+      "row": 1,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "contact_id", "type": "uuid", "key": "fk", "references": "mod_contacts_demo_contacts.id" },
+        { "name": "activity_type", "type": "varchar(32)" },
+        { "name": "summary", "type": "varchar(255)" },
+        { "name": "is_done", "type": "boolean" }
+      ],
+      "detail": "Source: modules/contacts_demo/models.py:44-58"
+    },
+    {
+      "id": "mod_contacts_demo_tags",
+      "label": "mod_contacts_demo_tags",
+      "sublabel": "Many2many + FORCE RLS",
+      "tag": "Contacts Module",
+      "row": 2,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "name", "type": "varchar(64)" },
+        { "name": "color", "type": "varchar(24)" }
+      ],
+      "detail": "Source: modules/contacts_demo/models.py:18-26"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "mem_user",
+      "from": "memberships",
+      "to": "users",
+      "label": "user FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at framework/security/models.py:78"
+    },
+    {
+      "id": "mem_org",
+      "from": "memberships",
+      "to": "organizations",
+      "label": "org FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at framework/security/models.py:79"
+    },
+    {
+      "id": "run_rule",
+      "from": "core_automation_runs",
+      "to": "core_automation_rules",
+      "label": "cascade FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at framework/runtime/automation_models.py:59"
+    },
+    {
+      "id": "act_contact",
+      "from": "mod_contacts_demo_activities",
+      "to": "mod_contacts_demo_contacts",
+      "label": "One2many FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at modules/contacts_demo/models.py:49"
+    },
+    {
+      "id": "contact_owner",
+      "from": "mod_contacts_demo_contacts",
+      "to": "users",
+      "label": "Many2one owner",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "detail": "Verified at modules/contacts_demo/models.py:74"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "100% FORCE RLS Coverage",
+      "items": [
+        "Every tenant table (Core Security, AI, P1 Automation/Cron/Chatter, P2 Sequences/Filters, Contacts) enforces ENABLE + FORCE RLS.",
+        "CI test_ci_rls_coverage_guard fails immediately if any new table omits FORCE RLS."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Independent Module Migrations",
+      "items": [
+        "Core uses branch 0001..0006; contacts_demo uses its own Alembic branch contacts_0001..0003.",
+        "aifw db-upgrade upgrades all heads cleanly in one command."
+      ]
+    }
+  ]
+}

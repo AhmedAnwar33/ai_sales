@@ -1,0 +1,63 @@
+name: CI — Quality, Architecture & FORCE RLS Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: ai_first_platform_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system libs for WeasyPrint
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0 libffi-dev libcairo2
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -e ".[ai,admin,dev]"
+
+      - name: Provision NOSUPERUSER NOBYPASSRLS test role
+        env:
+          PGPASSWORD: postgres_ci_password
+        run: |
+          psql -h 127.0.0.1 -U postgres -d ai_first_platform_test -c "CREATE EXTENSION IF NOT EXISTS vector;"
+          psql -h 127.0.0.1 -U postgres -d ai_first_platform_test -c "CREATE ROLE ai_first_app_user LOGIN PASSWORD 'ai_first_test_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;"
+          psql -h 127.0.0.1 -U postgres -d ai_first_platform_test -c "GRANT CONNECT ON DATABASE ai_first_platform_test TO ai_first_app_user;"
+          psql -h 127.0.0.1 -U postgres -d ai_first_platform_test -c "GRANT USAGE ON SCHEMA public TO ai_first_app_user;"
+          psql -h 127.0.0.1 -U postgres -d ai_first_platform_test -c "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ai_first_app_user;"
+          psql -h 127.0.0.1 -U postgres -d ai_first_platform_test -c "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO ai_first_app_user;"
+
+      - name: Run full quality & RLS verification suite (make check)
+        env:
+          APP_ENV: test
+          TEST_DATABASE_OWNER_URL: postgresql+psycopg://postgres:postgres_ci_password@127.0.0.1:5432/ai_first_platform_test
+          TEST_DATABASE_URL: postgresql+psycopg://ai_first_app_user:ai_first_test_pw@127.0.0.1:5432/ai_first_platform_test
+        run: make check

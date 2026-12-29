@@ -1,59 +1,56 @@
-# System Runbook & Usage Guide / دليل تشغيل واستخدام النظام
-
-- **Project:** `ai_first_platform`
-- **Last Verified:** `2026-12-29T17:30:00Z` @ `02cf147` (**`v1.0.0`**)
-
----
+# Verified Operations & Usage Runbook — `ai_first_platform` (`v1.5.0`)
 
 ## 1. Prerequisites
-- **Python `3.12+`** (verified `3.12.3`)
-- **PostgreSQL 16 + `pgvector`** (verified `16.16` on `127.0.0.1:5432`)
-- **Docker** (verified `29.3.1` for Lean/Enterprise Compose & Cloud Run image builds)
+- **Python:** `3.12+`
+- **PostgreSQL:** `16+` with `pgvector` extension (`CREATE EXTENSION IF NOT EXISTS vector;`)
+- **System Libraries (WeasyPrint PDF):** `libpango-1.0-0`, `libpangocairo-1.0-0`, `libcairo2`
 
-## 2. Local Setup & Verification
-
-`[VERIFIED @ 02cf147 on 2026-12-29]`
+## 2. Environment Setup & Install `[VERIFIED @ 09b43bb]`
 
 ```bash
-cd /home/ahmed/projects/ai_first_platform
+cp .env.example .env
 python3 -m venv .venv
-.venv/bin/pip install -e ".[dev,admin,ai]"
+.venv/bin/pip install -e ".[ai,admin,dev]"
 ```
 
-## 3. Run All Quality Gates (Lint + Typecheck + Architecture Contracts + Tests + Evals)
+Required environment variables (see `.env.example`):
+- `DATABASE_OWNER_URL`: PostgreSQL owner role for Alembic DDL migrations
+- `DATABASE_URL`: Runtime `NOSUPERUSER NOBYPASSRLS` role (`app_user`)
+- `DATABASE_ADMIN_URL`: Superadmin pool strictly for `/admin`
+- `JWT_SECRET` (32+ chars in prod) & `FERNET_MASTER_KEY` (required in staging/production)
 
-`[VERIFIED @ 02cf147 on 2026-12-29]`
+## 3. Database Migrations (Core + All Module Branches) `[VERIFIED @ 09b43bb]`
 
 ```bash
-cd /home/ahmed/projects/ai_first_platform
+.venv/bin/aifw db-upgrade
+```
+
+## 4. Full Quality & Security Verification Gate `[VERIFIED @ 09b43bb]`
+
+```bash
 make check
 ```
-Runs:
-1. `.venv/bin/ruff check framework modules cli tests migrations` (`C901 <= 15`)
-2. `.venv/bin/mypy framework modules cli` (`52` files)
-3. `.venv/bin/lint-imports` (`3` architectural contracts, `0` cycles)
-4. `.venv/bin/pytest -v` (`29` tests across Phases 0..5: Unit, PG16 `NOBYPASSRLS` FORCE RLS Integration, and AI/Odoo Evals)
+Runs `ruff check`, `mypy`, `lint-imports` (3 architectural contracts), and `pytest -v` (37 tests including PostgreSQL `FORCE RLS` Coverage Guard & WeasyPrint PDF export).
 
-## 4. Platform CLI (`aifw`) & Local Dev Server
+## 5. Start Local Server `[VERIFIED @ 09b43bb]`
 
 ```bash
-# Scaffold a new isolated FORCE-RLS business module
-.venv/bin/aifw new-module sales_crm --title-en "Sales CRM" --title-ar "المبيعات" --path sales
-
-# Upgrade core + all enabled module Alembic branches
-.venv/bin/aifw db-upgrade
-
-# Start local dev server [UNVERIFIED — app verified via httpx ASGITransport]
-.venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090 --reload
+.venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090
 ```
 
-## 5. Production Deployment (Docker & Google Cloud Run <= \$10/month)
+Key Live Endpoints:
+- Health Check: `http://127.0.0.1:8090/health`
+- Main Web App (Odoo 18+ Clean URLs): `http://127.0.0.1:8090/app`
+- Contacts List (Search / Group By / Favorites): `http://127.0.0.1:8090/app/contacts?view=list&group_by=stage`
+- Contacts Drag & Drop Kanban: `http://127.0.0.1:8090/app/contacts?view=kanban`
+- Event Automation Rules & Telemetry: `http://127.0.0.1:8090/app/automations`
+- Scheduled Jobs (Cron / Interval + Run Now): `http://127.0.0.1:8090/app/jobs`
+- Superadmin Console: `http://127.0.0.1:8090/admin`
+- OpenAPI Docs: `http://127.0.0.1:8090/docs`
 
-- **Multi-stage Dockerfile:** `infra/docker/Dockerfile`
-- **Local Lean Compose (PG16 + optional `app` profile):**
-  ```bash
-  docker compose -f infra/docker/docker-compose.lean.yml up -d
-  # Or full stack (PG16 + App):
-  docker compose -f infra/docker/docker-compose.lean.yml --profile full up -d --build
-  ```
-- **GCP Cloud Run + Secret Manager Step-by-Step Guide:** see `docs/GCP_LEAN_DEPLOY_RUNBOOK.md`.
+## 6. Scaffold a New Business Module `[VERIFIED @ 09b43bb]`
+
+```bash
+.venv/bin/aifw new-module my_module --title-ar "وحدتي" --title-en "My Module" --path my-module
+.venv/bin/aifw db-upgrade
+```

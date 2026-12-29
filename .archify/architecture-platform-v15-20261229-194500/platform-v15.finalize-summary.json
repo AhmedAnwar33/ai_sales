@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-v15-20261229-194500/candidate.json",
+    "sha256": "35f913319088e002e1a34abed9ae549ab69da55416b1b45cdccbe7d13ab091b8",
+    "bytes": 7647
+  },
+  "artifact": {
+    "path": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-v15-20261229-194500/platform-v15.html",
+    "sha256": "604344fe8a64c50f17f941d0d798b5d1a9f2ccd6566ef1bc44a6f1dc77936c37",
+    "bytes": 891685
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Isolated admin pool\" line runs 12 px from the bottom edge of \"3-Role PostgreSQL Isolation (NOBYPASSRLS)\" for 16 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 3,
+        "id": "admin_to_pg",
+        "from": "admin_panel",
+        "to": "postgres_rls",
+        "path": "/connections/3"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "3-Role PostgreSQL Isolation (NOBYPASSRLS)",
+            "frameKind": "security-group",
+            "frameIndex": 1,
+            "side": "bottom",
+            "segmentIndex": 1,
+            "distancePx": 12,
+            "overlapLengthPx": 16
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Odoo 19 /json/2 sync\" line runs 24 px from the top edge of \"External Webhooks & ERP\" for 78 px (closest of 2 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 10,
+        "id": "modules_to_ext",
+        "from": "biz_modules",
+        "to": "webhooks_ext",
+        "path": "/connections/10"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "webhooks_ext",
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 24,
+            "overlapLengthPx": 78
+          },
+          {
+            "componentId": "biz_modules",
+            "side": "right",
+            "segmentIndex": 1,
+            "distancePx": 24,
+            "overlapLengthPx": 18.480000000000018
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Multi-branch Alembic\" line runs 14 px from the right edge of \"3-Role PostgreSQL Isolation (NOBYPASSRLS)\" for 14 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 11,
+        "id": "cli_to_pg",
+        "from": "aifw_cli",
+        "to": "postgres_rls",
+        "path": "/connections/11"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "3-Role PostgreSQL Isolation (NOBYPASSRLS)",
+            "frameKind": "security-group",
+            "frameIndex": 1,
+            "side": "right",
+            "segmentIndex": 2,
+            "distancePx": 14,
+            "overlapLengthPx": 14
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 3,
+    "shown": 3,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-v15-20261229-194500/platform-v15.finalize.json",
+    "summaryReceipt": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-v15-20261229-194500/platform-v15.finalize-summary.json",
+    "browserCheckReceipt": "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-v15-20261229-194500/platform-v15.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "not-declared",
+    "count": 0,
+    "guidance": "For a repository diagram, pin meta.repository and cite the source ranges on its primary elements, then rerun finalize."
+  },
+  "codeAnalysisOffer": {
+    "action": "offer-code-analysis",
+    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+    "dependencies": "installed",
+    "diagramButton": false,
+    "quality": "showcase",
+    "start": {
+      "argv": [
+        "/home/ahmed/.nvm/versions/node/v22.23.4/bin/node",
+        "/home/ahmed/.gemini/antigravity/skills/archify/bin/archify.mjs",
+        "start",
+        "/home/ahmed/projects/ai_first_platform",
+        "--ir",
+        "/home/ahmed/projects/ai_first_platform/.archify/architecture-platform-v15-20261229-194500/candidate.json",
+        "--quality",
+        "showcase"
+      ]
+    },
+    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-29T15:12:51.204Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4920,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 1,
+      "routesOverSuggestedBends": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "admin_to_pg",
+            "from": "admin_panel",
+            "to": "postgres_rls",
+            "label": "Isolated admin pool",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "right": {
+            "id": "web_to_kernel",
+            "from": "web_gateway",
+            "to": "module_kernel",
+            "label": "Views, Menus, Hooks",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "point": [
+            522,
+            170
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "modules_to_ext",
+            "from": "biz_modules",
+            "to": "webhooks_ext",
+            "label": "Odoo 19 /json/2 sync",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 3,
+          "stretch": 1.19
+        },
+        {
+          "relationship": {
+            "id": "cli_to_pg",
+            "from": "aifw_cli",
+            "to": "postgres_rls",
+            "label": "Multi-branch Alembic",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "bends": 3,
+          "stretch": 1.082
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "admin_panel → postgres_rls crosses web_gateway → module_kernel. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "biz_modules → webhooks_ext needs 3 bends. If the detour is confusing, move node biz_modules or webhooks_ext to align their centers on one row or column.",
+      "aifw_cli → postgres_rls needs 3 bends. If the detour is confusing, move node aifw_cli or postgres_rls to align their centers on one row or column."
+    ],
+    "repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "0fafb8655aabc802c7d349f5c35a9fb73bc6b112486615110b689e171c56353f",
+    "findingsSha256": "fa028cb151a39af357af05036c790e29644e102d1914553c3d63e886c40bb6e8"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node /home/ahmed/.gemini/antigravity/skills/archify/bin/archify.mjs start /home/ahmed/projects/ai_first_platform --out /home/ahmed/projects/ai_first_platform/.archify/code-analysis-v15-20261229-194500 --locale en --baseline /home/ahmed/projects/ai_first_platform/.archify/code-analysis-v15-20261229-194500/baseline.json --quality standard",
+      "shell": "POSIX sh"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/target/**/*.kt",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [
+      {
+        "adapter": "ts",
+        "files": 3
+      }
+    ],
+    "boundaries": null
+  }
+}
