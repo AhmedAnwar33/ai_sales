@@ -105,7 +105,7 @@
               <option value="">— {{ _('contacts.unassigned') }} —</option>
               {% for u in org_users %}
               <option value="{{ u.user_id }}" {% if contact.owner_id == u.user_id %}selected{% endif %}>
-                {{ u.full_name }} ({{ u.role }})
+                {{ u.full_name }}
               </option>
               {% endfor %}
             </select>
@@ -134,6 +134,88 @@
           </button>
         </div>
 
+        <!-- Tab 1: One2many Inline Activities directly inside the Odoo Notebook Sheet -->
+        <div x-show="tab === 'activities'">
+          {% if form_mode == 'create' %}
+          <p style="margin:0;color:var(--text-muted);font-size:0.9rem">
+            {{ 'احفظ جهة الاتصال أولاً لتتمكن من إضافة الأنشطة والمهام المرتبطة بها (One2many).' if locale == 'ar' else 'Save the contact first to add linked One2many activities.' }}
+          </p>
+          {% else %}
+          <div style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-block-end:1rem">
+            <select class="input" name="activity_type" form="contact-add-activity-form" aria-label="Activity Type" style="min-inline-size:9rem">
+              <option value="call">{{ 'مكالمة' if locale == 'ar' else 'Call' }}</option>
+              <option value="meeting">{{ 'اجتماع' if locale == 'ar' else 'Meeting' }}</option>
+              <option value="email">{{ 'بريد إلكتروني' if locale == 'ar' else 'Email' }}</option>
+              <option value="quote">{{ 'عرض سعر' if locale == 'ar' else 'Quote' }}</option>
+            </select>
+            <input class="input" type="text" name="summary" form="contact-add-activity-form" placeholder="{{ _('contacts.activity_summary') }}" style="flex:1;min-inline-size:14rem" required>
+            <button type="submit" form="contact-add-activity-form" class="btn btn-primary">
+              <i class="ti ti-plus" aria-hidden="true"></i>
+              <span>{{ _('contacts.add_activity') }}</span>
+            </button>
+          </div>
+
+          <div tabindex="0" role="region" aria-label="{{ _('contacts.activities') }}" class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'النوع' if locale == 'ar' else 'Type' }}</th>
+                  <th scope="col">{{ 'الملخص' if locale == 'ar' else 'Summary' }}</th>
+                  <th scope="col">{{ 'الحالة' if locale == 'ar' else 'Status' }}</th>
+                  <th scope="col">{{ 'إجراءات' if locale == 'ar' else 'Actions' }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% set type_labels = {'call': 'مكالمة', 'meeting': 'اجتماع', 'email': 'بريد', 'quote': 'عرض سعر'} %}
+                {% for act in contact.activities %}
+                <tr>
+                  <td><span class="badge">{{ type_labels.get(act.activity_type, act.activity_type) if locale == 'ar' else act.activity_type }}</span></td>
+                  <th scope="row" style="{% if act.is_done %}text-decoration:line-through;opacity:0.65{% endif %}">{{ act.summary }}</th>
+                  <td>
+                    {% if act.is_done %}
+                    <span style="color:var(--success);font-weight:700">{{ '✓ مكتمل' if locale == 'ar' else '✓ Done' }}</span>
+                    {% else %}
+                    <span style="color:var(--accent);font-weight:700">{{ '● مفتوح' if locale == 'ar' else '● Open' }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div style="display:flex;gap:0.4rem">
+                      <button
+                        type="submit"
+                        form="contact-activity-action-form"
+                        formaction="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/toggle"
+                        hx-post="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/toggle"
+                        class="btn"
+                        style="padding:0.28rem 0.6rem;font-size:0.8rem"
+                        title="{{ 'تبديل الحالة' if locale == 'ar' else 'Toggle status' }}"
+                      >
+                        <i class="ti ti-check" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="submit"
+                        form="contact-activity-action-form"
+                        formaction="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/delete"
+                        hx-post="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/delete"
+                        class="btn"
+                        style="padding:0.28rem 0.6rem;font-size:0.8rem;color:var(--danger)"
+                        title="{{ 'حذف' if locale == 'ar' else 'Delete' }}"
+                      >
+                        <i class="ti ti-trash" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="4" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+        </div>
+
         <div x-show="tab === 'notes'">
           <textarea class="input" name="notes" rows="5" style="width:100%" placeholder="{{ _('contacts.notes') }}...">{{ contact.notes }}</textarea>
         </div>
@@ -142,7 +224,7 @@
       <!-- Side Chatter / Relational Summary Rail -->
       <aside class="o-chatter-rail">
         <div class="o-chatter-card">
-          <h2><i class="ti ti-link" aria-hidden="true"></i> <span>علاقات النموذج (Odoo ORM)</span></h2>
+          <h2><i class="ti ti-link" aria-hidden="true"></i> <span>{{ 'علاقات النموذج (Odoo ORM)' if locale == 'ar' else 'ORM Relations' }}</span></h2>
           <div style="display:flex;flex-direction:column;gap:0.55rem;font-size:0.86rem">
             <div>
               <strong>Many2one:</strong>
@@ -154,7 +236,7 @@
             </div>
             <div>
               <strong>One2many:</strong>
-              <span style="color:var(--text-muted)">{{ contact.activities | length }} نشاط</span>
+              <span style="color:var(--text-muted)">{{ contact.activities | length }} {{ 'نشاط' if locale == 'ar' else 'activities' }}</span>
             </div>
           </div>
         </div>
@@ -178,75 +260,15 @@
     </div>
   </form>
 
-  <!-- One2many Inline Activities Panel (separate form outside main contact form so nested HTML forms never collide) -->
+  <!-- External HTML5 sibling forms referenced via form="..." from inside the Activities tab (valid HTML, zero nested forms) -->
   {% if form_mode != 'create' %}
-  <div class="o-form-workspace" style="margin-block-start:1rem" x-show="tab === 'activities'">
-    <div class="o-form-sheet">
-      <div class="toolbar" style="margin-block-end:0.85rem">
-        <h2 style="margin:0;font-size:1.02rem;display:flex;align-items:center;gap:0.45rem">
-          <i class="ti ti-checklist" aria-hidden="true"></i>
-          <span>{{ _('contacts.activities') }}</span>
-        </h2>
-      </div>
-
-      <form
-        method="post"
-        action="/app/contacts/{{ contact.id }}/activities"
-        hx-post="/app/contacts/{{ contact.id }}/activities"
-        style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-block-end:1rem"
-        novalidate
-      >
-        <select class="input" name="activity_type" aria-label="Activity Type" style="min-inline-size:8rem">
-          <option value="call">مكالمة / Call</option>
-          <option value="meeting">اجتماع / Meeting</option>
-          <option value="email">بريد / Email</option>
-          <option value="quote">عرض سعر / Quote</option>
-        </select>
-        <input class="input" type="text" name="summary" placeholder="{{ _('contacts.activity_summary') }}" style="flex:1;min-inline-size:14rem" required>
-        <button type="submit" class="btn btn-primary">
-          <i class="ti ti-plus" aria-hidden="true"></i>
-          <span>{{ _('contacts.add_activity') }}</span>
-        </button>
-      </form>
-
-      <div tabindex="0" role="region" aria-label="{{ _('contacts.activities') }}" class="table-wrapper">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th scope="col">Type</th>
-              <th scope="col">Summary</th>
-              <th scope="col">Status</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for act in contact.activities %}
-            <tr>
-              <td><code>{{ act.activity_type }}</code></td>
-              <th scope="row" style="{% if act.is_done %}text-decoration:line-through;opacity:0.65{% endif %}">{{ act.summary }}</th>
-              <td>{{ '✓ Done' if act.is_done else '● Open' }}</td>
-              <td style="display:flex;gap:0.4rem">
-                <form method="post" action="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/toggle" hx-post="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/toggle" style="margin:0">
-                  <button type="submit" class="btn" style="padding:0.28rem 0.6rem;font-size:0.8rem">
-                    <i class="ti ti-check" aria-hidden="true"></i>
-                  </button>
-                </form>
-                <form method="post" action="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/delete" hx-post="/app/contacts/{{ contact.id }}/activities/{{ act.id }}/delete" style="margin:0">
-                  <button type="submit" class="btn" style="padding:0.28rem 0.6rem;font-size:0.8rem;color:var(--danger)">
-                    <i class="ti ti-trash" aria-hidden="true"></i>
-                  </button>
-                </form>
-              </td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="4" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+  <form
+    id="contact-add-activity-form"
+    method="post"
+    action="/app/contacts/{{ contact.id }}/activities"
+    hx-post="/app/contacts/{{ contact.id }}/activities"
+    novalidate
+  ></form>
+  <form id="contact-activity-action-form" method="post" novalidate></form>
   {% endif %}
 </section>
