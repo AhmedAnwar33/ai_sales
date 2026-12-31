@@ -88,7 +88,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Phase 4: AI Engineering Engine services
     llm_gateway = LiteLLMGateway(cfg=cfg)
-    rag_service = HybridRAGService(session_factory)
+    rag_service = HybridRAGService(session_factory, cfg=cfg)
     agent_runtime = DurableAgentRuntime(session_factory, cfg=cfg)
     mcp_server = PlatformMCPServer(rag_service=rag_service, agent_runtime=agent_runtime)
 

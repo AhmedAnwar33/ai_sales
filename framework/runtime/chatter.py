@@ -59,13 +59,14 @@ class ChatterService:
         author_name: str = "System",
         changes: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
+        safe_author_id = None if (author_id is None or author_id.int == 0) else author_id
         async with tenant_transaction(org_id, self._sf) as session:
             msg = ChatterMessage(
                 org_id=org_id,
                 model_name=model_name.strip(),
                 record_id=str(record_id).strip(),
                 message_type=message_type,
-                author_id=author_id,
+                author_id=safe_author_id,
                 author_name=author_name.strip() or "System",
                 body=body.strip(),
                 changes_json=dict(changes or {}),

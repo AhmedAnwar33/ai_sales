@@ -197,13 +197,14 @@ async def test_stage1_honest_workflow_real_smtp_caps_llm_rag_and_security(
         step_by_num = {s["stage_number"]: s for s in run["steps"]}
         assert step_by_num[1]["status"] == "completed"
         assert step_by_num[2]["status"] == "completed"
-        assert step_by_num[3]["status"] == "not_configured"
-        assert step_by_num[3]["duration_ms"] == 0
-        assert step_by_num[4]["status"] == "not_configured"
+        assert step_by_num[3]["status"] == "completed"
+        assert step_by_num[4]["status"] == "completed"
         assert step_by_num[5]["status"] == "completed"
         assert step_by_num[6]["status"] == "skipped"
         assert step_by_num[7]["status"] == "not_configured"
+        assert step_by_num[7]["duration_ms"] == 0
         assert step_by_num[8]["status"] == "not_configured"
+        assert step_by_num[8]["duration_ms"] == 0
 
         # 4. HONEST-002: Create a healthcare lead + verify sector-agnostic template (no hardcoded contracting!)
         lead = (

@@ -23,7 +23,10 @@
 | `HONEST-001` | P0 | `VERIFIED` | منع تعليم المراحل غير المنفّذة كـ `completed` في `execute_workflow_run()` وحساب زمن حقيقي لكل مرحلة | `test_stage1_honest_workflow_real_smtp_caps_llm_rag_and_security` | `20261231-stage1-honesty-security-make-check-cov.log` |
 | `HONEST-002` | P0 | `VERIFIED` | ربط `send_outreach()` بـ `Email1to1Dispatcher` (`dry_run_logged`/`sent`/`failed` + `daily_email_cap` + ساعات العمل) وصياغة `LiteLLMGateway + RAG` وقالب قطاعي عام | `test_stage1_honest_workflow_real_smtp_caps_llm_rag_and_security` | `20261231-stage1-honesty-security-make-check-cov.log` |
 | `HONEST-003` | P0 | `VERIFIED` | إزالة جميع فروع `PYTEST_CURRENT_TEST` الـ 16 من كود الإنتاج واستبدالها بحقن `httpx.AsyncBaseTransport` | `test_zero_pytest_current_test_branches_in_production_code` | `20261231-stage1-honesty-security-make-check-cov.log` |
-| `SEC-001` | P0 | `VERIFIED` | بناء `safe_fetch()` لمنع SSRF (DNS + redirects + `169.254.169.254`) + `LoginRateLimiter` (`429` + `Retry-After`) على API والويب | `test_security_ssrf_and_rate_limit.py` + `test_stage1_honesty_and_security.py` | `20261231-stage1-honesty-security-make-check-cov.log` |
+| `SEC-001` | P0 | `VERIFIED` | بناء `safe_fetch()` لمنع SSRF (DNS + redirects + `169.254.169.254`) + `LoginRateLimiter` (`429` + `Retry-After`) على API والويب | `test_security_ssrf_and_rate_limit.py` + `test_stage1_honesty_and_security.py` | `63fe089` |
+| `NEXT-001` | P0 | `VERIFIED` | ربط المراحل 3 (`PoliteWebProfiler`/`Firecrawl`) و4 (`website_published`/`Apollo`/`Hunter`/`Reacher`) وإعادة التقييم في المرحلة 5 داخل `execute_workflow_run()` | `test_stage2_e2e_stages3_4_background_workers_and_semantic_rag` | `20261231-stage2-e2e-workers-rag-make-check-cov.log` |
+| `NEXT-003` | P0 | `VERIFIED` | بناء عمّال الخلفية الأربعة فوق `SchedulerService` (`SKIP LOCKED` + `FORCE RLS`): `IMAP Poller` + `Sequence Drip` + `Scheduled Campaigns` + `Telegram/Webhook Alerts` | `test_stage2_e2e_stages3_4_background_workers_and_semantic_rag` | `20261231-stage2-e2e-workers-rag-make-check-cov.log` |
+| `NEXT-004` | P1 | `VERIFIED` | تفعيل التضمينات الدلالية (`LiteLLM/Gemini` + طيّ الأبعاد لـ `128`) في `HybridRAGService` مع الحفاظ على `Pre-Retrieval ACL` وfallback محلي | `test_normalize_embedding_dim_...` + `test_stage2_e2e_...` | `20261231-stage2-e2e-workers-rag-make-check-cov.log` |
 
 ---
 
@@ -37,15 +40,7 @@
 
 ## خارطة المرحلة القادمة لتشغيل حملات مبيعات حقيقية (`BACKLOG`)
 
-### المرحلة 2 — إغلاق مسار مبيعات واحد كامل بلا محاكاة (`P0` — الأولوية التالية)
-
-| ID | الأولوية | الحالة | المهمة | النطاق / الملفات | بوابة القبول |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `NEXT-001` | P0 | `BACKLOG` | ربط محوّلات المراحل 3 (`PoliteWebProfiler`/`Firecrawl`) و4 (`Apollo`/`Hunter`/`Reacher`) داخل `execute_workflow_run()` مع تسجيل واضح للأخطاء | `modules/ai_sales/studio_service.py`, `adapters.py` | اختبار تكامل يثبت تنفيذ المسار الكامل (OSM → Profiler → Scoring → LLM → HITL → SMTP) عبر transport محاكى |
-| `NEXT-003` | P0 | `BACKLOG` | بناء عمّال الخلفية الأربعة فوق `SchedulerService`: `IMAP Poller` (ردود + ارتداد + إيقاف تلقائي) + `Sequence Drip (Day 0/3/7)` + `Scheduled Campaigns` + `Telegram/Webhook Alerts` | `modules/ai_sales/`, `framework/ai/automation.py` | اختبارات وحدة وتكامل لكل عامل خلفية مع احترام `FORCE RLS` و`SKIP LOCKED` وPDPL |
-| `NEXT-004` | P1 | `BACKLOG` | تفعيل تضمينات دلالية حقيقية (`Gemini / LiteLLM Embeddings`) في `HybridRAGService` مع fallback محلي | `framework/ai/rag.py`, `modules/ai_sales/brain_service.py` | اختبار استرجاع دلالي عربي/إنجليزي مع الحفاظ على `Pre-Retrieval ACL` |
-
-### المرحلة 3 — جاهزية التشغيل الإنتاجي (`P1`)
+### المرحلة 3 — جاهزية التشغيل الإنتاجي (`P1` — الأولوية التالية)
 
 | ID | الأولوية | الحالة | المهمة | النطاق / الملفات | بوابة القبول |
 | :--- | :--- | :--- | :--- | :--- | :--- |

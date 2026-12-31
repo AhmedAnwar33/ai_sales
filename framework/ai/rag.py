@@ -3,19 +3,43 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
 
+import structlog
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from framework.ai.models import EMBEDDING_DIM, RagChunk, RagDocument
+from framework.runtime.config import Settings, get_settings
 from framework.runtime.db import tenant_transaction
+
+logger = structlog.get_logger(__name__)
 
 _TOKEN_RE = re.compile(r"[\w\u0600-\u06FF]+", re.UNICODE)
 
 EmbedFn = Callable[[str], list[float]]
+AsyncEmbedFn = Callable[[str], Awaitable[list[float]]]
+
+
+def normalize_embedding_dim(vec: list[float], dim: int = EMBEDDING_DIM) -> list[float]:
+    """Fold/pad any semantic embedding vector to `dim` and L2-normalize for pgvector cosine distance."""
+    if not vec:
+        out = [0.0] * dim
+        out[0] = 1.0
+        return out
+    if len(vec) == dim:
+        folded = [float(v) for v in vec]
+    elif len(vec) > dim:
+        # Deterministic folded projection preserves semantic similarity across all input dimensions
+        folded = [0.0] * dim
+        for idx, val in enumerate(vec):
+            folded[idx % dim] += float(val)
+    else:
+        folded = [float(v) for v in vec] + [0.0] * (dim - len(vec))
+    norm = math.sqrt(sum(v * v for v in folded)) or 1.0
+    return [v / norm for v in folded]
 
 
 def compute_deterministic_embedding(content: str, dim: int = EMBEDDING_DIM) -> list[float]:
@@ -80,9 +104,49 @@ class HybridRAGService:
         session_factory: async_sessionmaker[AsyncSession],
         *,
         embed_fn: EmbedFn | None = None,
+        async_embed_fn: AsyncEmbedFn | None = None,
+        cfg: Settings | None = None,
     ) -> None:
         self._sf = session_factory
-        self._embed_fn = embed_fn or compute_deterministic_embedding
+        self._embed_fn = embed_fn
+        self._async_embed_fn = async_embed_fn
+        self._cfg = cfg or get_settings()
+
+    async def _compute_embedding(self, content: str, *, api_key: str = "") -> tuple[list[float], str]:
+        if self._async_embed_fn is not None:
+            try:
+                raw_vec = await self._async_embed_fn(content)
+                return normalize_embedding_dim(raw_vec), "semantic_custom"
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("rag_custom_async_embedding_failed", error=str(exc))
+                return compute_deterministic_embedding(content), "deterministic_fallback"
+
+        if self._embed_fn is not None:
+            return normalize_embedding_dim(self._embed_fn(content)), "custom_sync"
+
+        effective_key = (api_key or self._cfg.gemini_api_key or "").strip()
+        if effective_key:
+            try:
+                import litellm
+
+                model = self._cfg.litellm_embedding_model
+                kwargs: dict[str, Any] = {
+                    "model": model,
+                    "input": [content],
+                    "dimensions": EMBEDDING_DIM,
+                    "api_key": effective_key,
+                }
+                resp = await litellm.aembedding(**kwargs)
+                data = resp.data if hasattr(resp, "data") else resp.get("data", [])
+                first = data[0] if data else None
+                raw = first["embedding"] if isinstance(first, dict) else getattr(first, "embedding", None)
+                if raw:
+                    return normalize_embedding_dim([float(x) for x in raw]), "semantic_litellm"
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("rag_litellm_embedding_fallback", error=str(exc))
+                return compute_deterministic_embedding(content), "deterministic_fallback"
+
+        return compute_deterministic_embedding(content), "deterministic_local"
 
     async def ingest_document(
         self,
@@ -94,9 +158,17 @@ class HybridRAGService:
         source_uri: str = "",
         metadata: dict[str, Any] | None = None,
         chunk_size: int = 500,
+        api_key: str = "",
     ) -> dict[str, Any]:
         norm_roles = sorted({r.strip() for r in (allowed_roles or []) if r.strip()})
         parts = _chunk_text(content, chunk_size=chunk_size)
+        embeddings: list[list[float]] = []
+        embedding_mode = "deterministic_local"
+        for chunk_text in parts:
+            vec, mode = await self._compute_embedding(chunk_text, api_key=api_key)
+            embeddings.append(vec)
+            embedding_mode = mode
+
         async with tenant_transaction(org_id, self._sf) as session:
             doc = RagDocument(
                 org_id=org_id,
@@ -108,7 +180,7 @@ class HybridRAGService:
             session.add(doc)
             await session.flush()
 
-            for idx, chunk_text in enumerate(parts):
+            for idx, (chunk_text, vec) in enumerate(zip(parts, embeddings, strict=True)):
                 session.add(
                     RagChunk(
                         org_id=org_id,
@@ -116,7 +188,7 @@ class HybridRAGService:
                         chunk_index=idx,
                         content=chunk_text,
                         allowed_roles_json=norm_roles,
-                        embedding=self._embed_fn(chunk_text),
+                        embedding=vec,
                     )
                 )
             await session.flush()
@@ -127,6 +199,7 @@ class HybridRAGService:
             "title": title.strip(),
             "chunks_count": len(parts),
             "allowed_roles": norm_roles,
+            "embedding_mode": embedding_mode,
         }
 
     async def hybrid_search(
@@ -137,12 +210,14 @@ class HybridRAGService:
         query: str,
         limit: int = 5,
         is_superadmin: bool = False,
+        api_key: str = "",
     ) -> list[dict[str, Any]]:
         """
         Execute Pre-Retrieval ACL + FORCE RLS + Reciprocal Rank Fusion (pgvector + FTS).
         Unauthorized chunks are excluded BEFORE vector distance or FTS ranking runs.
         """
-        qvec = _vector_literal(self._embed_fn(query))
+        query_vec, _ = await self._compute_embedding(query, api_key=api_key)
+        qvec = _vector_literal(query_vec)
         sql = text(
             """
             WITH acl_chunks AS (

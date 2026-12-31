@@ -60,6 +60,7 @@ def _get_brain(request: Request) -> AISalesBrainService:
         event_bus=request.app.state.event_bus,
         chatter=getattr(request.app.state, "chatter_service", None),
         sequences=getattr(request.app.state, "sequence_service", None),
+        auth_service=getattr(request.app.state, "auth_service", None),
     )
 
 

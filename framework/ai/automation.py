@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import time
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlparse
@@ -22,6 +23,11 @@ from framework.runtime.db import tenant_transaction, unscoped_transaction
 from framework.security.models import Organization
 
 logger = structlog.get_logger(__name__)
+
+ActionHandler = Callable[
+    [UUID, UUID | None, dict[str, Any], dict[str, Any], str],
+    Awaitable[tuple[str, dict[str, Any]]],
+]
 
 _SYSTEM_USER_UUID = UUID("00000000-0000-0000-0000-000000000000")
 _MAX_EVENT_CHAIN_DEPTH = 3
@@ -214,6 +220,11 @@ class AutomationEngine:
         self._agent_runtime = agent_runtime
         self._bus = event_bus
         self._http_transport = http_transport
+        self._custom_handlers: dict[str, ActionHandler] = {}
+
+    def register_action_handler(self, action_type: str, handler: ActionHandler) -> None:
+        """Register a module-provided async handler for custom automation or scheduled job actions."""
+        self._custom_handlers[action_type.strip()] = handler
 
     def register_on_bus(self) -> None:
         async def _listener(event: DomainEvent) -> None:
@@ -341,6 +352,9 @@ class AutomationEngine:
             return await self._exec_webhook(org_id, action_config, payload, trigger_name)
         if action_type == "emit_event":
             return await self._exec_emit_event(org_id, action_config, payload)
+        custom = self._custom_handlers.get(action_type)
+        if custom is not None:
+            return await custom(org_id, actor_id, action_config, payload, trigger_name)
         raise AppError("automation.unsupported_action", status_code=422, params={"action": action_type})
 
     async def _exec_run_agent(

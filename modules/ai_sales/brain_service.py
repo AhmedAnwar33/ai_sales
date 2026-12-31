@@ -45,13 +45,21 @@ class AISalesBrainService:
         event_bus: EventBus | None = None,
         chatter: ChatterService | None = None,
         sequences: SequenceService | None = None,
+        auth_service: AuthService | None = None,
     ) -> None:
         self._sf = session_factory
         self._rag = rag_service or HybridRAGService(session_factory)
         self._bus = event_bus
         self._chatter = chatter
         self._sequences = sequences
+        self._auth = auth_service
         self._settings = AISalesSettingsService(session_factory)
+
+    async def _resolve_embedding_key(self, org_id: UUID) -> str:
+        if self._auth is None:
+            return ""
+        secrets = await self._settings.load_provider_secrets(org_id, self._auth)
+        return str(secrets.get("gemini_api_key") or "").strip()
 
     # ------------------------------------------------------------------
     # 1. Company Brain Profile (Stored in PostgreSQL mod_ai_sales_settings)
@@ -100,6 +108,7 @@ class AISalesBrainService:
         if len(clean_title) < 2 or len(clean_content) < 5:
             raise AppError("ai_sales.doc_title_and_content_required", status_code=422)
         roles = ["admin", "tenant_admin"] if visibility == "admin_only" else ["sales", "presales", "member", "manager", "admin", "tenant_admin"]
+        api_key = await self._resolve_embedding_key(actor.org_id)
         return await self._rag.ingest_document(
             org_id=actor.org_id,
             title=clean_title,
@@ -107,6 +116,7 @@ class AISalesBrainService:
             allowed_roles=roles,
             source_uri=f"db://company-library/{clean_title}",
             metadata={"sector": sector.strip(), "visibility": visibility, "uploaded_by": str(actor.user_id)},
+            api_key=api_key,
         )
 
     async def delete_company_doc(self, *, actor: OrgContext, document_id: UUID) -> bool:
@@ -117,12 +127,14 @@ class AISalesBrainService:
         if not clean_q:
             return {"query": "", "role": test_role, "hits": []}
         role_key = "admin" if test_role in {"admin", "tenant_admin"} else "sales"
+        api_key = await self._resolve_embedding_key(org_id)
         hits = await self._rag.hybrid_search(
             org_id=org_id,
             role=role_key,
             query=clean_q,
             limit=4,
             is_superadmin=(role_key == "admin"),
+            api_key=api_key,
         )
         return {"query": clean_q, "role": test_role, "hits": hits}
 

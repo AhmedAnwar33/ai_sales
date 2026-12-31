@@ -19,6 +19,7 @@ from modules.ai_sales.views import (
     build_lead_kanban_view,
     build_lead_list_view,
 )
+from modules.ai_sales.workers import register_ai_sales_worker_handlers
 
 
 class AISalesLeadsHandler:
@@ -91,6 +92,7 @@ class AISalesPlugin:
         app.include_router(web_router)
         app.include_router(studio_web_router)
         app.include_router(brain_web_router)
+        register_ai_sales_worker_handlers(app)
 
     @hookimpl
     def register_action_handlers(self, handlers: dict[str, Any]) -> None:

@@ -26,6 +26,12 @@ from modules.ai_sales.settings_service import (
     AISalesSettingsService,
 )
 from modules.ai_sales.studio_service import AISalesStudioService
+from modules.ai_sales.workers import (
+    AISalesAlertDispatcher,
+    AISalesCampaignSchedulerBridge,
+    AISalesImapPollerWorker,
+    AISalesSequenceDripWorker,
+)
 
 studio_api_router = APIRouter(prefix="/api/v1/ai-sales", tags=["AI Sales Studio"])
 studio_web_router = APIRouter(include_in_schema=False)
@@ -68,6 +74,10 @@ class UpdateSettingsReq(BaseModel):
     sending_start_hour: int | None = None
     sending_end_hour: int | None = None
     smtp_port: int | None = None
+    imap_host: str | None = None
+    imap_port: int | None = None
+    imap_user: str | None = None
+    alert_settings: dict[str, Any] | None = None
     provider_keys: dict[str, str] = Field(default_factory=dict)
     odoo: dict[str, str] = Field(default_factory=dict)
 
@@ -172,6 +182,15 @@ async def create_studio_campaign_api(
         schedule_interval=req.schedule_interval,
         source_website_url=req.source_website_url,
     )
+    scheduler = getattr(request.app.state, "scheduler_service", None)
+    if scheduler is not None and req.schedule_interval in {"daily", "weekly"}:
+        bridge = AISalesCampaignSchedulerBridge(request.app.state.session_factory, scheduler=scheduler)
+        created["scheduled_job"] = await bridge.sync_campaign_schedule(
+            org_id=ctx.org_id,
+            campaign_id=UUID(created["id"]),
+            campaign_name=created["name"],
+            schedule_interval=req.schedule_interval,
+        )
     if req.run_now:
         run = await studio.execute_workflow_run(
             actor=ctx,
@@ -311,6 +330,10 @@ async def update_settings_api(
         sending_start_hour=req.sending_start_hour,
         sending_end_hour=req.sending_end_hour,
         smtp_port=req.smtp_port,
+        imap_host=req.imap_host,
+        imap_port=req.imap_port,
+        imap_user=req.imap_user,
+        alert_settings=req.alert_settings,
         provider_keys=req.provider_keys,
         odoo_vals=req.odoo,
     )
@@ -340,6 +363,51 @@ async def rescore_lead_api(
     ctx: OrgContext = Depends(require_permission("ai_sales", "write")),
 ) -> dict[str, Any]:
     return await _get_studio(request).rescore_lead(actor=ctx, lead_id=_parse_uuid(lead_id))
+
+
+@studio_api_router.post("/workers/provision-jobs", status_code=201)
+async def provision_worker_jobs_api(
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "write")),
+) -> dict[str, Any]:
+    bridge = AISalesCampaignSchedulerBridge(
+        request.app.state.session_factory,
+        scheduler=request.app.state.scheduler_service,
+    )
+    jobs = await bridge.provision_default_workers(ctx.org_id)
+    return {"created_jobs": jobs}
+
+
+@studio_api_router.post("/workers/run-imap")
+async def run_imap_worker_api(
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "write")),
+) -> dict[str, Any]:
+    alerts = AISalesAlertDispatcher(
+        request.app.state.session_factory,
+        auth_service=request.app.state.auth_service,
+        transport=getattr(request.app.state, "ai_sales_test_transport", None),
+    )
+    worker = AISalesImapPollerWorker(
+        request.app.state.session_factory,
+        sales_service=_get_base(request),
+        auth_service=request.app.state.auth_service,
+        alert_dispatcher=alerts,
+        imap_factory=getattr(request.app.state, "ai_sales_test_imap_factory", None),
+    )
+    return await worker.poll_org_inbox(org_id=ctx.org_id, actor_id=ctx.user_id)
+
+
+@studio_api_router.post("/workers/run-drip")
+async def run_drip_worker_api(
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "write")),
+) -> dict[str, Any]:
+    worker = AISalesSequenceDripWorker(
+        request.app.state.session_factory,
+        sales_service=_get_base(request),
+    )
+    return await worker.run_org_drip(org_id=ctx.org_id, actor_id=ctx.user_id)
 
 
 # =============================================================================

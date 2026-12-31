@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     # AI Engine (Phase 4+)
     aegra_base_url: str = "http://127.0.0.1:2026"
     litellm_default_model: str = "gemini/gemini-2.5-flash-lite"
+    litellm_embedding_model: str = "gemini/text-embedding-004"
     gemini_api_key: str = ""
 
     # P1 Background Scheduler
