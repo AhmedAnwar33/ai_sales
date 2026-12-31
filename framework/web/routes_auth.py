@@ -153,6 +153,14 @@ async def list_org_users(
     return {"users": await auth_service.list_org_users(ctx.org_id)}
 
 
+@router.get("/org/api-keys")
+async def list_api_keys(
+    ctx: OrgContext = Depends(require_permission("api_keys", "read")),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> dict[str, Any]:
+    return {"api_keys": await auth_service.list_api_keys(ctx.org_id)}
+
+
 @router.post("/org/api-keys")
 async def create_api_key(
     req: CreateApiKeyReq,
@@ -162,6 +170,23 @@ async def create_api_key(
     return await auth_service.create_api_key(
         actor=ctx, name=req.name, scopes=req.scopes, expires_days=req.expires_days
     )
+
+
+@router.delete("/org/api-keys/{key_id}")
+async def revoke_api_key(
+    key_id: str,
+    ctx: OrgContext = Depends(require_permission("api_keys", "write")),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> dict[str, Any]:
+    from uuid import UUID
+
+    from framework.kernel.errors import AppError
+
+    try:
+        uid = UUID(key_id)
+    except ValueError as exc:
+        raise AppError("api_keys.invalid_id", status_code=400) from exc
+    return await auth_service.revoke_api_key(actor=ctx, key_id=uid)
 
 
 @router.put("/org/secrets/{namespace}/{secret_key}")

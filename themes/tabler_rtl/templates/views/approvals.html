@@ -1,0 +1,61 @@
+<section aria-labelledby="approvals-heading" data-action-id="core.approvals">
+  <div class="toolbar">
+    <div>
+      <h1 id="approvals-heading" style="margin:0;font-size:1.35rem;display:flex;align-items:center;gap:0.5rem">
+        <i class="ti ti-shield-check" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('approvals.heading') }}</span>
+      </h1>
+      <div style="font-size:0.84rem;color:var(--text-muted);margin-block-start:0.2rem">
+        {{ _('approvals.subtitle') }}
+      </div>
+    </div>
+  </div>
+
+  <div tabindex="0" role="region" aria-label="{{ _('nav.approvals') }}" class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ _('approvals.graph_label') }}</th>
+          <th scope="col">{{ _('approvals.thread_label') }}</th>
+          <th scope="col">{{ _('approvals.status_label') }}</th>
+          <th scope="col">{{ _('ui.actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in agent_runs %}
+        <tr>
+          <td><strong>{{ r.graph_name }}</strong></td>
+          <td><code dir="ltr">{{ r.thread_id }}</code></td>
+          <td>
+            {% if r.status == 'awaiting_approval' %}
+            <span class="badge badge-soft-warning">{{ _('approvals.status_waiting') }}</span>
+            {% elif r.status == 'completed' %}
+            <span class="badge badge-soft-success">{{ _('approvals.status_completed') }}</span>
+            {% else %}
+            <span class="badge badge-soft-danger">{{ r.status }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.status == 'awaiting_approval' %}
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+              <form method="post" action="/app/approvals/{{ r.thread_id }}/decide" style="margin:0">
+                <input type="hidden" name="approved" value="1">
+                <button type="submit" class="btn btn-sm btn-success">{{ _('approvals.approve_btn') }}</button>
+              </form>
+              <form method="post" action="/app/approvals/{{ r.thread_id }}/decide" style="margin:0">
+                <input type="hidden" name="approved" value="0">
+                <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('approvals.reject_btn') }}</button>
+              </form>
+            </div>
+            {% else %}
+            <span style="color:var(--text-muted)">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

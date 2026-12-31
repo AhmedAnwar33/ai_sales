@@ -689,6 +689,43 @@ class AuthService:
             )
         return {"id": str(key_id), "name": name.strip(), "api_key": raw_key, "scopes": sorted(set(scopes))}
 
+    async def list_api_keys(self, org_id: UUID) -> list[dict[str, Any]]:
+        async with tenant_transaction(org_id, self._sf) as session:
+            rows = (await session.execute(select(ApiKey).order_by(ApiKey.created_at.desc()))).scalars().all()
+        return [
+            {
+                "id": str(k.id),
+                "name": k.name,
+                "key_prefix": k.key_prefix,
+                "scopes": list(k.scopes_json or []),
+                "is_revoked": k.revoked_at is not None,
+                "revoked_at": k.revoked_at.isoformat() if k.revoked_at else "",
+                "expires_at": k.expires_at.isoformat() if k.expires_at else "",
+                "last_used_at": k.last_used_at.isoformat() if k.last_used_at else "",
+                "created_at": k.created_at.isoformat() if k.created_at else "",
+            }
+            for k in rows
+        ]
+
+    async def revoke_api_key(self, *, actor: OrgContext, key_id: UUID) -> dict[str, Any]:
+        now = _utc_now()
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            rec = (await session.execute(select(ApiKey).where(ApiKey.id == key_id))).scalar_one_or_none()
+            if rec is None:
+                raise AppError("api_keys.not_found", status_code=404)
+            rec.revoked_at = now
+            await self.record_audit(
+                session,
+                org_id=actor.org_id,
+                actor_user_id=actor.user_id,
+                action="api_keys.revoked",
+                resource="api_key",
+                resource_id=str(rec.id),
+                metadata={"name": rec.name},
+            )
+            await session.flush()
+            return {"id": str(rec.id), "name": rec.name, "revoked_at": now.isoformat()}
+
     async def authenticate_api_key(self, raw_key: str) -> OrgContext:
         parts = raw_key.split("_", 3)
         if len(parts) < 4 or parts[0] != "sk" or parts[1] != "live":

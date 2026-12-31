@@ -500,3 +500,75 @@ msgstr "Default Role Permissions"
 
 msgid "users.allowed_count_label"
 msgstr "Allowed Companies"
+
+msgid "auth.rate_limited"
+msgstr "Too many failed login attempts. Please try again later."
+
+msgid "api_keys.heading"
+msgstr "API Keys"
+
+msgid "api_keys.subtitle"
+msgstr "Create and revoke tenant-scoped API keys with granular permissions."
+
+msgid "api_keys.new_btn"
+msgstr "New API Key"
+
+msgid "api_keys.create_title"
+msgstr "Create New API Key"
+
+msgid "api_keys.created_once_notice"
+msgstr "Copy this API key now — it will only be displayed once:"
+
+msgid "api_keys.name_label"
+msgstr "Key Name"
+
+msgid "api_keys.prefix_label"
+msgstr "Prefix"
+
+msgid "api_keys.scopes_label"
+msgstr "Scopes"
+
+msgid "api_keys.expires_days_label"
+msgstr "Expires (Days)"
+
+msgid "api_keys.status_label"
+msgstr "Status"
+
+msgid "api_keys.status_active"
+msgstr "Active"
+
+msgid "api_keys.status_revoked"
+msgstr "Revoked"
+
+msgid "api_keys.save_btn"
+msgstr "Generate Key"
+
+msgid "api_keys.revoke_btn"
+msgstr "Revoke"
+
+msgid "approvals.heading"
+msgstr "AI Approvals Center (LangGraph HITL)"
+
+msgid "approvals.subtitle"
+msgstr "Review, approve, or reject pending AI agent actions."
+
+msgid "approvals.graph_label"
+msgstr "Agent Graph"
+
+msgid "approvals.thread_label"
+msgstr "Thread ID"
+
+msgid "approvals.status_label"
+msgstr "Status"
+
+msgid "approvals.status_waiting"
+msgstr "Waiting Approval"
+
+msgid "approvals.status_completed"
+msgstr "Completed"
+
+msgid "approvals.approve_btn"
+msgstr "Approve"
+
+msgid "approvals.reject_btn"
+msgstr "Reject"

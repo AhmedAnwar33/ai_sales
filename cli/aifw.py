@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import re
 from pathlib import Path
+from typing import Any
 
 from alembic import command
 
+from framework.runtime.config import Settings, get_settings
+from framework.runtime.db import make_async_engine, make_session_factory
 from framework.runtime.migrations import build_alembic_config
+from framework.security.service import AuthService
 
 _VALID_MODULE_RE = re.compile(r"^[a-z][a-z0-9_]{1,48}$")
 
@@ -254,6 +259,34 @@ msgstr "{label}"
     return target_dir
 
 
+async def bootstrap_organization_cli(
+    *,
+    org_slug: str,
+    org_name: str,
+    admin_email: str,
+    admin_name: str,
+    admin_password: str,
+    default_locale: str = "ar",
+    cfg: Settings | None = None,
+) -> dict[str, Any]:
+    """Provision the first tenant organization and tenant_admin user from the CLI."""
+    active_cfg = cfg or get_settings()
+    engine = make_async_engine(cfg=active_cfg)
+    try:
+        sf = make_session_factory(engine)
+        auth = AuthService(sf, cfg=active_cfg)
+        return await auth.bootstrap_organization(
+            org_slug=org_slug,
+            org_name=org_name,
+            admin_email=admin_email,
+            admin_name=admin_name,
+            admin_password=admin_password,
+            default_locale=default_locale,
+        )
+    finally:
+        await engine.dispose()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="aifw", description="AI-First Application Platform CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -266,6 +299,14 @@ def main(argv: list[str] | None = None) -> int:
     new_mod.add_argument("--modules-dir", default="modules")
 
     sub.add_parser("db-upgrade", help="Run multi-branch Alembic upgrade heads (core + modules)")
+
+    boot = sub.add_parser("bootstrap", help="Bootstrap initial tenant organization and admin account")
+    boot.add_argument("--org-slug", required=True)
+    boot.add_argument("--org-name", required=True)
+    boot.add_argument("--admin-email", required=True)
+    boot.add_argument("--admin-name", required=True)
+    boot.add_argument("--admin-password", required=True)
+    boot.add_argument("--locale", default="ar")
 
     args = parser.parse_args(argv)
     if args.command == "new-module":
@@ -284,6 +325,20 @@ def main(argv: list[str] | None = None) -> int:
         alembic_cfg = build_alembic_config(root)
         command.upgrade(alembic_cfg, "heads")
         print("Upgraded all Alembic heads successfully.")
+        return 0
+
+    if args.command == "bootstrap":
+        res = asyncio.run(
+            bootstrap_organization_cli(
+                org_slug=args.org_slug,
+                org_name=args.org_name,
+                admin_email=args.admin_email,
+                admin_name=args.admin_name,
+                admin_password=args.admin_password,
+                default_locale=args.locale,
+            )
+        )
+        print(f"Bootstrapped organization '{res['org_slug']}' (org_id={res['org_id']}, admin={args.admin_email})")
         return 0
 
     return 1

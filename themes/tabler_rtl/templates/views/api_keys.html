@@ -1,0 +1,93 @@
+<section aria-labelledby="apikeys-heading" data-action-id="core.api_keys" x-data="{ showNew: false }">
+  <div class="toolbar">
+    <div>
+      <h1 id="apikeys-heading" style="margin:0;font-size:1.35rem;display:flex;align-items:center;gap:0.5rem">
+        <i class="ti ti-key" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('api_keys.heading') }}</span>
+      </h1>
+      <div style="font-size:0.84rem;color:var(--text-muted);margin-block-start:0.2rem">
+        {{ _('api_keys.subtitle') }}
+      </div>
+    </div>
+    <div class="toolbar-group">
+      <button type="button" class="btn btn-primary" @click="showNew = !showNew">
+        <i class="ti ti-plus" aria-hidden="true"></i>
+        <span>{{ _('api_keys.new_btn') }}</span>
+      </button>
+    </div>
+  </div>
+
+  {% if created_raw_key %}
+  <div class="o-form-sheet" style="margin-block-end:1rem;border-inline-start:4px solid var(--accent)" role="alert">
+    <strong>{{ _('api_keys.created_once_notice') }}</strong>
+    <div style="margin-block-start:0.5rem">
+      <code dir="ltr" style="word-break:break-all;font-size:0.9rem">{{ created_raw_key }}</code>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="o-form-sheet" style="margin-block-end:1.15rem" x-show="showNew">
+    <h2 style="margin:0 0 0.9rem;font-size:1.05rem">{{ _('api_keys.create_title') }}</h2>
+    <form method="post" action="/app/api-keys/new" novalidate>
+      <div class="o-group-grid">
+        <div class="o-field-row">
+          <label for="ak_name">{{ _('api_keys.name_label') }}</label>
+          <input class="input" id="ak_name" name="name" type="text" required>
+        </div>
+        <div class="o-field-row">
+          <label for="ak_scopes">{{ _('api_keys.scopes_label') }}</label>
+          <input class="input" id="ak_scopes" name="scopes" type="text" value="ai_sales:read,ai_sales:write" dir="ltr" required>
+        </div>
+        <div class="o-field-row">
+          <label for="ak_days">{{ _('api_keys.expires_days_label') }}</label>
+          <input class="input" id="ak_days" name="expires_days" type="number" min="1" max="365" value="90" dir="ltr">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">
+        <i class="ti ti-device-floppy" aria-hidden="true"></i>
+        <span>{{ _('api_keys.save_btn') }}</span>
+      </button>
+    </form>
+  </div>
+
+  <div tabindex="0" role="region" aria-label="{{ _('nav.api_keys') }}" class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ _('api_keys.name_label') }}</th>
+          <th scope="col">{{ _('api_keys.prefix_label') }}</th>
+          <th scope="col">{{ _('api_keys.scopes_label') }}</th>
+          <th scope="col">{{ _('api_keys.status_label') }}</th>
+          <th scope="col">{{ _('ui.actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for k in api_keys %}
+        <tr>
+          <td><strong>{{ k.name }}</strong></td>
+          <td><code dir="ltr">{{ k.key_prefix }}...</code></td>
+          <td><span dir="ltr">{{ k.scopes | join(', ') }}</span></td>
+          <td>
+            {% if k.is_revoked %}
+            <span class="badge badge-soft-danger">{{ _('api_keys.status_revoked') }}</span>
+            {% else %}
+            <span class="badge badge-soft-success">{{ _('api_keys.status_active') }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if not k.is_revoked %}
+            <form method="post" action="/app/api-keys/{{ k.id }}/revoke" style="margin:0">
+              <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('api_keys.revoke_btn') }}</button>
+            </form>
+            {% else %}
+            <span style="color:var(--text-muted)">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

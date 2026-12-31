@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from collections.abc import Awaitable, Callable
 from typing import Any, TypeVar
 from uuid import UUID
 
+import structlog
 from pydantic import BaseModel, ValidationError
 
 from framework.kernel.errors import AppError
 from framework.runtime.config import Settings, get_settings
+
+logger = structlog.get_logger(__name__)
 
 TModel = TypeVar("TModel", bound=BaseModel)
 
@@ -48,6 +52,26 @@ class LiteLLMGateway:
         }
         self._completion_fn = completion_fn
 
+    @property
+    def is_langfuse_enabled(self) -> bool:
+        return bool(
+            self._cfg.langfuse_host.strip()
+            and self._cfg.langfuse_public_key.strip()
+            and self._cfg.langfuse_secret_key.strip()
+        )
+
+    def _configure_langfuse_callbacks(self, litellm_mod: Any) -> None:
+        if not self.is_langfuse_enabled:
+            return
+        os.environ.setdefault("LANGFUSE_HOST", self._cfg.langfuse_host.strip())
+        os.environ.setdefault("LANGFUSE_PUBLIC_KEY", self._cfg.langfuse_public_key.strip())
+        os.environ.setdefault("LANGFUSE_SECRET_KEY", self._cfg.langfuse_secret_key.strip())
+        for attr in ("success_callback", "failure_callback"):
+            existing = list(getattr(litellm_mod, attr, []) or [])
+            if "langfuse" not in existing:
+                existing.append("langfuse")
+                setattr(litellm_mod, attr, existing)
+
     def resolve_model(self, model_alias: str) -> str:
         return self._aliases.get(model_alias, model_alias)
 
@@ -61,6 +85,7 @@ class LiteLLMGateway:
 
         import litellm
 
+        self._configure_langfuse_callbacks(litellm)
         kwargs: dict[str, Any] = {"model": model, "messages": messages, "temperature": 0.1}
         if self._cfg.gemini_api_key and model.startswith("gemini/"):
             kwargs["api_key"] = self._cfg.gemini_api_key
@@ -73,7 +98,8 @@ class LiteLLMGateway:
         total_tokens = int(getattr(usage, "total_tokens", prompt_tokens + completion_tokens) or 0)
         try:
             cost = float(litellm.completion_cost(completion_response=resp) or 0.0)
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("litellm_cost_estimation_unavailable", model=model, error=str(exc))
             cost = 0.0
         return content, {
             "model": model,
@@ -123,6 +149,7 @@ class LiteLLMGateway:
                     "attempts": attempt + 1,
                     "total_tokens": total_tokens,
                     "estimated_cost_usd": round(total_cost, 6),
+                    "langfuse_enabled": self.is_langfuse_enabled,
                 }
             except ValidationError as exc:
                 last_error = exc.json()

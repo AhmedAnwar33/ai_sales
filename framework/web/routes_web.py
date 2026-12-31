@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
+from uuid import UUID
 
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -442,6 +443,139 @@ def _group_dict_records(
             label = empty_label
         buckets.setdefault(label, []).append(rec)
     return list(buckets.items())
+
+
+async def _require_web_perm(request: Request, ctx: OrgContext, resource: str, action: str) -> None:
+    if ctx.is_superadmin:
+        return
+    auth_service: AuthService = request.app.state.auth_service
+    async with tenant_transaction(ctx.org_id, request.app.state.session_factory) as session:
+        allowed = await auth_service.rbac.is_allowed(
+            session,
+            org_id=ctx.org_id,
+            role=ctx.role,
+            resource=resource,
+            action=action,
+            user_id=ctx.user_id,
+            is_superadmin=ctx.is_superadmin,
+        )
+    if not allowed:
+        raise AppError("auth.forbidden", status_code=403, params={"permission": f"{resource}:{action}"})
+
+
+@router.get("/app/api-keys")
+async def api_keys_web_page(request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    auth_service: AuthService = request.app.state.auth_service
+    i18n: I18nService = request.app.state.i18n
+    locale = getattr(request.state, "locale", "ar")
+    keys = await auth_service.list_api_keys(ctx.org_id)
+    title = i18n.gettext("nav.api_keys", locale=locale)
+    return await _render_dual_mode(
+        request,
+        ctx=ctx,
+        content_template="views/api_keys.html",
+        page_title=title,
+        active_slug="api-keys",
+        breadcrumbs=[
+            {"label": i18n.gettext("nav.dashboard", locale=locale), "url": "/app"},
+            {"label": title, "url": "/app/api-keys"},
+        ],
+        extra_context={"api_keys": keys, "created_raw_key": ""},
+    )
+
+
+@router.post("/app/api-keys/new")
+async def api_keys_web_create(
+    request: Request,
+    name: str = Form(...),
+    scopes: str = Form(default="ai_sales:read"),
+    expires_days: str = Form(default=""),
+) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    auth_service: AuthService = request.app.state.auth_service
+    await _require_web_perm(request, ctx, "api_keys", "write")
+    parsed_scopes = [s.strip() for s in scopes.replace("،", ",").split(",") if s.strip()] or ["ai_sales:read"]
+    exp_int = int(expires_days) if expires_days.strip().isdigit() else None
+    created = await auth_service.create_api_key(actor=ctx, name=name, scopes=parsed_scopes, expires_days=exp_int)
+    keys = await auth_service.list_api_keys(ctx.org_id)
+    i18n: I18nService = request.app.state.i18n
+    locale = getattr(request.state, "locale", "ar")
+    title = i18n.gettext("nav.api_keys", locale=locale)
+    return await _render_dual_mode(
+        request,
+        ctx=ctx,
+        content_template="views/api_keys.html",
+        page_title=title,
+        active_slug="api-keys",
+        breadcrumbs=[
+            {"label": i18n.gettext("nav.dashboard", locale=locale), "url": "/app"},
+            {"label": title, "url": "/app/api-keys"},
+        ],
+        extra_context={"api_keys": keys, "created_raw_key": created["api_key"]},
+    )
+
+
+@router.post("/app/api-keys/{key_id}/revoke")
+async def api_keys_web_revoke(key_id: str, request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    auth_service: AuthService = request.app.state.auth_service
+    await _require_web_perm(request, ctx, "api_keys", "write")
+    try:
+        uid = UUID(key_id)
+    except ValueError as exc:
+        raise AppError("api_keys.invalid_id", status_code=400) from exc
+    await auth_service.revoke_api_key(actor=ctx, key_id=uid)
+    return RedirectResponse(url="/app/api-keys", status_code=303)
+
+
+@router.get("/app/approvals")
+async def approvals_web_page(request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    runs = await request.app.state.agent_runtime.list_runs(org_id=ctx.org_id, limit=50)
+    i18n: I18nService = request.app.state.i18n
+    locale = getattr(request.state, "locale", "ar")
+    title = i18n.gettext("nav.approvals", locale=locale)
+    return await _render_dual_mode(
+        request,
+        ctx=ctx,
+        content_template="views/approvals.html",
+        page_title=title,
+        active_slug="approvals",
+        breadcrumbs=[
+            {"label": i18n.gettext("nav.dashboard", locale=locale), "url": "/app"},
+            {"label": title, "url": "/app/approvals"},
+        ],
+        extra_context={"agent_runs": runs},
+    )
+
+
+@router.post("/app/approvals/{thread_id:path}/decide")
+async def approvals_web_decide(
+    thread_id: str,
+    request: Request,
+    approved: str = Form(default="1"),
+    note: str = Form(default=""),
+) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "hitl", "approve")
+    is_approved = approved.strip() in {"1", "true", "yes"}
+    await request.app.state.agent_runtime.resume_run(
+        org_id=ctx.org_id,
+        thread_id=thread_id,
+        decision={"approved": is_approved, "note": note.strip(), "decided_by": str(ctx.user_id)},
+    )
+    return RedirectResponse(url="/app/approvals", status_code=303)
 
 
 @router.get("/app/{slug}")

@@ -20,6 +20,7 @@ from typing import Any
 from urllib.parse import urljoin, urlparse
 
 import httpx
+import structlog
 
 from framework.security.ssrf import ResolveFn, SSRFBlockedError, safe_fetch
 from modules.ai_sales.providers import (
@@ -31,6 +32,8 @@ from modules.ai_sales.providers import (
     detect_tech_from_html,
     extract_clean_domain,
 )
+
+logger = structlog.get_logger(__name__)
 
 GOOGLE_PLACES_FIELD_MASK = (
     "places.displayName,places.formattedAddress,places.websiteUri,"
@@ -215,7 +218,8 @@ class GooglePlacesProvider:
                 if resp.status_code >= 400:
                     return []
                 places = resp.json().get("places") or []
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("google_places_search_failed", query=query, error=str(exc))
             return []
 
         now_iso = datetime.now(UTC).date().isoformat()
@@ -294,7 +298,8 @@ class ApifyActorProvider:
                     return []
                 raw = resp.json()
                 items = raw if isinstance(raw, list) else (raw.get("items", []) if isinstance(raw, dict) else [])
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("apify_actor_search_failed", actor_id=self.actor_id, error=str(exc))
             return []
 
         now_iso = datetime.now(UTC).date().isoformat()
@@ -364,7 +369,8 @@ class MetaAdLibraryProvider:
                 if resp.status_code >= 400:
                     return []
                 items = resp.json().get("data") or []
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("meta_ad_library_search_failed", query=query, error=str(exc))
             return []
 
         out: list[LiveSearchResult] = []
@@ -512,15 +518,16 @@ class PoliteWebProfilerAdapter:
                         for em in EMAIL_FIND_RE.findall(shtml):
                             if em.lower().endswith(f"@{domain}"):
                                 found_emails.add(em.lower())
-                except (SSRFBlockedError, Exception):
+                except (SSRFBlockedError, Exception) as exc:  # noqa: BLE001
+                    logger.debug("polite_profiler_subpage_skipped", url=sub, error=str(exc))
                     continue
 
             result.combined_text = "\n".join(chunks)[:4000]
             result.discovered_emails = sorted(found_emails)
         except SSRFBlockedError:
             raise
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("polite_profiler_failed", target=target, error=str(exc))
         return result
 
 
@@ -574,8 +581,8 @@ class FirecrawlJSProfilerAdapter:
                 result.discovered_emails = sorted(
                     {e.lower() for e in EMAIL_FIND_RE.findall(f"{raw_html}\n{md}") if e.lower().endswith(f"@{domain}")}
                 )
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("firecrawl_profile_failed", target=target, error=str(exc))
         return result
 
 
@@ -623,7 +630,8 @@ class BYOKApolloProvider:
                 if resp.status_code >= 400:
                     return []
                 people = resp.json().get("people") or []
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("apollo_enrichment_failed", domain=domain, error=str(exc))
             return []
 
         return [
@@ -667,7 +675,8 @@ class BYOKHunterProvider:
                 if resp.status_code >= 400:
                     return []
                 emails = (resp.json().get("data") or {}).get("emails") or []
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("hunter_enrichment_failed", domain=domain, error=str(exc))
             return []
 
         out: list[dict[str, Any]] = []
@@ -728,8 +737,8 @@ class ReacherEmailVerifier:
                             return {"email": cleaned, "status": "invalid", "deliverable": False}
                         if reach == "safe":
                             return {"email": cleaned, "status": "risky" if is_role else "verified", "deliverable": True}
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("reacher_verify_failed", email=cleaned, error=str(exc))
         return {"email": cleaned, "status": "risky" if is_role else "verified", "deliverable": True}
 
 
@@ -894,8 +903,8 @@ class HubSpotCRMAdapter:
                 )
                 if resp.status_code < 400:
                     return {"external_id": str(resp.json().get("id") or "hs-ok"), "mode": "live_hubspot"}
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("hubspot_create_deal_failed", deal_name=deal_name, error=str(exc))
         return {"external_id": f"HS-FALLBACK-{abs(hash(deal_name)) % 99999}", "mode": "fallback"}
 
 

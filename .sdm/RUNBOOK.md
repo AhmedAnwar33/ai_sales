@@ -25,9 +25,12 @@ python3 -m venv .venv
 - `DATABASE_ADMIN_URL`: دور لوحة `/admin` المعزولة
 - `JWT_SECRET` (32+ حرفاً في الإنتاج) و`FERNET_MASTER_KEY`
 
-## 4) ترقية قواعد البيانات وتعبئة بيانات التجربة `[VERIFIED @ 60a59fa]`
+## 4) ترقية قواعد البيانات وتأسيس أول شركة وتعبئة بيانات التجربة `[VERIFIED @ 1.6.0a1]`
 ```bash
 .venv/bin/aifw db-upgrade
+
+# تأسيس أول شركة ومدير من الطرفية مباشرة:
+.venv/bin/aifw bootstrap --org-slug demo --org-name "Demo Corp" --admin-email admin@demo.local --admin-name "Admin" --admin-password "ChangeMe#2026"
 
 # تفعيل بيانات المبيعات الذكية الجاهزة (Idempotent — يتطلب وجود org_slug=demo وadmin@demo.local أولاً)
 set -a && source .env && set +a

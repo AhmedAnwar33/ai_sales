@@ -71,6 +71,11 @@ class HandoffReq(BaseModel):
     summary: str = ""
 
 
+class ImportCsvReq(BaseModel):
+    csv_text: str = Field(min_length=5)
+    campaign_id: str | None = None
+
+
 def _get_service(request: Request) -> AISalesService:
     return AISalesService(
         request.app.state.session_factory,
@@ -162,6 +167,19 @@ async def create_lead_api(
         signal_text=req.signal_text,
         notes=req.notes,
         owner_id=_parse_uuid(req.owner_id),
+    )
+
+
+@api_router.post("/leads/import-csv", status_code=201)
+async def import_leads_csv_api(
+    req: ImportCsvReq,
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "write")),
+) -> dict[str, Any]:
+    return await _get_service(request).import_leads_csv(
+        actor=ctx,
+        csv_text=req.csv_text,
+        campaign_id=_parse_uuid(req.campaign_id),
     )
 
 

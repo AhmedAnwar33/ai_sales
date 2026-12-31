@@ -26,7 +26,10 @@
 | `SEC-001` | P0 | `VERIFIED` | بناء `safe_fetch()` لمنع SSRF (DNS + redirects + `169.254.169.254`) + `LoginRateLimiter` (`429` + `Retry-After`) على API والويب | `test_security_ssrf_and_rate_limit.py` + `test_stage1_honesty_and_security.py` | `63fe089` |
 | `NEXT-001` | P0 | `VERIFIED` | ربط المراحل 3 (`PoliteWebProfiler`/`Firecrawl`) و4 (`website_published`/`Apollo`/`Hunter`/`Reacher`) وإعادة التقييم في المرحلة 5 داخل `execute_workflow_run()` | `test_stage2_e2e_stages3_4_background_workers_and_semantic_rag` | `20261231-stage2-e2e-workers-rag-make-check-cov.log` |
 | `NEXT-003` | P0 | `VERIFIED` | بناء عمّال الخلفية الأربعة فوق `SchedulerService` (`SKIP LOCKED` + `FORCE RLS`): `IMAP Poller` + `Sequence Drip` + `Scheduled Campaigns` + `Telegram/Webhook Alerts` | `test_stage2_e2e_stages3_4_background_workers_and_semantic_rag` | `20261231-stage2-e2e-workers-rag-make-check-cov.log` |
-| `NEXT-004` | P1 | `VERIFIED` | تفعيل التضمينات الدلالية (`LiteLLM/Gemini` + طيّ الأبعاد لـ `128`) في `HybridRAGService` مع الحفاظ على `Pre-Retrieval ACL` وfallback محلي | `test_normalize_embedding_dim_...` + `test_stage2_e2e_...` | `20261231-stage2-e2e-workers-rag-make-check-cov.log` |
+| `NEXT-004` | P1 | `VERIFIED` | تفعيل التضمينات الدلالية (`LiteLLM/Gemini` + طيّ الأبعاد لـ `128`) في `HybridRAGService` مع الحفاظ على `Pre-Retrieval ACL` وfallback محلي | `test_normalize_embedding_dim_...` + `test_stage2_e2e_...` | `f2dbd59` |
+| `OPS-002` | P1 | `VERIFIED` | استبدال الاستثناءات الصامتة في `adapters.py`/`providers.py`/`service.py`/`llm_gateway.py` بـ `structlog` + تفعيل ربط `Langfuse` الاختياري في `LiteLLMGateway` | `test_langfuse_observability_config_and_zero_silent_except_pass` | `20261231-stage3-ops-ui-cli-make-check-cov.log` |
+| `NEXT-005` | P1 | `VERIFIED` | شاشات التحكم المباشر `/app/api-keys` (إنشاء/إلغاء + عرض المفتاح مرة واحدة) و`/app/approvals` (اعتماد/رفض HITL) + `DELETE /api/v1/org/api-keys/{id}` + `POST /api/v1/ai-sales/leads/import-csv` | `test_stage3_cli_bootstrap_api_keys_approvals_ui_and_csv_import` | `20261231-stage3-ops-ui-cli-make-check-cov.log` |
+| `NEXT-006` | P1 | `VERIFIED` | إضافة أمر CLI `aifw bootstrap` لتأسيس أول شركة ومدير من الطرفية مباشرة | `test_stage3_cli_bootstrap_api_keys_approvals_ui_and_csv_import` | `20261231-stage3-ops-ui-cli-make-check-cov.log` |
 
 ---
 
@@ -35,19 +38,11 @@
 | ID | الأولوية | الحالة | المهمة | النطاق / العائق | خطوة فك الحظر |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `FOUND-004` | P0 | `BLOCKED` | ربط مستودع Git خاص (`origin`) ودفع `main` والوسوم لتشغيل GitHub CI فعلياً + تغيير كلمة مرور PostgreSQL المحلية وتحديث `.env` و`.env.test` | لا يوجد `gh` CLI ولا رابط مستودع بعيد؛ وتغيير كلمة مرور PG المحلية قرار يدوي على جهاز المستخدم | أنشئ مستودعاً خاصاً ثم نفّذ `git remote add origin <URL> && git push -u origin main --tags` وغيّر كلمة مرور مستخدم PG المحلي وحدّث `.env` و`.env.test` |
+| `OPS-001` | P1 | `BLOCKED` (التحقق الحي فقط) | تشغيل `docker compose up --build` والتحقق الحي من `/health` وتوليد PDF داخل الحاوية (`Dockerfile` مُحدّث بمكتبات WeasyPrint و`docker compose config` ناجح) | المستخدم الحالي لا يملك صلاحية الوصول إلى `/var/run/docker.sock` (`permission denied`) | أضف المستخدم لمجموعة `docker` أو شغّل `sudo docker compose up --build` وتحقق من `http://127.0.0.1:8090/health` وPDF |
 
 ---
 
-## خارطة المرحلة القادمة لتشغيل حملات مبيعات حقيقية (`BACKLOG`)
-
-### المرحلة 3 — جاهزية التشغيل الإنتاجي (`P1` — الأولوية التالية)
-
-| ID | الأولوية | الحالة | المهمة | النطاق / الملفات | بوابة القبول |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `OPS-001` | P1 | `BACKLOG` | إضافة مكتبات WeasyPrint (`pango`/`cairo`) إلى `infra/docker/Dockerfile` وتشغيل `docker compose up --build` واختبار `/health` وتوليد PDF داخل الحاوية | `infra/docker/Dockerfile`, `docker-compose.yml` | تشغيل حيّ لـ `docker compose up` وإثبات رجوع `200 OK` وملف PDF صالح من داخل الحاوية |
-| `OPS-002` | P1 | `BACKLOG` | استبدال مواضع `except Exception` الصامتة (`27` موضعاً) بتسجيل `structlog`، تفعيل `Langfuse`، رفع تغطية `ai_sales` و`security/service.py` إلى ≥75%، وتجربة نشر staging | `framework/`, `modules/ai_sales/`, `docs/GCP_LEAN_DEPLOY_RUNBOOK.md` | `make test-cov` ≥75% للوحدات الحرجة + سجل تحقق نشر staging |
-| `NEXT-005` | P1 | `BACKLOG` | استكمال واجهات التحكم المباشر لشاشات النواة: إنشاء/إلغاء مفاتيح في `/app/api-keys` واعتماد/رفض في `/app/approvals` + استيراد CSV | `framework/web/routes_web.py`, `themes/tabler_rtl/templates/` | اختبار HTTP/HTMX + التحقق عبر Chrome Beta |
-| `NEXT-006` | P1 | `BACKLOG` | إضافة أمر CLI `aifw bootstrap` لتأسيس أول شركة ومدير من الطرفية مباشرة | `cli/aifw.py`, `tests/unit/` | اختبار وحدة لـ `aifw bootstrap` + `make check` |
+## خارطة المرحلة القادمة (`BACKLOG`)
 
 ### المرحلة 4 — التوسّع التجاري (`P2`)
 

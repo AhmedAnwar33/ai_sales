@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import csv
+import io
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+import structlog
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -33,6 +36,8 @@ from modules.ai_sales.engine import (
 from modules.ai_sales.models import LeadDecisionMaker, OutreachMessage, SalesCampaign, SalesLead
 from modules.ai_sales.providers import check_business_hours_window
 from modules.ai_sales.settings_service import AISalesSettingsService
+
+logger = structlog.get_logger(__name__)
 
 
 class _OutreachDraftSchema(BaseModel):
@@ -633,6 +638,56 @@ class AISalesService:
             await session.flush()
             return self._serialize_lead(rec)
 
+    async def import_leads_csv(
+        self,
+        *,
+        actor: OrgContext,
+        csv_text: str,
+        campaign_id: UUID | None = None,
+    ) -> dict[str, Any]:
+        """Bulk-import B2B companies from CSV with per-tenant domain deduplication & 3-axis scoring."""
+        reader = csv.DictReader(io.StringIO((csv_text or "").strip()))
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            existing_domains = {
+                str(d or "").strip().lower()
+                for d in (await session.execute(select(SalesLead.domain))).scalars().all()
+                if d
+            }
+
+        imported: list[dict[str, Any]] = []
+        skipped = 0
+        for row in reader:
+            norm = {(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
+            company = norm.get("company_name") or norm.get("company") or norm.get("name") or ""
+            if len(company) < 2:
+                skipped += 1
+                continue
+            domain = norm.get("domain", "").lower().removeprefix("https://").removeprefix("http://").removeprefix("www.").split("/", 1)[0]
+            if domain and domain in existing_domains:
+                skipped += 1
+                continue
+            emp_raw = norm.get("estimated_employees") or norm.get("employees") or "50"
+            br_raw = norm.get("branch_count") or norm.get("branches") or "1"
+            lead = await self.create_lead(
+                actor=actor,
+                campaign_id=campaign_id,
+                company_name=company[:180],
+                domain=domain,
+                sector=norm.get("sector") or "construction",
+                country=(norm.get("country") or "EG").upper()[:8],
+                city=norm.get("city") or "Cairo",
+                estimated_employees=int(emp_raw) if emp_raw.isdigit() else 50,
+                branch_count=int(br_raw) if br_raw.isdigit() else 1,
+                current_erp=norm.get("current_erp") or "Excel / Manual",
+                source_provider="csv_import",
+                signal_text=norm.get("signal_text") or "",
+                notes=norm.get("notes") or "",
+            )
+            if domain:
+                existing_domains.add(domain)
+            imported.append(lead)
+        return {"imported_count": len(imported), "skipped_count": skipped, "leads": imported}
+
     # --- Steps 7–8: PDPL-Guarded Outreach & Inbound Reply Handling ---
     async def _draft_outreach_copy(
         self,
@@ -658,7 +713,8 @@ class AISalesService:
                     is_superadmin=actor.is_superadmin,
                 )
                 rag_snippets = [str(h.get("content") or "")[:240] for h in hits if h.get("content")]
-            except Exception:
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("outreach_rag_lookup_failed", lead_id=str(lead.get("id")), error=str(exc))
                 rag_snippets = []
 
         can_call_llm = self._llm_gateway is not None and (
@@ -687,8 +743,8 @@ class AISalesService:
                 cand_body = body.strip() or draft.body.strip()
                 if not lint_outreach_copy(cand_body, evidence_refs=evidence_refs, is_first_touch=True):
                     return cand_subj, cand_body, "litellm_rag"
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("outreach_llm_draft_fallback", lead_id=str(lead.get("id")), error=str(exc))
 
         sector_label = _SECTOR_AR_LABELS.get(str(lead.get("sector") or "").lower(), str(lead.get("sector") or "الأعمال"))
         rag_note = f" بناءً على خبراتنا الموثّقة ({rag_snippets[0][:90].strip()})." if rag_snippets else ""

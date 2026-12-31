@@ -500,3 +500,75 @@ msgstr "صلاحيات الدور الافتراضية"
 
 msgid "users.allowed_count_label"
 msgstr "الشركات المسموحة"
+
+msgid "auth.rate_limited"
+msgstr "تم تجاوز الحد المسموح لمحاولات تسجيل الدخول. يرجى المحاولة لاحقاً."
+
+msgid "api_keys.heading"
+msgstr "مفاتيح واجهة البرمجة (API Keys)"
+
+msgid "api_keys.subtitle"
+msgstr "إنشاء وإلغاء مفاتيح API معزولة لكل شركة بصلاحيات محددة."
+
+msgid "api_keys.new_btn"
+msgstr "مفتاح API جديد"
+
+msgid "api_keys.create_title"
+msgstr "إنشاء مفتاح API جديد"
+
+msgid "api_keys.created_once_notice"
+msgstr "انسخ المفتاح الآن — لن يُعرض مرة أخرى:"
+
+msgid "api_keys.name_label"
+msgstr "اسم المفتاح"
+
+msgid "api_keys.prefix_label"
+msgstr "البادئة"
+
+msgid "api_keys.scopes_label"
+msgstr "الصلاحيات (Scopes)"
+
+msgid "api_keys.expires_days_label"
+msgstr "الصلاحية (أيام)"
+
+msgid "api_keys.status_label"
+msgstr "الحالة"
+
+msgid "api_keys.status_active"
+msgstr "نشط"
+
+msgid "api_keys.status_revoked"
+msgstr "ملغى"
+
+msgid "api_keys.save_btn"
+msgstr "توليد المفتاح"
+
+msgid "api_keys.revoke_btn"
+msgstr "إلغاء المفتاح"
+
+msgid "approvals.heading"
+msgstr "مركز موافقات الوكلاء (LangGraph HITL)"
+
+msgid "approvals.subtitle"
+msgstr "مراجعة واعتماد أو رفض قرارات وكلاء الذكاء الاصطناعي المعلّقة."
+
+msgid "approvals.graph_label"
+msgstr "الوكيل"
+
+msgid "approvals.thread_label"
+msgstr "معرّف التشغيل"
+
+msgid "approvals.status_label"
+msgstr "الحالة"
+
+msgid "approvals.status_waiting"
+msgstr "بانتظار الاعتماد"
+
+msgid "approvals.status_completed"
+msgstr "مكتمل"
+
+msgid "approvals.approve_btn"
+msgstr "اعتماد"
+
+msgid "approvals.reject_btn"
+msgstr "رفض"

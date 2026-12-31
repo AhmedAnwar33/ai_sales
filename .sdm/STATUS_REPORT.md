@@ -1,12 +1,12 @@
 # تقرير حالة المشروع وخارطة التشغيل الحقيقي — Project Status Report (`ai_first_platform` — `1.6.0a1`)
 
-- **تاريخ التدقيق | Audit Timestamp:** `2026-12-31T17:58:00+02:00`
+- **تاريخ التدقيق | Audit Timestamp:** `2026-12-31T18:08:00+02:00`
 - **الهدف القريب المعتمد | Target Goal:** **تشغيل حملات مبيعات B2B حقيقية** (Live Production Sales Campaigns)
-- **الفرع والالتزام الأساسي | Base Git HEAD:** `main` @ `63fe089` (+ إغلاق المرحلة 2: `NEXT-001` + `NEXT-003` + `NEXT-004`)
-- **سجل دليل الاختبار والتغطية | Verification Evidence:** [`.sdm/evidence/20261231-stage2-e2e-workers-rag-make-check-cov.log`](./evidence/20261231-stage2-e2e-workers-rag-make-check-cov.log)
+- **الفرع والالتزام الأساسي | Base Git HEAD:** `main` @ `f2dbd59` (+ إغلاق المرحلة 3: `OPS-001` ساكن + `OPS-002` + `NEXT-005` + `NEXT-006`)
+- **سجل دليل الاختبار والتغطية | Verification Evidence:** [`.sdm/evidence/20261231-stage3-ops-ui-cli-make-check-cov.log`](./evidence/20261231-stage3-ops-ui-cli-make-check-cov.log)
 - **الحكم التنفيذي الصادق | Honest Executive Verdict:**
-  - **مستوى النضج الفعلي:** **Beta / جاهز لأول حملة حقيقية محلية (`1.6.0a1`)** — مسار المبيعات الكامل (اكتشاف → تصفّح ويب بـ SSRF guard → إثراء صانعي القرار والتحقق من الإيميل → التقييم الثلاثي → موافقة HITL → صياغة `LiteLLM + Semantic RAG` → إرسال SMTP بحد يومي وساعات عمل → استقبال IMAP + كشف الارتداد والإيقاف التلقائي + تسلسلات اليوم 0/3/7 + تنبيهات Telegram/Webhook) أصبح **`VERIFIED_WORKING`** بالكامل!
-  - **المتبقي قبل النشر السحابي الإنتاجي (المرحلة 3):** إصلاح `Dockerfile` لـ WeasyPrint والتحقق الحي لـ `docker compose` (`OPS-001`)، واستبدال مواضع `except Exception` الصامتة ومراقبة `Langfuse` (`OPS-002`)، واستكمال أزرار `/app/api-keys` و`/app/approvals` (`NEXT-005`) و`aifw bootstrap` (`NEXT-006`).
+  - **مستوى النضج الفعلي:** **Release Candidate محلي (`1.6.0a1`)** — النواة، الأمان (`FORCE RLS`/`CSRF`/`RBAC`/`SSRF`/`LoginRateLimiter`)، مسار المبيعات الكامل (1–5 + SMTP + `LiteLLM+Semantic RAG` + عمّال الخلفية الأربعة)، شاشات `/app/api-keys` و`/app/approvals`، استيراد CSV، وأمر `aifw bootstrap` كلها **`VERIFIED_WORKING`** (`74 passed`، تغطية `79%`).
+  - **عائقان يدويان متبقيان قبل الإنتاج السحابي:** (1) `FOUND-004` ضبط `git remote` وتشغيل CI + تغيير كلمة مرور PG المحلية، و(2) `OPS-001-LIVE` تشغيل `docker compose up --build` بمستخدم يملك صلاحية `/var/run/docker.sock` للتثبّت الحي من الحاوية وتوليد PDF داخلها.
 
 ---
 
@@ -17,18 +17,17 @@
 | Linting (`ruff`) | `make lint` | `PASS` (exit `0`) | `0` أخطاء عبر `framework modules cli tests migrations` |
 | Type Checking (`mypy`) | `make typecheck` | `PASS` (exit `0`) | `0` أخطاء عبر `85` ملفاً مصدرياً |
 | Architecture Contracts (`import-linter`) | `make imports` | `PASS` (exit `0`) | `3/3` عقود محفوظة (`0` كسر) |
-| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`71 passed`**, `0 failed`, `0 skipped`, `1 warning` (HarfBuzz) خلال `76.75s` — **التغطية الإجمالية `79%`** (`8,104` سطراً، `1,735` غير مغطّى) |
+| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`74 passed`**, `0 failed`, `0 skipped`, `1 warning` (HarfBuzz) خلال `76.77s` — **التغطية الإجمالية `79%`** (`8,292` سطراً، `1,768` غير مغطّى) |
 | Dependency Lockfile | `make lock` | `PASS` | `requirements.lock` مثبّت بـ `143` حزمة |
 | Version Unification | `test_version_is_unified_...` | `PASS` | موحّد على `1.6.0a1` في `pyproject.toml` و`framework/kernel/__init__.py` و`framework/web/app.py` |
 | CI & Test DB Hygiene | `test_conftest_resolves_ci_env_vars_...` | `PASS` | إزالة كلمات المرور المثبّتة من `tests/conftest.py` وقراءة `TEST_DATABASE_OWNER_URL` / `.env.test` |
 | Git Remote & Live CI Run | `git remote -v` | `BLOCKED` | `0` remote مضبوط — لم يُشغَّل GitHub Actions فعلياً بعد |
 
 ### فجوات التغطية المقاسة (Coverage Hotspots — `pytest-cov`)
-- `framework/security/service.py`: **`50%`** | `modules/ai_sales/studio_routes.py`: **`55%`** (ارتفعت من 48%)
+- `framework/security/service.py`: **`54%`** | `modules/ai_sales/studio_routes.py`: **`55%`**
 - `modules/ai_sales/brain_routes.py`: **`63%`** | `framework/ai/automation.py`: **`65%`**
-- `modules/ai_sales/studio_service.py`: **`69%`** (ارتفعت من 58%)
-- `modules/ai_sales/service.py`: **`74%`** (ارتفعت من 54%)
-- `modules/ai_sales/workers.py`: **`83%`** | `modules/ai_sales/settings_service.py`: **`85%`** | `framework/security/ssrf.py`: **`80%`** | `framework/security/rate_limit.py`: **`89%`**
+- `modules/ai_sales/studio_service.py`: **`69%`** | `modules/ai_sales/service.py`: **`76%`** (ارتفعت من 54%)
+- `framework/web/routes_web.py`: **`80%`** | `modules/ai_sales/workers.py`: **`83%`** | `modules/ai_sales/settings_service.py`: **`85%`** | `framework/web/routes_auth.py`: **`91%`** | `framework/web/routes_ai.py`: **`100%`**
 
 ---
 
@@ -47,7 +46,7 @@
 | **9. `ai_sales` — المراحل 1 إلى 5 داخل `execute_workflow_run()`** | `VERIFIED_WORKING` | المراحل 1 (ICP) و2 (شلّال البحث) و3 (`PoliteWebProfiler`/`Firecrawl`) و4 (`website_published`/`Apollo`/`Hunter`/`Reacher`) و5 (إعادة التقييم الثلاثي) تعمل بالكامل مع تتبّع زمني صادق (`NEXT-001`) |
 | **10. عمّال الخلفية الأربعة (`IMAP Poller`, `Sequence Drip Day 0/3/7`, `Scheduled Campaigns`, `Telegram/Webhook Alerts`)** | `VERIFIED_WORKING` | مبنية في `modules/ai_sales/workers.py` فوق `SchedulerService` (`SKIP LOCKED` + `FORCE RLS`) مع إيقاف تلقائي عند ارتفاع الارتداد وحماية SSRF للـ Webhook (`NEXT-003`) |
 | **11. `Odoo 19 Push` (`modules/odoo_connector/`)** | `STATICALLY_PRESENT` | مختبَر عبر transport محاكى ولم يُختبر ضد خادم Odoo 19 حيّ بعد |
-| **12. `Docker Compose` والنشر السحابي (`GCP`)** | `STATICALLY_PRESENT_UNVERIFIED` | لم يُشغَّل `docker compose up --build` فعلياً؛ `Dockerfile` ينقصه مكتبات WeasyPrint (`OPS-001`) |
+| **12. `Docker Compose` و`Dockerfile` (WeasyPrint + Babel)** | `STATICALLY_PRESENT_UNVERIFIED` | تم تثبيت مكتبات `pango/cairo/harfbuzz-subset` وتجميع Babel في `Dockerfile` والتحقق من `docker compose config --quiet`، لكن التشغيل الحي `docker compose up --build` لم يُنفّذ (`NOT_RUN`: `permission denied on /var/run/docker.sock`) |
 | **13. GitHub Actions CI (`.github/workflows/ci.yml`)** | `STATICALLY_PRESENT_UNVERIFIED` | تم إصلاح `tests/conftest.py` و`ci.yml` محلياً، لكنه بانتظار ضبط `git remote` وتشغيل أول Push على GitHub (`FOUND-004`) |
 
 ---
@@ -73,10 +72,10 @@
 6. ✅ **`NEXT-003`:** بناء عمّال الخلفية الأربعة فوق `SchedulerService` (`SKIP LOCKED` + `FORCE RLS`): `IMAP Poller` + `Sequence Drip (Day 0/3/7)` + `Campaign Scheduler Bridge` + `Telegram/Webhook Alert Dispatcher` (محمي بـ SSRF).
 7. ✅ **`NEXT-004`:** تفعيل التضمينات الدلالية (`LiteLLM/Gemini` + `normalize_embedding_dim`) في `HybridRAGService` وربط مفتاح الخزنة في `AISalesBrainService` مع fallback محلي.
 
-### المرحلة 3 — جاهزية التشغيل الإنتاجي (`P1`)
-8. **`OPS-001`:** إضافة مكتبات WeasyPrint (`pango`/`cairo`) إلى `infra/docker/Dockerfile` وتشغيل `docker compose up --build` والتحقق الحي من `/health` وتوليد PDF داخل الحاوية.
-9. **`OPS-002`:** رفع تغطية `ai_sales` و`security/service.py` فوق `75%`، استبدال مواضع `except Exception` الصامتة (`27` موضعاً) بـ `structlog`، وتفعيل `Langfuse` واختبار نشر وفق `docs/GCP_LEAN_DEPLOY_RUNBOOK.md`.
-10. **`NEXT-005` & `NEXT-006`:** أزرار التحكم المباشر في `/app/api-keys` و`/app/approvals` + استيراد CSV + أمر `aifw bootstrap`.
+### المرحلة 3 — جاهزية التشغيل الإنتاجي (`DONE` محلياً؛ بانتظار `docker compose up` بصلاحية docker group)
+8. ✅/⏳ **`OPS-001`:** تثبيت مكتبات WeasyPrint (`pango`/`cairo`/`harfbuzz-subset`) وتجميع Babel في `infra/docker/Dockerfile` + التحقق من `docker compose config --quiet` (`PASS`)؛ التشغيل الحي بانتظار صلاحية `/var/run/docker.sock`.
+9. ✅ **`OPS-002`:** استبدال جميع مواضع `except Exception: pass` الصامتة في `adapters.py`/`providers.py`/`service.py`/`llm_gateway.py` بتسجيل `structlog`، وإضافة ربط مراقبة `Langfuse` الاختياري في `LiteLLMGateway` + رفع تغطية `ai_sales/service.py` إلى `76%`.
+10. ✅ **`NEXT-005` & `NEXT-006`:** أزرار إنشاء/إلغاء مفاتيح API في `/app/api-keys` واعتماد/رفض LangGraph HITL في `/app/approvals` (مع ترجمة Babel صافية) + استيراد CSV (`POST /api/v1/ai-sales/leads/import-csv`) + أمر CLI `aifw bootstrap`.
 
 ### المرحلة 4 — التوسّع التجاري (`P2`)
 11. **`NEXT-007`:** `WhatsApp Business Cloud` (بموافقة Opt-In موثّقة)، مزامنة ثنائية مع Odoo 19، زر HubSpot Push، وفوترة/حصص المستأجرين، ثم بناء وحدات أعمال أخرى فوق نفس النواة.

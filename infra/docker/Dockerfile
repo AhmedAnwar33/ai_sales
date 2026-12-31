@@ -15,7 +15,9 @@ COPY themes ./themes
 
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
-    && /opt/venv/bin/pip install ".[admin,ai]"
+    && /opt/venv/bin/pip install ".[admin,ai]" \
+    && /opt/venv/bin/pybabel compile -d framework/i18n/locales \
+    && /opt/venv/bin/pybabel compile -d modules/ai_sales/locales
 
 FROM python:3.12-slim AS runtime
 
@@ -26,7 +28,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     APP_HOST="0.0.0.0" \
     APP_PORT="8080"
 
-RUN useradd --create-home --uid 10001 appuser
+RUN apt-get update -qq \
+    && apt-get install -y -qq --no-install-recommends \
+        libpango-1.0-0 \
+        libpangocairo-1.0-0 \
+        libgdk-pixbuf-2.0-0 \
+        libcairo2 \
+        libharfbuzz-subset0 \
+        shared-mime-info \
+        fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 appuser
 WORKDIR /app
 
 COPY --from=builder /opt/venv /opt/venv

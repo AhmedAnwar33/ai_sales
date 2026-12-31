@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     litellm_default_model: str = "gemini/gemini-2.5-flash-lite"
     litellm_embedding_model: str = "gemini/text-embedding-004"
     gemini_api_key: str = ""
+    langfuse_host: str = ""
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
 
     # P1 Background Scheduler
     enable_scheduler: bool = True

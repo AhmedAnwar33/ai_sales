@@ -20,8 +20,11 @@ from urllib.parse import quote_plus, urlparse
 from zoneinfo import ZoneInfo
 
 import httpx
+import structlog
 
 from framework.security.ssrf import ResolveFn, SSRFBlockedError, safe_fetch
+
+logger = structlog.get_logger(__name__)
 
 OVERPASS_ENDPOINTS: tuple[str, ...] = (
     "https://overpass-api.de/api/interpreter",
@@ -342,7 +345,8 @@ class OpenStreetMapOverpassProvider:
                     parsed = self.parse_elements(elements, country=country, sector=sector, limit=limit)
                     if parsed:
                         return parsed
-                except Exception:
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("osm_overpass_endpoint_failed", endpoint=ep, error=str(exc))
                     continue
         return []
 
@@ -385,7 +389,8 @@ class BraveSearchProvider:
                 if resp.status_code >= 400:
                     return []
                 data = resp.json()
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("brave_search_failed", query=query, error=str(exc))
             return []
 
         results: list[LiveSearchResult] = []
@@ -446,7 +451,8 @@ class SerperSearchProvider:
                 if resp.status_code >= 400:
                     return []
                 data = resp.json()
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("serper_search_failed", query=query, error=str(exc))
             return []
 
         results: list[LiveSearchResult] = []
@@ -523,7 +529,8 @@ class MenaPortalsRssProvider:
                 if resp.status_code >= 400:
                     return []
                 return self.parse_rss_xml(resp.text, limit=limit)
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("mena_rss_search_failed", query=query, error=str(exc))
             return []
 
 
@@ -583,7 +590,8 @@ async def import_icp_from_website(
             html = resp.text[:40000]
     except SSRFBlockedError as exc:
         return {"ok": False, "error": "ssrf_blocked", "reason": exc.reason}
-    except Exception:
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("import_icp_fetch_failed", url=clean_url, error=str(exc))
         html = ""
 
     title_match = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
