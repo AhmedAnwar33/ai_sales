@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AI-First Application Platform v1.6 Architecture (Core + AI Sales)",
+    "locale": "en",
+    "output": ".archify/architecture-platform-v16-20261231-142500/platform-v16.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4
+  },
+  "components": [
+    {
+      "id": "web_ui",
+      "type": "frontend",
+      "icon": "globe",
+      "label": "Tabler RTL & HTMX UI",
+      "sublabel": "Offline JS (0 CDN), DnD, Wizards",
+      "row": 0,
+      "col": 0,
+      "detail": "Source: themes/tabler_rtl/templates/base.html:1-120, modules/ai_sales/templates/ai_sales_studio.html:1-120"
+    },
+    {
+      "id": "web_gateway",
+      "type": "backend",
+      "icon": "gateway",
+      "label": "FastAPI Web, CSRF & PDF",
+      "sublabel": "Odoo URLs, Double-Submit CSRF",
+      "row": 0,
+      "col": 1,
+      "detail": "Source: framework/web/app.py:55-225, framework/web/csrf.py:1-95"
+    },
+    {
+      "id": "auth_rbac",
+      "type": "security",
+      "icon": "lock",
+      "label": "Auth, RBAC, Scope & Vault",
+      "sublabel": "Argon2id, JWT, MultiFernet, ACL",
+      "row": 0,
+      "col": 2,
+      "detail": "Source: framework/security/service.py:39-240, framework/security/vault.py:1-60"
+    },
+    {
+      "id": "postgres_rls",
+      "type": "database",
+      "icon": "database",
+      "label": "PostgreSQL 16 + pgvector",
+      "sublabel": "3-Role FORCE RLS (26+ Tables)",
+      "row": 0,
+      "col": 3,
+      "detail": "Source: framework/runtime/db.py:18-93, infra/postgres/init-roles.sql:1-32"
+    },
+    {
+      "id": "admin_panel",
+      "type": "security",
+      "icon": "key",
+      "label": "Starlette-Admin (/admin)",
+      "sublabel": "Superadmin + DATABASE_ADMIN_URL",
+      "row": 1,
+      "col": 0,
+      "detail": "Source: framework/web/admin.py:18-235"
+    },
+    {
+      "id": "module_kernel",
+      "type": "backend",
+      "icon": "sync",
+      "label": "Pure Kernel & Registries",
+      "sublabel": "pluggy DAG, Views, Menus, Bus",
+      "row": 1,
+      "col": 1,
+      "detail": "Source: framework/kernel/loader.py:1-185, framework/kernel/views.py:1-451"
+    },
+    {
+      "id": "automation_cron",
+      "type": "backend",
+      "icon": "messagebus",
+      "label": "Automation, Cron & Chatter",
+      "sublabel": "Event Rules, SKIP LOCKED, Audit",
+      "row": 1,
+      "col": 2,
+      "detail": "Source: framework/ai/automation.py:1-540, framework/runtime/chatter.py:1-118"
+    },
+    {
+      "id": "ai_engine",
+      "type": "cloud",
+      "icon": "ai",
+      "label": "LangGraph HITL, RAG & LLM",
+      "sublabel": "Pre-ACL RRF, LiteLLM, FastMCP",
+      "row": 1,
+      "col": 3,
+      "detail": "Source: framework/ai/runtime.py:133-277, framework/ai/rag.py:71-205, framework/ai/llm_gateway.py:30-141"
+    },
+    {
+      "id": "aifw_cli",
+      "type": "backend",
+      "icon": "terminal",
+      "tone": "amber",
+      "label": "aifw CLI & Demo Seeder",
+      "sublabel": "new-module, db-upgrade, seed",
+      "row": 2,
+      "col": 0,
+      "detail": "Source: cli/aifw.py:15-293, scripts/seed_ai_sales_demo.py:1-120"
+    },
+    {
+      "id": "ai_sales_mod",
+      "type": "backend",
+      "icon": "server",
+      "label": "AI Sales Module (6 Screens)",
+      "sublabel": "8-Stage Studio, 3-Axis, PDPL",
+      "row": 2,
+      "col": 1,
+      "detail": "Source: modules/ai_sales/plugin.py:85-179, modules/ai_sales/studio_service.py:55-610, modules/ai_sales/brain_service.py:36-431"
+    },
+    {
+      "id": "adapter_reg",
+      "type": "backend",
+      "icon": "tool",
+      "label": "20-Adapter Registry & Vault",
+      "sublabel": "OSM, Places, Serper, Firecrawl",
+      "row": 2,
+      "col": 2,
+      "detail": "Source: modules/ai_sales/adapters.py:55-901, modules/ai_sales/settings_service.py:140-467"
+    },
+    {
+      "id": "ext_services",
+      "type": "external",
+      "icon": "webhook",
+      "label": "External APIs & Odoo 19",
+      "sublabel": "Odoo /json/2, Search, SMTP/CRM",
+      "row": 2,
+      "col": 3,
+      "detail": "Source: modules/odoo_connector/client.py:25-108, modules/ai_sales/settings_service.py:400-467"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "core_runtime",
+      "kind": "region",
+      "label": "Composable FastAPI Core v1.6 (7-Layer Clean Contract)",
+      "wraps": [
+        "web_gateway",
+        "auth_rbac",
+        "module_kernel",
+        "automation_cron"
+      ]
+    },
+    {
+      "id": "ai_sales_boundary",
+      "kind": "region",
+      "label": "Autonomous B2B AI Sales Module (Zero Hardcoding)",
+      "wraps": [
+        "ai_sales_mod",
+        "adapter_reg"
+      ]
+    },
+    {
+      "id": "data_boundary",
+      "kind": "security-group",
+      "label": "3-Role PostgreSQL Isolation (NOBYPASSRLS)",
+      "wraps": [
+        "postgres_rls"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "ui_to_web",
+      "from": "web_ui",
+      "to": "web_gateway",
+      "label": "SSR / HTMX / CSRF",
+      "variant": "emphasis",
+      "detail": "Verified at framework/web/app.py:165-175"
+    },
+    {
+      "id": "web_to_auth",
+      "from": "web_gateway",
+      "to": "auth_rbac",
+      "label": "JWT + RBAC + Scope",
+      "variant": "security",
+      "detail": "Verified at framework/web/auth_deps.py:21-71"
+    },
+    {
+      "id": "auth_to_pg",
+      "from": "auth_rbac",
+      "to": "postgres_rls",
+      "label": "set_config app.org_id",
+      "variant": "security",
+      "detail": "Verified at framework/runtime/db.py:56-71"
+    },
+    {
+      "id": "admin_to_pg",
+      "from": "admin_panel",
+      "to": "postgres_rls",
+      "label": "Isolated admin pool",
+      "variant": "security",
+      "detail": "Verified at framework/web/admin.py:195-235"
+    },
+    {
+      "id": "web_to_kernel",
+      "from": "web_gateway",
+      "to": "module_kernel",
+      "label": "Views, Menus, Hooks",
+      "variant": "emphasis",
+      "detail": "Verified at framework/web/app.py:72-130"
+    },
+    {
+      "id": "kernel_to_sales",
+      "from": "module_kernel",
+      "to": "ai_sales_mod",
+      "label": "pluggy DAG load",
+      "variant": "dashed",
+      "detail": "Verified at modules/ai_sales/plugin.py:85-115"
+    },
+    {
+      "id": "kernel_to_auto",
+      "from": "module_kernel",
+      "to": "automation_cron",
+      "label": "EventBus * trigger",
+      "variant": "emphasis",
+      "detail": "Verified at framework/ai/automation.py:218-222"
+    },
+    {
+      "id": "auto_to_ai",
+      "from": "automation_cron",
+      "to": "ai_engine",
+      "label": "LangGraph HITL",
+      "variant": "emphasis",
+      "detail": "Verified at framework/ai/automation.py:345-380"
+    },
+    {
+      "id": "ai_to_pg",
+      "from": "ai_engine",
+      "to": "postgres_rls",
+      "label": "Checkpoints & Pre-ACL",
+      "variant": "emphasis",
+      "detail": "Verified at framework/ai/rag.py:122-190"
+    },
+    {
+      "id": "sales_to_adapters",
+      "from": "ai_sales_mod",
+      "to": "adapter_reg",
+      "label": "Switchboard & Vault",
+      "variant": "emphasis",
+      "detail": "Verified at modules/ai_sales/studio_service.py:420-525"
+    },
+    {
+      "id": "adapters_to_ext",
+      "from": "adapter_reg",
+      "to": "ext_services",
+      "label": "Search, Probes, Odoo 19",
+      "variant": "security",
+      "detail": "Verified at modules/ai_sales/settings_service.py:400-467"
+    },
+    {
+      "id": "cli_to_pg",
+      "from": "aifw_cli",
+      "to": "postgres_rls",
+      "label": "Multi-branch Alembic",
+      "variant": "dashed",
+      "detail": "Verified at cli/aifw.py:245-290"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Zero-Trust Multi-Tenant Isolation (v1.6.0)",
+      "items": [
+        "All Core + AI Sales tables enforce PostgreSQL ENABLE + FORCE RLS on app.org_id with 45/45 passing tests.",
+        "All 20 adapter credentials & Odoo 19 keys live encrypted in tenant_secrets (MultiFernet) with 0 hardcoded keys."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Clean Architecture & Next Phase (v1.7.0)",
+      "items": [
+        "import-linter verifies 134 files / 636 deps with 3/3 kept contracts, 0 layer violations, and 0 circular dependencies.",
+        "Stage 2 live search waterfall is active; Stages 3-8 auto-wiring & background IMAP/Sequence/Alert workers are scoped for v1.7.0."
+      ]
+    }
+  ]
+}

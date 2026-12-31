@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-v16-20261231-142500/candidate.json",
+    "sha256": "db8089f45779fa5294dc986bb160e4ddd3c0136f2b6186d4ec65f6e43e40dd5f",
+    "bytes": 13396
+  },
+  "artifact": {
+    "path": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-v16-20261231-142500/platform-v16-schema.html",
+    "sha256": "f68d7909f7369ad97543db545cb27e581c1bf2754d7020fc7cc2d2bedca25df4",
+    "bytes": 929732
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-v16-20261231-142500/platform-v16-schema.finalize.json",
+    "summaryReceipt": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-v16-20261231-142500/platform-v16-schema.finalize-summary.json",
+    "browserCheckReceipt": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-v16-20261231-142500/platform-v16-schema.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "not-declared",
+    "count": 0,
+    "guidance": "For a repository diagram, pin meta.repository and cite the source ranges on its primary elements, then rerun finalize."
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-31T12:22:31.247Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4543,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "mem_org",
+            "from": "memberships",
+            "to": "organizations",
+            "label": "org FK",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "bends": 3,
+          "stretch": 1.094,
+          "directCorridorBlockers": [
+            {
+              "id": "users",
+              "label": "users",
+              "box": [
+                53.5,
+                260,
+                240,
+                156
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "lead_owner",
+            "from": "mod_ai_sales_leads",
+            "to": "users",
+            "label": "Many2one owner",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "bends": 4,
+          "stretch": 1.203
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

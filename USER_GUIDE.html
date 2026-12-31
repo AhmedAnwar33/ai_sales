@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var s = localStorage.getItem("aifw-guide-color-scheme");
+      if (s === "light" || s === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch (e) {}
+  </script>
+  <title>دليل المستخدم والتشغيل الشامل — AI-First Application Platform v1.6.0</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f8fb, #0b1120);
+      --surface: light-dark(#ffffff, #111827);
+      --surface-alt: light-dark(#f1f5f9, #1e293b);
+      --border: light-dark(#e2e8f0, #293548);
+      --text: light-dark(#0f172a, #e2e8f0);
+      --text-muted: light-dark(#475569, #94a3b8);
+      --accent: light-dark(#059669, #34d399);
+      --accent-soft: light-dark(#ecfdf5, #064e3b);
+      --blue: light-dark(#2563eb, #60a5fa);
+      --warning: light-dark(#b45309, #fbbf24);
+      --warning-bg: light-dark(#fffbeb, #2a1f08);
+      --danger: light-dark(#dc2626, #f87171);
+      --danger-bg: light-dark(#fef2f2, #2c0f14);
+      --info-bg: light-dark(#eff6ff, #0f1f3d);
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --radius: 12px;
+      --sidebar-w: 300px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Cairo", "Tajawal", "Noto Sans Arabic", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      font-size: 15.5px;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-block-end: 1px solid var(--border);
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.42rem 0.8rem;
+      font-family: inherit;
+      font-size: 0.88rem;
+      inline-size: min(260px, 55vw);
+    }
+    .search-input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.42rem 0.75rem;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { color: #fff; filter: brightness(1.06); }
+    .menu-toggle { display: none; }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      max-inline-size: 1480px;
+      margin-inline: auto;
+      align-items: start;
+    }
+    .sidebar {
+      position: sticky;
+      inset-block-start: 60px;
+      max-block-size: calc(100vh - 60px);
+      overflow-y: auto;
+      padding: 1.15rem 0.9rem 2rem;
+      border-inline-end: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .sidebar-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+      margin: 0 0.45rem 0.65rem;
+    }
+    .toc-link {
+      display: block;
+      padding: 0.34rem 0.65rem;
+      border-radius: 7px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      margin-block-end: 0.15rem;
+      border-inline-start: 2px solid transparent;
+    }
+    .toc-l2 {
+      font-weight: 700;
+      color: var(--text);
+      margin-block-start: 0.45rem;
+    }
+    .toc-l3 {
+      padding-inline-start: 1.25rem;
+      font-size: 0.8rem;
+    }
+    .toc-link:hover, .toc-link.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-inline-start-color: var(--accent);
+    }
+
+    /* Main Content */
+    .content {
+      padding: 1.65rem clamp(1rem, 3vw, 2.75rem) 4rem;
+      min-inline-size: 0;
+    }
+    .hero {
+      background: linear-gradient(135deg, light-dark(#064e3b, #064e3b), light-dark(#0f766e, #0f172a));
+      color: #f8fafc;
+      padding: 1.75rem 1.85rem;
+      border-radius: 16px;
+      margin-block-end: 1.75rem;
+      box-shadow: var(--shadow);
+    }
+    .hero h1 {
+      margin: 0 0 0.55rem;
+      font-size: clamp(1.35rem, 2.5vw, 1.95rem);
+      line-height: 1.35;
+      color: #fff;
+    }
+    .hero p {
+      margin: 0;
+      color: #d1fae5;
+      font-size: 0.96rem;
+      max-inline-size: 72ch;
+    }
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-block-start: 1rem;
+    }
+    .hero-pill {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .doc-body {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(1.2rem, 2.6vw, 2.25rem);
+      box-shadow: var(--shadow);
+    }
+    h2 {
+      margin-block: 2.2rem 0.9rem;
+      padding-block-end: 0.5rem;
+      border-block-end: 2px solid var(--border);
+      font-size: 1.35rem;
+      scroll-margin-top: 78px;
+      color: var(--text);
+    }
+    h2:first-child { margin-block-start: 0; }
+    h3 {
+      margin-block: 1.6rem 0.65rem;
+      font-size: 1.12rem;
+      color: var(--accent);
+      scroll-margin-top: 78px;
+    }
+    h4 {
+      margin-block: 1.25rem 0.5rem;
+      font-size: 1rem;
+      scroll-margin-top: 78px;
+    }
+    h5 {
+      margin-block: 1rem 0.4rem;
+      font-size: 0.94rem;
+      color: var(--blue);
+    }
+    p { margin-block: 0.6rem 0.9rem; }
+    ul, ol {
+      padding-inline-start: 1.4rem;
+      margin-block: 0.5rem 1rem;
+    }
+    li { margin-block-end: 0.35rem; }
+    a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+    hr { border: 0; border-block-start: 1px solid var(--border); margin-block: 1.8rem; }
+
+    code {
+      font-family: ui-monospace, "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 0.85em;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.38rem;
+      border-radius: 5px;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      margin-block: 0.9rem 1.25rem;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      background: var(--code-bg);
+      color: var(--code-text);
+    }
+    .code-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.38rem 0.85rem;
+      background: #1e293b;
+      font-size: 0.76rem;
+    }
+    .code-lang { color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+    .copy-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 0.18rem 0.65rem;
+      font-family: inherit;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #059669; border-color: #059669; }
+    .code-block pre {
+      margin: 0;
+      padding: 0.95rem 1.1rem;
+      overflow-x: auto;
+      font-size: 0.83rem;
+      line-height: 1.55;
+    }
+    .code-block code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      margin-block: 1rem 1.25rem;
+      border-inline-start: 4px solid var(--blue);
+      background: var(--info-bg);
+    }
+    .callout-warning { border-inline-start-color: var(--warning); background: var(--warning-bg); }
+    .callout-danger { border-inline-start-color: var(--danger); background: var(--danger-bg); }
+    .callout-success, .callout-accent { border-inline-start-color: var(--accent); background: var(--accent-soft); }
+    .callout-title { font-weight: 800; font-size: 0.9rem; margin-block-end: 0.3rem; }
+    .callout-body { font-size: 0.9rem; }
+
+    /* Responsive Accessible Tables (Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      margin-block: 0.9rem 1.35rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      container-type: inline-size;
+    }
+    .table-wrapper:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.87rem;
+    }
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+    thead th {
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 800;
+      text-align: start;
+      padding: 0.65rem 0.8rem;
+      border-block-end: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody th, tbody td {
+      padding: 0.6rem 0.8rem;
+      border-block-end: 1px solid var(--border);
+      vertical-align: top;
+      text-align: start;
+    }
+    tbody th {
+      font-weight: 700;
+      background: var(--surface);
+    }
+    tbody tr:last-child th, tbody tr:last-child td { border-block-end: 0; }
+    tbody tr:hover td, tbody tr:hover th { background: var(--surface-alt); }
+
+    @container (width < 560px) {
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
+      tbody tr {
+        border-block-end: 2px solid var(--border);
+        padding: 0.6rem;
+      }
+      tbody th {
+        background: var(--surface-alt);
+        border-radius: 6px;
+        margin-block-end: 0.4rem;
+      }
+      tbody td {
+        border: 0;
+        padding: 0.25rem 0.4rem;
+      }
+      tbody td::before {
+        content: attr(data-label) ": ";
+        font-weight: 700;
+        color: var(--text-muted);
+      }
+    }
+
+    /* Diagram Card */
+    .diagram-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-block: 1rem 1.5rem;
+      overflow-x: auto;
+    }
+    .diagram-title {
+      font-weight: 800;
+      font-size: 0.92rem;
+      margin-block-end: 0.7rem;
+      color: var(--text);
+    }
+    .flow-svg { width: 100%; min-inline-size: 640px; height: auto; display: block; color: var(--text); }
+    .flow-svg .edge { fill: none; stroke: currentColor; stroke-width: 2; opacity: 0.55; }
+    .flow-svg .node rect { stroke-width: 1.6; }
+    .flow-svg .node-primary rect { fill: light-dark(#ecfdf5, #064e3b); stroke: #059669; }
+    .flow-svg .node-sec rect { fill: light-dark(#eff6ff, #172554); stroke: #2563eb; }
+    .flow-svg .node-ops rect { fill: light-dark(#f5f3ff, #2e1065); stroke: #7c3aed; }
+    .flow-svg .node-sales rect { fill: light-dark(#fff7ed, #431407); stroke: #ea580c; }
+    .flow-svg .node-success rect { fill: light-dark(#dcfce7, #14532d); stroke: #16a34a; }
+    .flow-svg .n-title { fill: var(--text); font-size: 13.5px; font-weight: 800; font-family: inherit; }
+    .flow-svg .n-sub { fill: var(--text-muted); font-size: 11px; font-weight: 600; font-family: inherit; }
+
+    mark.hl {
+      background: #fde047;
+      color: #0f172a;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    .search-status {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .menu-toggle { display: inline-flex; }
+      .sidebar {
+        display: none;
+        position: fixed;
+        inset-block-start: 56px;
+        inset-inline-start: 0;
+        inline-size: min(310px, 86vw);
+        block-size: calc(100vh - 56px);
+        z-index: 50;
+        box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+      }
+      .sidebar.open { display: block; }
+    }
+
+    @media print {
+      .topbar, .sidebar, .copy-btn { display: none !important; }
+      .layout { display: block; }
+      .content { padding: 0; }
+      .doc-body { border: 0; box-shadow: none; padding: 0; }
+      body { background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <button type="button" class="btn menu-toggle" onclick="toggleSidebar()" aria-label="فتح الفهرس">☰ الفهرس</button>
+      <span>دليل منصة AI-First Application Platform</span>
+      <span class="brand-badge">v1.6.0</span>
+    </div>
+    <div class="topbar-controls">
+      <input type="search" id="guide-search" class="search-input" placeholder="ابحث في الدليل (مثل: Odoo، .env، PDPL، admin)..." oninput="filterGuide(this.value)" aria-label="بحث داخل دليل المستخدم">
+      <span id="search-status" class="search-status" aria-live="polite"></span>
+      <button type="button" class="btn" id="theme-btn" onclick="cycleTheme()">🌓 المظهر</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ طباعة / PDF</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="فهرس الدليل">
+      <div class="sidebar-title">محتويات الدليل</div>
+      <a class="toc-link toc-l2" href="#sec-2-1-خريطة-المنصة-ومسار-العمل-الكامل">1. خريطة المنصة ومسار العمل الكامل</a>
+<a class="toc-link toc-l2" href="#sec-3-2-الفصل-1-البدء-من-الصفر-وتشغيل-المن">2. الفصل 1: البدء من الصفر وتشغيل المنصة</a>
+<a class="toc-link toc-l3" href="#sec-4-21-الطريقة-الأولى-الأسرع-التشغيل-بأم">2.1 الطريقة الأولى (الأسرع): التشغيل بأمر واحد عبر Docker Compose</a>
+<a class="toc-link toc-l3" href="#sec-5-22-الطريقة-الثانية-التشغيل-المحلي-lo">2.2 الطريقة الثانية: التشغيل المحلي (Local Development / Server)</a>
+<a class="toc-link toc-l3" href="#sec-13-23-تفعيل-وتعبئة-بيانات-التجربة-الجاه">2.3 تفعيل وتعبئة بيانات التجربة الجاهزة (Demo Data — خطوة بخطوة)</a>
+<a class="toc-link toc-l3" href="#sec-18-24-جدول-جميع-الحسابات-والشركات-الجاه">2.4 جدول جميع الحسابات والشركات الجاهزة للاستخدام (بيئة التطوير ai_first_platform_dev)</a>
+<a class="toc-link toc-l3" href="#sec-21-25-الدليل-السريع-لجميع-روابط-المنصة-">2.5 الدليل السريع لجميع روابط المنصة (All Platform Links)</a>
+<a class="toc-link toc-l2" href="#sec-22-3-الفصل-2-تسجيل-الدخول-والتحكم-العام">3. الفصل 2: تسجيل الدخول والتحكم العام في الواجهة</a>
+<a class="toc-link toc-l3" href="#sec-23-31-تسجيل-الدخول-والخروج">3.1 تسجيل الدخول والخروج</a>
+<a class="toc-link toc-l3" href="#sec-24-32-التبديل-بين-الشركات-multi-company">3.2 التبديل بين الشركات (Multi-Company Org Switcher)</a>
+<a class="toc-link toc-l3" href="#sec-25-33-اللغة-والمظهر-rtl-ltr-theme-custo">3.3 اللغة والمظهر (RTL / LTR &amp; Theme Customizer)</a>
+<a class="toc-link toc-l3" href="#sec-26-34-إتقان-شريط-البحث-والعروض-الثلاثة-">3.4 إتقان شريط البحث والعروض الثلاثة (List / Kanban / Form + Chatter)</a>
+<a class="toc-link toc-l2" href="#sec-27-4-الفصل-3-الإدارة-العليا-والأمان-وال">4. الفصل 3: الإدارة العليا والأمان والمستخدمون والصلاحيات</a>
+<a class="toc-link toc-l3" href="#sec-28-41-لوحة-الإدارة-العليا-المعزولة-admi">4.1 لوحة الإدارة العليا المعزولة (/admin — Superadmin Only)</a>
+<a class="toc-link toc-l3" href="#sec-29-42-إدارة-مستخدمي-الشركة-والصلاحيات-م">4.2 إدارة مستخدمي الشركة والصلاحيات متعددة الشركات (/app/users)</a>
+<a class="toc-link toc-l3" href="#sec-31-43-سجل-التدقيق-الأمني-ومفاتيح-api-وم">4.3 سجل التدقيق الأمني ومفاتيح API ومعلومات النظام</a>
+<a class="toc-link toc-l2" href="#sec-32-5-الفصل-4-الأتمتة-بالحدث،-المهام-الم">5. الفصل 4: الأتمتة بالحدث، المهام المجدولة، جهات الاتصال، وواجهات AI/Odoo</a>
+<a class="toc-link toc-l3" href="#sec-33-51-قواعد-الأتمتة-بالحدث-appautomatio">5.1 قواعد الأتمتة بالحدث (/app/automations)</a>
+<a class="toc-link toc-l3" href="#sec-34-52-المهام-المجدولة-appjobs-postgresq">5.2 المهام المجدولة (/app/jobs — PostgreSQL SKIP LOCKED Cron)</a>
+<a class="toc-link toc-l3" href="#sec-35-53-موافقات-الوكلاء-المركزية-appappro">5.3 موافقات الوكلاء المركزية (/app/approvals)</a>
+<a class="toc-link toc-l3" href="#sec-36-54-نظام-جهات-الاتصال-النموذجي-appcon">5.4 نظام جهات الاتصال النموذجي (/app/contacts)</a>
+<a class="toc-link toc-l3" href="#sec-37-55-واجهات-الذكاء-وodoo-19-التفاعلية-">5.5 واجهات الذكاء وOdoo 19 التفاعلية (/docs)</a>
+<a class="toc-link toc-l2" href="#sec-38-6-الفصل-5-الدليل-التشغيلي-الكامل-لتط">6. الفصل 5: الدليل التشغيلي الكامل لتطبيق المبيعات الذكية (AI Sales)</a>
+<a class="toc-link toc-l3" href="#sec-39-الخطوة-1-إعداد-عقل-الوكيل،-مكتبة-الم">الخطوة 1: إعداد عقل الوكيل، مكتبة المعرفة، الميزات، وخزنة المفاتيح (/app/ai-sales-settings)</a>
+<a class="toc-link toc-l3" href="#sec-44-الخطوة-2-إنشاء-وتشغيل-حملة-بـ-8-مراح">الخطوة 2: إنشاء وتشغيل حملة بـ 8 مراحل (/app/ai-sales-studio)</a>
+<a class="toc-link toc-l3" href="#sec-49-الخطوة-3-المراجعة-والاعتماد-البشري-a">الخطوة 3: المراجعة والاعتماد البشري (/app/ai-sales-approvals)</a>
+<a class="toc-link toc-l3" href="#sec-50-الخطوة-4-إدارة-العملاء-والصفقات-360-">الخطوة 4: إدارة العملاء والصفقات 360° والتسليم إلى Odoo 19 (/app/ai-sales)</a>
+<a class="toc-link toc-l3" href="#sec-53-الخطوة-5-صندوق-الوارد-الذكي-appai-sa">الخطوة 5: صندوق الوارد الذكي (/app/ai-sales-inbox) ومقصورة القيادة (/app/ai-sales-dashboard)</a>
+<a class="toc-link toc-l2" href="#sec-56-7-الفصل-6-الشفافية-التشغيلية،-الروتي">7. الفصل 6: الشفافية التشغيلية، الروتين اليومي، وحل المشاكل الشائعة</a>
+<a class="toc-link toc-l3" href="#sec-57-71-شفافية-التشغيل-الحالي-v160-مقابل-">7.1 شفافية التشغيل الحالي (v1.6.0 مقابل ما سيُؤتمت في v1.7.0)</a>
+<a class="toc-link toc-l3" href="#sec-58-72-الروتين-التشغيلي-الموصى-به-daily-">7.2 الروتين التشغيلي الموصى به (Daily &amp; Weekly Checklist)</a>
+<a class="toc-link toc-l3" href="#sec-61-73-دليل-حل-المشاكل-الشائعة-troublesh">7.3 دليل حل المشاكل الشائعة (Troubleshooting)</a>
+<a class="toc-link toc-l3" href="#sec-62-ملحق-سريع-أوامر-cli-aifw-لإدارة-المن">ملحق سريع: أوامر CLI (aifw) لإدارة المنصة وتوسيعها</a>
+    </nav>
+
+    <main class="content">
+      <section class="hero">
+        <h1>دليل المستخدم والتشغيل الشامل — AI-First Application Platform</h1>
+        <p>المرجع العملي الكامل من الصفر حتى الاحتراف لتشغيل وإدارة النواة الأساسية، الأمان وعزل الشركات، لوحة الإدارة العليا، الأتمتة والمهام المجدولة، وتطبيق المبيعات الذكية (AI Sales) المتصل بـ Odoo 19 CRM.</p>
+        <div class="hero-pills">
+          <span class="hero-pill">الإصدار v1.6.0</span>
+          <span class="hero-pill">PostgreSQL 16 + FORCE RLS</span>
+          <span class="hero-pill">20 أداة قابلة للتبديل</span>
+          <span class="hero-pill">تعمل 100% بدون إنترنت</span>
+        </div>
+      </section>
+
+      <article class="doc-body" id="doc-body">
+        <p>دليل عملي كامل من البداية إلى النهاية لإعداد، تشغيل، وإدارة جميع مميزات منصة <strong><code>AI-First Application Platform</code></strong> (النواة الأساسية + الإدارة والأمان + الأتمتة والمهام المجدولة + تطبيق <strong>المبيعات الذكية <code>modules/ai_sales</code></strong> + التكامل مع <strong>Odoo 19 CRM</strong>).</p>
+<p>تم تصميم هذا الدليل بحيث يستطيع <strong>أي مستخدم أو مدير نظام</strong> اتباع التعليمات خطوة بخطوة ليصل إلى <strong>التحكم الكامل في جميع عمليات المنصة</strong> بدون الحاجة لتعديل أي سطر كود.</p>
+<aside class="callout callout-info" role="note"><div class="callout-title">ملاحظة</div><div class="callout-body"><strong>مبدأ Zero Hardcoding &amp; Zero-Trust:</strong> جميع مفاتيح الـ API، إعدادات البريد والتنبيهات، مستندات الشركة (<code>pgvector</code> RAG)، وقوائم الخصوصية (<code>PDPL</code>) تُخزَّن مباشرة في قاعدة بيانات <strong>PostgreSQL 16</strong> معزولة لكل شركة بسياسة <strong><code>FORCE RLS</code></strong> ومشفّرة بـ <strong><code>MultiFernet</code></strong>.</div></aside>
+<hr>
+<h2 id="sec-2-1-خريطة-المنصة-ومسار-العمل-الكامل">1. خريطة المنصة ومسار العمل الكامل</h2>
+
+<div class="diagram-card" role="figure" aria-label="خريطة المنصة ومسار العمل الكامل">
+  <div class="diagram-title">خريطة المنصة ومسار العمل الكامل (من التشغيل حتى الإغلاق في Odoo 19)</div>
+  <svg viewBox="0 0 920 430" class="flow-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="مخطط تدفق منصة AI-First Application Platform">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" opacity="0.65"/>
+      </marker>
+    </defs>
+
+    <!-- Row 1: Boot -> Login -->
+    <g class="node node-primary">
+      <rect x="520" y="16" width="360" height="64" rx="12"/>
+      <text x="700" y="42" text-anchor="middle" class="n-title">1. تشغيل المنصة والبيئة المحلية</text>
+      <text x="700" y="63" text-anchor="middle" class="n-sub">Docker Compose أو .env محلي + aifw db-upgrade + /health</text>
+    </g>
+
+    <path d="M 520 48 L 415 48" class="edge" marker-end="url(#arrow)"/>
+
+    <g class="node node-primary">
+      <rect x="40" y="16" width="365" height="64" rx="12"/>
+      <text x="222" y="42" text-anchor="middle" class="n-title">2. التأسيس وتسجيل الدخول (/auth/login)</text>
+      <text x="222" y="63" text-anchor="middle" class="n-sub">حسابات التجربة أو /api/v1/auth/bootstrap · مبدّل الشركات</text>
+    </g>
+
+    <!-- Branch arrows down from Step 2 -->
+    <path d="M 222 80 L 222 108 L 760 108 L 760 130" class="edge" marker-end="url(#arrow)"/>
+    <path d="M 222 80 L 222 108 L 460 108 L 460 130" class="edge" marker-end="url(#arrow)"/>
+    <path d="M 222 80 L 222 130" class="edge" marker-end="url(#arrow)"/>
+
+    <!-- Row 2: 3 Pillars -->
+    <g class="node node-sec">
+      <rect x="625" y="136" width="265" height="72" rx="12"/>
+      <text x="757" y="163" text-anchor="middle" class="n-title">3. الإدارة العليا والأمان</text>
+      <text x="757" y="185" text-anchor="middle" class="n-sub">/admin · /app/users · /app/audit-logs</text>
+      <text x="757" y="201" text-anchor="middle" class="n-sub">FORCE RLS · RBAC · RecordScope</text>
+    </g>
+
+    <g class="node node-ops">
+      <rect x="330" y="136" width="265" height="72" rx="12"/>
+      <text x="462" y="163" text-anchor="middle" class="n-title">4. الأتمتة والعمليات الأساسية</text>
+      <text x="462" y="185" text-anchor="middle" class="n-sub">/app/automations · /app/jobs · /app/contacts</text>
+      <text x="462" y="201" text-anchor="middle" class="n-sub">LangGraph · SKIP LOCKED · /docs</text>
+    </g>
+
+    <g class="node node-sales">
+      <rect x="35" y="136" width="265" height="72" rx="12"/>
+      <text x="167" y="163" text-anchor="middle" class="n-title">5.1 عقل الوكيل وخزنة المفاتيح</text>
+      <text x="167" y="185" text-anchor="middle" class="n-sub">/app/ai-sales-settings (3 تبويبات)</text>
+      <text x="167" y="201" text-anchor="middle" class="n-sub">RAG ACL · PDPL · Feature Flags · 20 أداة</text>
+    </g>
+
+    <!-- Row 3: AI Sales Pipeline Flow (RTL right-to-left or logical flow) -->
+    <path d="M 167 208 L 167 246" class="edge" marker-end="url(#arrow)"/>
+
+    <g class="node node-sales">
+      <rect x="35" y="252" width="265" height="68" rx="12"/>
+      <text x="167" y="279" text-anchor="middle" class="n-title">5.2 استوديو الحملات (8 مراحل)</text>
+      <text x="167" y="301" text-anchor="middle" class="n-sub">/app/ai-sales-studio · قوالب · Lookalike · تسلسلات</text>
+    </g>
+
+    <path d="M 300 286 L 324 286" class="edge" marker-end="url(#arrow)"/>
+
+    <g class="node node-sales">
+      <rect x="330" y="252" width="265" height="68" rx="12"/>
+      <text x="462" y="279" text-anchor="middle" class="n-title">5.3 مركز الموافقات البشري HITL</text>
+      <text x="462" y="301" text-anchor="middle" class="n-sub">/app/ai-sales-approvals · اعتماد / تأجيل / رفض</text>
+    </g>
+
+    <path d="M 595 286 L 619 286" class="edge" marker-end="url(#arrow)"/>
+
+    <g class="node node-sales">
+      <rect x="625" y="252" width="265" height="68" rx="12"/>
+      <text x="757" y="279" text-anchor="middle" class="n-title">5.4 العملاء والصفقات 360°</text>
+      <text x="757" y="301" text-anchor="middle" class="n-sub">/app/ai-sales · Kanban · PDF · Odoo 19 Push</text>
+    </g>
+
+    <!-- Row 4: Inbox & Cockpit -->
+    <path d="M 757 320 L 757 348 L 462 348 L 462 356" class="edge" marker-end="url(#arrow)"/>
+
+    <g class="node node-success">
+      <rect x="190" y="362" width="545" height="54" rx="12"/>
+      <text x="462" y="386" text-anchor="middle" class="n-title">5.5 صندوق الوارد الذكي (/app/ai-sales-inbox) ومقصورة القيادة (/app/ai-sales-dashboard)</text>
+      <text x="462" y="405" text-anchor="middle" class="n-sub">تصنيف خماسي للردود (مهتم · تسعير HITL · حظر PDPL · OWASP) · مؤشرات KPI يومية</text>
+    </g>
+  </svg>
+</div>
+
+<hr>
+<h2 id="sec-3-2-الفصل-1-البدء-من-الصفر-وتشغيل-المن">2. الفصل 1: البدء من الصفر وتشغيل المنصة</h2>
+<h3 id="sec-4-21-الطريقة-الأولى-الأسرع-التشغيل-بأم">2.1 الطريقة الأولى (الأسرع): التشغيل بأمر واحد عبر Docker Compose</h3>
+<p>مناسبة لأي شخص يريد تشغيل قاعدة البيانات <strong>PostgreSQL 16 + pgvector</strong> والأدوار الثلاثة (<code>app_owner</code>, <code>app_user</code>, <code>app_admin</code>) والسيرفر معاً في خطوة واحدة:</p>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>cd /home/ahmed/projects/ai_first_platform
+docker compose up --build</code></pre></div>
+<p>ماذا يحدث تلقائياً في هذا الأمر؟</p>
+<ol><li>يُشغّل حاوية <code>pgvector/pgvector:pg16</code> وينفّذ <code>infra/postgres/init-roles.sql</code> لإنشاء الأدوار الثلاثة المعزولة:<ul><li><code>app_owner</code>: مالك الجداول ومنفّذ ترقيات Alembic (<code>DATABASE_OWNER_URL</code>).</li><li><code>app_user</code>: دور التشغيل اليومي بصلاحية <code>NOSUPERUSER NOBYPASSRLS</code> لفرض عزل الشركات <code>FORCE RLS</code> (<code>DATABASE_URL</code>).</li><li><code>app_admin</code>: دور معزول خاص بلوحة <code>/admin</code> للسوبر أدمن فقط (<code>DATABASE_ADMIN_URL</code>).</li></ul></li><li>ينفّذ تلقائياً <code>aifw db-upgrade</code> لترقية جداول النواة وجميع الوحدات (<code>contacts_demo</code>, <code>ai_sales</code>, <code>odoo_connector</code>).</li><li>يشغّل خادم المنصة على المنفذ <strong><code>8090</code></strong>.</li></ol>
+<p>لإيقاف التشغيل:</p>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>docker compose down</code></pre></div>
+<p><em>(أضف <code>-v</code> فقط إذا أردت مسح بيانات قاعدة البيانات والبدء من الصفر).</em></p>
+<hr>
+<h3 id="sec-5-22-الطريقة-الثانية-التشغيل-المحلي-lo">2.2 الطريقة الثانية: التشغيل المحلي (Local Development / Server)</h3>
+<h4 id="sec-6-المتطلبات-الأساسية">المتطلبات الأساسية</h4>
+<ul><li><strong>Python 3.12+</strong></li><li><strong>PostgreSQL 16+</strong> مع إضافة <code>pgvector</code> (<code>CREATE EXTENSION IF NOT EXISTS vector;</code>)</li><li><strong>مكتبات النظام لطباعة ملفات PDF العربية (WeasyPrint):</strong> <code>libpango-1.0-0</code> و<code>libpangocairo-1.0-0</code> و<code>libcairo2</code></li></ul>
+<h4 id="sec-7-الخطوة-1-تجهيز-قاعدة-البيانات-المحلي">الخطوة 1: تجهيز قاعدة البيانات المحلية وملف البيئة <code>.env</code> (بالتفصيل الكامل)</h4>
+<p>تحتاج المنصة إلى ملف <strong><code>.env</code></strong> في جذر المشروع (<code>/home/ahmed/projects/ai_first_platform/.env</code> — مستثنى تلقائياً من Git) يحدد روابط الأدوار الثلاثة لـ PostgreSQL. اختر أحد السيناريوهين حسب وضع جهازك:</p>
+<aside class="callout callout-warning" role="note"><div class="callout-title">تنبيه مهم</div><div class="callout-body">إذا شغّلت <code>uvicorn</code> بدون إنشاء ملف <code>.env</code>، سيعود التطبيق تلقائياً إلى الإعدادات الافتراضية لـ Docker (<code>app_user</code> على قاعدة <code>ai_first_platform</code>)، وسيظهر تحذير:<br><code>FATAL: password authentication failed for user &quot;app_user&quot;</code>.</div></aside>
+<h5 id="sec-8-السيناريو-أ-الأسرع-على-جهازك-الحالي-">السيناريو (أ) — الأسرع على جهازك الحالي: التوصيل مباشرة على قاعدة التطوير الجاهزة (<code>ai_first_platform_dev</code>)</h5>
+<p>إذا كانت قاعدة <code>ai_first_platform_dev</code> موجودة ومُهيّأة بالفعل على PostgreSQL المحلي (تحتوي الشركتين <code>demo</code> و<code>branch-riyadh</code> والمستخدمين الثلاثة):</p>
+<ol><li>أنشئ ملف <code>.env</code> في جذر المشروع بالقيم التالية (عدّل كلمة مرور دور المالك/الأدمن حسب مستخدم PostgreSQL المحلي على جهازك):</li></ol>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>cat &lt;&lt; &#x27;EOF&#x27; &gt; /home/ahmed/projects/ai_first_platform/.env
+# --- بيئة التشغيل المحلية ---
+APP_ENV=development
+APP_HOST=127.0.0.1
+APP_PORT=8090
+DEFAULT_LOCALE=ar
+
+# --- روابط PostgreSQL 16 المحلية (قاعدة ai_first_platform_dev) ---
+# دور التشغيل اليومي (NOSUPERUSER NOBYPASSRLS لفرض عزل FORCE RLS)
+DATABASE_URL=postgresql+psycopg://ai_first_dev_user:ai_first_dev_pw@127.0.0.1:5432/ai_first_platform_dev
+# دور المالك لترقيات Alembic (استبدل &lt;PG_ADMIN_USER&gt;:&lt;PG_ADMIN_PASS&gt; بحساب PostgreSQL المحلي مثل odoo17)
+DATABASE_OWNER_URL=postgresql+psycopg://&lt;PG_ADMIN_USER&gt;:&lt;PG_ADMIN_PASS&gt;@127.0.0.1:5432/ai_first_platform_dev
+# دور لوحة الإدارة العليا /admin المعزولة
+DATABASE_ADMIN_URL=postgresql+psycopg://&lt;PG_ADMIN_USER&gt;:&lt;PG_ADMIN_PASS&gt;@127.0.0.1:5432/ai_first_platform_dev
+
+# --- الأمان والتشفير (تُغيَّر حتماً بقيم عشوائية في الإنتاج) ---
+AUTH_ENFORCE_JWT=true
+JWT_SECRET=dev_only_replace_with_32_plus_random_bytes_in_prod
+FERNET_MASTER_KEY=
+
+# --- محرك الذكاء (اختياري — الأفضل حفظ المفاتيح داخل خزنة DB من الواجهة) ---
+AEGRA_BASE_URL=http://127.0.0.1:2026
+LITELLM_DEFAULT_MODEL=gemini/gemini-2.5-flash-lite
+GEMINI_API_KEY=
+EOF</code></pre></div>
+<ol><li><strong>بديل سريع بدون إنشاء ملف <code>.env</code> (لتجربة جلسة واحدة فقط):</strong></li></ol>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>DATABASE_URL=&quot;postgresql+psycopg://ai_first_dev_user:ai_first_dev_pw@127.0.0.1:5432/ai_first_platform_dev&quot; \
+DATABASE_OWNER_URL=&quot;postgresql+psycopg://&lt;PG_ADMIN_USER&gt;:&lt;PG_ADMIN_PASS&gt;@127.0.0.1:5432/ai_first_platform_dev&quot; \
+DATABASE_ADMIN_URL=&quot;postgresql+psycopg://&lt;PG_ADMIN_USER&gt;:&lt;PG_ADMIN_PASS&gt;@127.0.0.1:5432/ai_first_platform_dev&quot; \
+.venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090</code></pre></div>
+<h5 id="sec-9-السيناريو-ب-تأسيس-قاعدة-postgresql-1">السيناريو (ب) — تأسيس قاعدة PostgreSQL 16 محلية جديدة تماماً من الصفر (<code>ai_first_platform</code> بالأدوار الثلاثة)</h5>
+<p>إذا أردت إعداد قاعدة جديدة نظيفة على جهاز محلي جديد بنفس معمارية الإنتاج (3 أدوار معزولة):</p>
+<ol><li>نفّذ أوامر SQL التالية كمستخدم <code>postgres</code> (استبدل كلمات المرور <code>change_me_*</code> بكلمات مرور قوية):</li></ol>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>sudo -u postgres psql &lt;&lt; &#x27;SQL&#x27;
+-- 1) إنشاء دور المالك وقاعدة البيانات
+CREATE ROLE app_owner LOGIN PASSWORD &#x27;change_me_app_owner&#x27;;
+CREATE DATABASE ai_first_platform OWNER app_owner;
+
+-- 2) إنشاء دور التشغيل اليومي (NOBYPASSRLS) ودور الإدارة العليا المعزول (/admin)
+CREATE ROLE app_user LOGIN PASSWORD &#x27;change_me_app_user&#x27;
+    NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+CREATE ROLE app_admin LOGIN PASSWORD &#x27;change_me_app_admin&#x27;
+    NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS;
+SQL
+
+# 3) تفعيل pgvector ومنح الصلاحيات داخل القاعدة الجديدة
+sudo -u postgres psql -d ai_first_platform -f infra/postgres/init-roles.sql</code></pre></div>
+<ol><li>انسخ <code>.env.example</code> إلى <code>.env</code> وحدّث كلمات المرور الثلاث فيه لتطابق ما أنشأته أعلاه:</li></ol>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>cd /home/ahmed/projects/ai_first_platform
+cp .env.example .env</code></pre></div>
+<ol><li><strong>لتوليد مفتاح تشفير <code>FERNET_MASTER_KEY</code> آمن لبيئة الإنتاج (أو Staging):</strong></li></ol>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>.venv/bin/python -c &quot;from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())&quot;</code></pre></div>
+<ol><li><strong>لتوليد <code>JWT_SECRET</code> آمن (32+ بايت عشوائياً):</strong></li></ol>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>.venv/bin/python -c &quot;import secrets; print(secrets.token_urlsafe(48))&quot;</code></pre></div>
+<h5 id="sec-10-ملخص-متغيرات-البيئة-داخل-env-بدون-حف">ملخص متغيرات البيئة داخل <code>.env</code> (بدون حفظ أي أسرار حقيقية داخل Git)</h5>
+<div tabindex="0" role="region" aria-label="جدول بيانات 1" class="table-wrapper"><table><thead><tr><th scope="col">المتغير</th><th scope="col">الوظيفة</th><th scope="col">ملاحظة تشغيلية</th></tr></thead><tbody><tr><th scope="row"><code>APP_ENV</code></th><td data-label="الوظيفة">بيئة التشغيل (<code>development</code> / <code>staging</code> / <code>production</code>)</td><td data-label="ملاحظة تشغيلية">في <code>staging</code>/<code>production</code> يفرض النظام فحص أمان صارم (<code>Fail-Fast</code>) لطول <code>JWT_SECRET</code> و<code>FERNET_MASTER_KEY</code></td></tr><tr><th scope="row"><code>APP_HOST</code> / <code>APP_PORT</code></th><td data-label="الوظيفة">عنوان ومنفذ السيرفر</td><td data-label="ملاحظة تشغيلية">الافتراضي <code>127.0.0.1</code> والمنفذ <code>8090</code></td></tr><tr><th scope="row"><code>DEFAULT_LOCALE</code></th><td data-label="الوظيفة">اللغة الافتراضية للمنصة</td><td data-label="ملاحظة تشغيلية"><code>ar</code> (العربية RTL) أو <code>en</code> (الإنجليزية LTR)</td></tr><tr><th scope="row"><code>DATABASE_OWNER_URL</code></th><td data-label="الوظيفة">اتصال المالك لترقيات الجداول (<code>aifw db-upgrade</code>)</td><td data-label="ملاحظة تشغيلية">يمتلك الجداول والـ DDL فقط</td></tr><tr><th scope="row"><code>DATABASE_URL</code></th><td data-label="الوظيفة">اتصال التشغيل اليومي (<code>NOBYPASSRLS</code>)</td><td data-label="ملاحظة تشغيلية">يُلزم PostgreSQL بتطبيق <code>FORCE RLS</code> على كل استعلام</td></tr><tr><th scope="row"><code>DATABASE_ADMIN_URL</code></th><td data-label="الوظيفة">اتصال لوحة <code>/admin</code> المعزولة</td><td data-label="ملاحظة تشغيلية">يُستخدم حصراً لإدارة الشركات والمستخدمين في <code>/admin</code></td></tr><tr><th scope="row"><code>JWT_SECRET</code></th><td data-label="الوظيفة">مفتاح توقيع جلسات الدخول</td><td data-label="ملاحظة تشغيلية">في الإنتاج يجب أن يكون <strong>32 حرفاً عشوائياً على الأقل</strong></td></tr><tr><th scope="row"><code>FERNET_MASTER_KEY</code></th><td data-label="الوظيفة">مفتاح تشفير خزنة <code>MultiFernet Vault</code></td><td data-label="ملاحظة تشغيلية">يدعم التدوير بدون توقف بفصل المفاتيح بفاصلة <code>,</code></td></tr><tr><th scope="row"><code>ENABLE_SCHEDULER</code> / <code>SCHEDULER_POLL_SECONDS</code></th><td data-label="الوظيفة">تفعيل المجدول الخلفي وفترة الفحص (ثوانٍ)</td><td data-label="ملاحظة تشغيلية">الافتراضي <code>true</code> و<code>15</code> ثانية</td></tr><tr><th scope="row"><code>LITELLM_DEFAULT_MODEL</code></th><td data-label="الوظيفة">نموذج الذكاء الافتراضي</td><td data-label="ملاحظة تشغيلية">الافتراضي <code>gemini/gemini-2.5-flash-lite</code></td></tr><tr><th scope="row"><code>GEMINI_API_KEY</code></th><td data-label="الوظيفة">مفتاح Gemini احتياطي من البيئة</td><td data-label="ملاحظة تشغيلية"><strong>الأفضل حفظه داخل خزنة قاعدة البيانات من الشاشة</strong> (<code>/app/ai-sales-settings?tab=tools</code>)</td></tr></tbody></table></div>
+<h4 id="sec-11-الخطوة-2-تثبيت-الحزم-وترقية-قاعدة-ال">الخطوة 2: تثبيت الحزم وترقية قاعدة البيانات وتجميع الترجمات</h4>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>python3 -m venv .venv
+.venv/bin/pip install -e &quot;.[ai,admin,dev]&quot;
+.venv/bin/aifw db-upgrade
+.venv/bin/pybabel compile -d framework/i18n/locales
+.venv/bin/pybabel compile -d modules/ai_sales/locales</code></pre></div>
+<h4 id="sec-12-الخطوة-3-تشغيل-السيرفر-والتحقق-من-صح">الخطوة 3: تشغيل السيرفر والتحقق من صحته</h4>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>.venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090</code></pre></div>
+<p>افتح المتصفح على: <strong><code>http://127.0.0.1:8090/health</code></strong> — يجب أن ترى:</p>
+<ul><li><code>&quot;status&quot;: &quot;ok&quot;</code></li><li><code>&quot;postgres&quot;: true</code> و<code>&quot;pgvector&quot;: true</code></li><li><code>&quot;modules&quot;: [&quot;contacts_demo&quot;, &quot;odoo_connector&quot;, &quot;ai_sales&quot;]</code></li></ul>
+<hr>
+<h3 id="sec-13-23-تفعيل-وتعبئة-بيانات-التجربة-الجاه">2.3 تفعيل وتعبئة بيانات التجربة الجاهزة (Demo Data — خطوة بخطوة)</h3>
+<p>توفّر المنصة سكربت تعبئة رسمي وآمن قابل لإعادة التشغيل بدون تكرار (<code>Idempotent</code>) هو <strong><code>scripts/seed_ai_sales_demo.py</code></strong> لملء المنصة بسيناريو عملي متكامل (حملات، فرص في كل المراحل، أصحاب قرار، رسائل، تصعيد HITL، حظر PDPL، ومزامنة Odoo).</p>
+<aside class="callout callout-accent" role="note"><div class="callout-title">مهم</div><div class="callout-body"><strong>شرطان مهمان قبل تشغيل سكربت الديمو (<code>scripts/seed_ai_sales_demo.py</code>):</strong><br>1. السكربت يبحث داخل قاعدة البيانات عن شركة بمعرّف <strong><code>org_slug = &quot;demo&quot;</code></strong> ومستخدم ببريد <strong><code>admin@demo.local</code></strong> — لذلك على أي قاعدة جديدة فارغة يجب تنفيذ الخطوة <strong>(أ) <code>bootstrap</code></strong> أولاً، وإلا سيظهر خطأ <code>NoResultFound</code>.<br>2. السكربت يقرأ <code>DATABASE_URL</code> من <strong>متغيرات البيئة</strong> ولا يقرأ ملف <code>.env</code> تلقائياً (وإذا لم يُحدَّد <code>DATABASE_URL</code> يستخدم افتراضياً <code>ai_first_platform_dev</code>) — لذلك نصدّر <code>.env</code> أولاً بأمر <code>set -a &amp;&amp; source .env &amp;&amp; set +a</code>.</div></aside>
+<h4 id="sec-14-أ-على-قاعدة-بيانات-جديدة-فارغة-docke">أ) على قاعدة بيانات جديدة فارغة (Docker Compose أو قاعدة محلية جديدة <code>ai_first_platform</code>)</h4>
+<ol><li><strong>الخطوة 1 — تأسيس شركة <code>demo</code> وحساب المدير <code>admin@demo.local</code>:</strong></li></ol>
+<p>تأكد من تشغيل السيرفر على المنفذ <code>8090</code>، ثم افتح <strong><code>http://127.0.0.1:8090/docs</code></strong> ← <strong><code>POST /api/v1/auth/bootstrap</code></strong> أو نفّذ مباشرة عبر <code>curl</code>:</p>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>curl -X POST http://127.0.0.1:8090/api/v1/auth/bootstrap \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;org_slug&quot;: &quot;demo&quot;,
+    &quot;org_name&quot;: &quot;شركة النيل الذكية للتقنية&quot;,
+    &quot;admin_email&quot;: &quot;admin@demo.local&quot;,
+    &quot;admin_name&quot;: &quot;أحمد أنور&quot;,
+    &quot;admin_password&quot;: &quot;Admin#2026&quot;,
+    &quot;default_locale&quot;: &quot;ar&quot;
+  }&#x27;</code></pre></div>
+<ol><li><strong>الخطوة 2 — تشغيل سكربت تعبئة الديمو:</strong><ul><li><strong>في التشغيل المحلي (يقرأ رابط قاعدتك من <code>.env</code>):</strong></li></ul></li></ol>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>cd /home/ahmed/projects/ai_first_platform
+set -a &amp;&amp; source .env &amp;&amp; set +a
+.venv/bin/python scripts/seed_ai_sales_demo.py</code></pre></div>
+<ul><li><strong>في التشغيل عبر Docker Compose:</strong></li></ul>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>docker compose exec app python scripts/seed_ai_sales_demo.py</code></pre></div>
+<h4 id="sec-15-ب-على-قاعدة-التطوير-المحلية-الجاهزة-">ب) على قاعدة التطوير المحلية الجاهزة (<code>ai_first_platform_dev</code>)</h4>
+<p>بما أن شركة <code>demo</code> وحساب <code>admin@demo.local</code> موجودان مسبقاً، يكفي تشغيل الأمر التالي مباشرة (أو بعد تحميل <code>.env</code>):</p>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>cd /home/ahmed/projects/ai_first_platform
+set -a &amp;&amp; source .env &amp;&amp; set +a
+.venv/bin/python scripts/seed_ai_sales_demo.py</code></pre></div>
+<h4 id="sec-16-ج-كيف-تتأكد-من-نجاح-التفعيل؟-وماذا-ي">ج) كيف تتأكد من نجاح التفعيل؟ وماذا يُنشئ السكربت بالضبط؟</h4>
+<p>عند النجاح ستطبع الطرفية ملخصاً يبدأ بـ:</p>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">text</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code>AI Sales Rich Demo Seeded: {&#x27;total_leads&#x27;: 8, &#x27;stage1_target&#x27;: 50, &#x27;hot_leads&#x27;: ..., &#x27;odoo_synced&#x27;: 1, &#x27;campaigns_count&#x27;: 4, &#x27;runs_count&#x27;: 2, &#x27;sequences_count&#x27;: 2, ...}</code></pre></div>
+<p>ويُنشئ السكربت البيانات التالية داخل شركة <strong><code>demo</code></strong> (دون تكرار إذا أعدت تشغيله لاحقاً):</p>
+<div tabindex="0" role="region" aria-label="جدول بيانات 2" class="table-wrapper"><table><thead><tr><th scope="col">النوع</th><th scope="col">العدد</th><th scope="col">التفاصيل العملية الجاهزة للاستخدام فوراً</th><th scope="col">أين تراها في الواجهة؟</th></tr></thead><tbody><tr><th scope="row"><strong>حملات الاستهداف</strong></th><td data-label="العدد"><code>4</code></td><td data-label="التفاصيل العملية الجاهزة للاستخدام فوراً">3 قوالب عربية (<strong>المقاولات مصر</strong>، <strong>التطوير العقاري مصر والسعودية</strong>، <strong>تأجير السيارات Sandbox</strong>) + <strong>حملة شبيهة (<code>Lookalike</code>)</strong></td><td data-label="أين تراها في الواجهة؟"><code>/app/ai-sales-studio</code></td></tr><tr><th scope="row"><strong>الفرص والشركات 360°</strong></th><td data-label="العدد"><code>8</code></td><td data-label="التفاصيل العملية الجاهزة للاستخدام فوراً">موزعة على كل السيناريوهات: تسليم + <code>ODOO-CRM-19042</code> (<strong>الرواد للمقاولات</strong>)، رد تسعير <code>HITL</code> + اختبار رفض دولة خاطئة (<strong>الأهرام للتشييد</strong>)، رد مهتم ساخن (<strong>مدن الخليج</strong>)، تواصل مرسل (<strong>دار العمران</strong>، <strong>النيل السريع</strong>)، تقييم فقط (<strong>ركائز نجد</strong>)، إلغاء اشتراك وحظر <code>PDPL</code> (<strong>الدلتا الكهروميكانيكية</strong>)، وتسليم للمندوب (<strong>إعمار الشرق</strong>)</td><td data-label="أين تراها في الواجهة؟"><code>/app/ai-sales?view=kanban</code> و<code>/app/ai-sales-dashboard</code></td></tr><tr><th scope="row"><strong>تشغيلات الورك فلو (8 مراحل)</strong></th><td data-label="العدد"><code>2</code></td><td data-label="التفاصيل العملية الجاهزة للاستخدام فوراً">تشغيل <code>copilot</code> متوقف في المرحلة <code>6</code> (<code>waiting_human</code>) + تشغيل <code>sandbox</code> مكتمل من <code>1 ← 8</code></td><td data-label="أين تراها في الواجهة؟"><code>/app/ai-sales-studio?tab=runs</code></td></tr><tr><th scope="row"><strong>تسلسلات المتابعة (<code>Sequences</code>)</strong></th><td data-label="العدد"><code>2</code></td><td data-label="التفاصيل العملية الجاهزة للاستخدام فوراً">تسلسل إيميل <strong>3 لمسات (اليوم 0/3/7)</strong> + تسلسل <strong>LinkedIn Assisted</strong> مع تسجيل العملاء المؤهلين تلقائياً</td><td data-label="أين تراها في الواجهة؟"><code>/app/ai-sales-studio?tab=sequences</code></td></tr><tr><th scope="row"><strong>صندوق الوارد والموافقات</strong></th><td data-label="العدد">جاهز</td><td data-label="التفاصيل العملية الجاهزة للاستخدام فوراً">رسائل صادرة وردود مصنّفة + تذكرة <code>HITL</code> جاهزة لاتخاذ قرار الاعتماد أو الرفض</td><td data-label="أين تراها في الواجهة؟"><code>/app/ai-sales-inbox</code> و<code>/app/ai-sales-approvals</code></td></tr></tbody></table></div>
+<h4 id="sec-17-د-خطوات-اختيارية-لاستكمال-سيناريو-ال">د) خطوات اختيارية لاستكمال سيناريو التجربة الكامل (تعدد الشركات + RAG ACL)</h4>
+<ol><li><strong>لتجربة مبدّل الشركات والصلاحيات:</strong> افتح <code>/admin</code> ← أنشئ شركة ثانية (<code>branch-riyadh</code>)، ثم افتح <code>/app/users/new</code> وأضف مستخدمين بدور <code>manager</code> و<code>member</code> كما في الجدول التالي (موجودة مسبقاً في <code>ai_first_platform_dev</code>).</li><li><strong>لتجربة مختبر RAG وعزل الصلاحيات (<code>Pre-Retrieval ACL</code>):</strong> افتح <code>/app/ai-sales-settings?tab=brain</code> ← أضف مستنداً بصلاحية <strong><code>فريق المبيعات والإدارة</code></strong> ومستنداً آخر بصلاحية <strong><code>للإدارة العليا فقط</code></strong> (مثل «سياسة الخصومات العليا») ← اختبر السؤال نفسه بدور «مندوب» ثم بدور «مدير».</li></ol>
+<hr>
+<h3 id="sec-18-24-جدول-جميع-الحسابات-والشركات-الجاه">2.4 جدول جميع الحسابات والشركات الجاهزة للاستخدام (بيئة التطوير <code>ai_first_platform_dev</code>)</h3>
+<aside class="callout callout-info" role="note"><div class="callout-title">ملاحظة</div><div class="callout-body">كلمات المرور التالية مخصّصة لبيئة التطوير والتجربة المحلية فقط (<code>ai_first_platform_dev</code>). في بيئة الإنتاج يجب تغيير جميع كلمات المرور فوراً من <code>/app/users</code> أو <code>/admin</code>.</div></aside>
+<h4 id="sec-19-الشركات-المتوفرة-multi-company-organ">الشركات المتوفرة (Multi-Company Organizations)</h4>
+<div tabindex="0" role="region" aria-label="جدول بيانات 3" class="table-wrapper"><table><thead><tr><th scope="col">معرّف الشركة (<code>org_slug</code>)</th><th scope="col">اسم الشركة</th><th scope="col">اللغة الافتراضية</th><th scope="col">الغرض</th></tr></thead><tbody><tr><th scope="row"><code>demo</code></th><td data-label="اسم الشركة"><strong>شركة النيل الذكية للتقنية</strong></td><td data-label="اللغة الافتراضية">العربية (<code>ar</code>)</td><td data-label="الغرض">الشركة الرئيسية التي تحتوي على كامل بيانات الديمو وحملات <code>AI Sales</code></td></tr><tr><th scope="row"><code>branch-riyadh</code></th><td data-label="اسم الشركة"><strong>فرع الرياض للتقنية</strong></td><td data-label="اللغة الافتراضية">العربية (<code>ar</code>)</td><td data-label="الغرض">شركة ثانية معزولة 100% بـ <code>FORCE RLS</code> لاختبار مبدّل الشركات وعزل البيانات</td></tr></tbody></table></div>
+<h4 id="sec-20-حسابات-المستخدمين-وكلمات-المرور-وصلا">حسابات المستخدمين وكلمات المرور وصلاحياتهم</h4>
+<div tabindex="0" role="region" aria-label="جدول بيانات 4" class="table-wrapper"><table><thead><tr><th scope="col">البريد الإلكتروني</th><th scope="col">كلمة المرور</th><th scope="col">الاسم</th><th scope="col">سوبر أدمن (<code>/admin</code>)</th><th scope="col">الدور في <code>demo</code></th><th scope="col">الدور في <code>branch-riyadh</code></th><th scope="col">متى تستخدم هذا الحساب؟</th></tr></thead><tbody><tr><th scope="row"><code>admin@demo.local</code></th><td data-label="كلمة المرور"><code>Admin#2026</code></td><td data-label="الاسم"><strong>أحمد أنور</strong></td><td data-label="سوبر أدمن (/admin)"><strong>نعم (<code>Superadmin</code>)</strong></td><td data-label="الدور في demo"><code>tenant_admin</code></td><td data-label="الدور في branch-riyadh"><code>manager</code></td><td data-label="متى تستخدم هذا الحساب؟"><strong>التحكم الكامل</strong> في المنصة، الدخول إلى <code>/admin</code>، إدارة المستخدمين، خزنة المفاتيح، واختبار صلاحية المدير في <code>RAG ACL</code></td></tr><tr><th scope="row"><code>manager@demo.local</code></th><td data-label="كلمة المرور"><code>Manager#2026</code></td><td data-label="الاسم"><strong>سارة محمود</strong></td><td data-label="سوبر أدمن (/admin)">لا</td><td data-label="الدور في demo"><code>manager</code></td><td data-label="الدور في branch-riyadh"><code>viewer</code></td><td data-label="متى تستخدم هذا الحساب؟">إدارة المبيعات والموافقات ورؤية جميع سجلات الفريق في <code>demo</code> مقابل صلاحية عرض فقط في <code>branch-riyadh</code></td></tr><tr><th scope="row"><code>member@demo.local</code></th><td data-label="كلمة المرور"><code>Member#2026</code></td><td data-label="الاسم"><strong>كريم علي</strong></td><td data-label="سوبر أدمن (/admin)">لا</td><td data-label="الدور في demo"><code>member</code></td><td data-label="الدور في branch-riyadh"><em>(غير مضاف)</em></td><td data-label="متى تستخدم هذا الحساب؟">اختبار تجربة <strong>مندوب المبيعات</strong>: عزل السجلات (<code>RecordScopePolicy</code>) وحجب المستندات السرية (<code>admin_only</code>) في <code>RAG</code></td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-21-25-الدليل-السريع-لجميع-روابط-المنصة-">2.5 الدليل السريع لجميع روابط المنصة (All Platform Links)</h3>
+<div tabindex="0" role="region" aria-label="جدول بيانات 5" class="table-wrapper"><table><thead><tr><th scope="col">القسم</th><th scope="col">الشاشة / الوظيفة</th><th scope="col">الرابط المباشر</th></tr></thead><tbody><tr><th scope="row"><strong>النظام والدخول</strong></th><td data-label="الشاشة / الوظيفة">فحص صحة المنصة (<code>Postgres + pgvector + Modules</code>)</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/health</code></td></tr><tr><th scope="row"><strong>النظام والدخول</strong></th><td data-label="الشاشة / الوظيفة">صفحة تسجيل الدخول</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/auth/login</code></td></tr><tr><th scope="row"><strong>النظام والدخول</strong></th><td data-label="الشاشة / الوظيفة">لوحة التحكم الرئيسية</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app</code></td></tr><tr><th scope="row"><strong>النظام والدخول</strong></th><td data-label="الشاشة / الوظيفة">تبديل اللغة للعربية / الإنجليزية</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/set-lang/ar</code> · <code>/set-lang/en</code></td></tr><tr><th scope="row"><strong>النظام والدخول</strong></th><td data-label="الشاشة / الوظيفة">توثيق OpenAPI التفاعلي لتجربة كل الـ APIs</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/docs</code></td></tr><tr><th scope="row"><strong>الإدارة والأمان</strong></th><td data-label="الشاشة / الوظيفة"><strong>لوحة الإدارة العليا المعزولة (Superadmin)</strong></td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/admin</code></td></tr><tr><th scope="row"><strong>الإدارة والأمان</strong></th><td data-label="الشاشة / الوظيفة">إدارة المستخدمين والصلاحيات متعددة الشركات</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/users</code></td></tr><tr><th scope="row"><strong>الإدارة والأمان</strong></th><td data-label="الشاشة / الوظيفة">إضافة مستخدم جديد</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/users/new</code></td></tr><tr><th scope="row"><strong>الإدارة والأمان</strong></th><td data-label="الشاشة / الوظيفة">سجل التدقيق الأمني (<code>Audit Logs</code>)</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/audit-logs</code></td></tr><tr><th scope="row"><strong>الإدارة والأمان</strong></th><td data-label="الشاشة / الوظيفة">مفاتيح الـ API (<code>API Keys</code>)</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/api-keys</code></td></tr><tr><th scope="row"><strong>الإدارة والأمان</strong></th><td data-label="الشاشة / الوظيفة">معلومات النظام</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/action-core-system-info</code></td></tr><tr><th scope="row"><strong>الذكاء والأتمتة</strong></th><td data-label="الشاشة / الوظيفة">موافقات الوكلاء المركزية (<code>LangGraph HITL</code>)</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/approvals</code></td></tr><tr><th scope="row"><strong>الذكاء والأتمتة</strong></th><td data-label="الشاشة / الوظيفة">قواعد الأتمتة بالحدث (<code>Automation Rules</code>)</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/automations</code></td></tr><tr><th scope="row"><strong>الذكاء والأتمتة</strong></th><td data-label="الشاشة / الوظيفة">المهام المجدولة (<code>Scheduled Jobs / Cron</code>)</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/jobs</code></td></tr><tr><th scope="row"><strong>جهات الاتصال</strong></th><td data-label="الشاشة / الوظيفة">جهات الاتصال النموذجية (قائمة + تجميع)</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/contacts?view=list&amp;group_by=stage</code></td></tr><tr><th scope="row"><strong>جهات الاتصال</strong></th><td data-label="الشاشة / الوظيفة">جهات الاتصال (كانبان بالسحب والإفلات)</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/contacts?view=kanban</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة"><strong>مقصورة قيادة المبيعات الذكية (Executive Cockpit)</strong></td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales-dashboard</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة"><strong>استوديو الحملات والورك فلو (8 مراحل)</strong></td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales-studio</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة">متابعة تشغيلات الـ 8 مراحل</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales-studio?tab=runs</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة">تسلسلات المتابعة وفاحص الدومين</td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales-studio?tab=sequences</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة"><strong>العملاء والصفقات 360° (Kanban)</strong></td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales?view=kanban</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة"><strong>العملاء والصفقات 360° (دليل العملاء List)</strong></td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales?view=list</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة"><strong>مركز الموافقات الموحّد (HITL Approvals)</strong></td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales-approvals</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة"><strong>صندوق الوارد الذكي (Smart Sales Inbox)</strong></td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales-inbox</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة"><strong>عقل الوكيل، مكتبة RAG، وPDPL</strong></td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales-settings?tab=brain</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة"><strong>تفعيل الميزات ولوحة الأدوات (Feature Flags)</strong></td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales-settings?tab=features</code></td></tr><tr><th scope="row"><strong>المبيعات الذكية</strong></th><td data-label="الشاشة / الوظيفة"><strong>خزنة المفاتيح، البريد، التنبيهات، والفحص الحي</strong></td><td data-label="الرابط المباشر"><code>http://127.0.0.1:8090/app/ai-sales-settings?tab=tools</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-22-3-الفصل-2-تسجيل-الدخول-والتحكم-العام">3. الفصل 2: تسجيل الدخول والتحكم العام في الواجهة</h2>
+<h3 id="sec-23-31-تسجيل-الدخول-والخروج">3.1 تسجيل الدخول والخروج</h3>
+<ol><li>افتح <strong><code>http://127.0.0.1:8090/auth/login</code></strong>.</li><li>أدخل البريد الإلكتروني وكلمة المرور (مثلاً <code>admin@demo.local</code> / <code>Admin#2026</code>).</li><li>حقل <strong>معرّف الشركة (<code>org_slug</code>)</strong> اختياري: اتركه فارغاً للدخول إلى شركتك الافتراضية (<code>demo</code>)، أو اكتب <code>branch-riyadh</code> للدخول مباشرة إلى فرع الرياض.</li><li>اضغط <strong>تسجيل الدخول</strong> — تُحفظ جلستك في ملفات تعريف ارتباط آمنة (<code>HttpOnly Cookie</code> + حماية <code>Double-Submit CSRF</code>).</li><li>للخروج الآمن اضغط زر <strong>تسجيل الخروج</strong> من القائمة العلوية (يُلغي رمز الجلسة ويحذف الكوكيز).</li></ol>
+<h3 id="sec-24-32-التبديل-بين-الشركات-multi-company">3.2 التبديل بين الشركات (Multi-Company Org Switcher)</h3>
+<ul><li>من الشريط العلوي، افتح <strong>قائمة الشركات (Org Switcher)</strong> واختر الشركة التي تريد العمل عليها (<code>شركة النيل الذكية للتقنية</code> أو <code>فرع الرياض للتقنية</code>).</li><li>فور التبديل، يعيد السيرفر إصدار توكن جلسة جديد مرتبط بمعرّف الشركة المختارة فقط؛ وتقوم <strong>PostgreSQL <code>FORCE RLS</code></strong> تلقائياً بعزل كل الحملات، الفرص، المستندات، ومفاتيح الخزنة بحيث لا ترى أي شركة بيانات شركة أخرى أبداً.</li></ul>
+<h3 id="sec-25-33-اللغة-والمظهر-rtl-ltr-theme-custo">3.3 اللغة والمظهر (RTL / LTR &amp; Theme Customizer)</h3>
+<ul><li><strong>تبديل اللغة:</strong> اضغط زر اللغة في الشريط العلوي للتبديل الفوري بين <strong>العربية (RTL)</strong> و<strong>English (LTR)</strong>؛ تُترجم كل القوائم والشاشات بـ Babel <code>.po</code>/<code>.mo</code>.</li><li><strong>تخصيص المظهر:</strong> افتح درج <strong>تخصيص المظهر</strong> من الشريط العلوي لاختيار:<ul><li>الوضع اللوني: <strong><code>فاتح (Light)</code></strong> · <strong><code>داكن (Dark)</code></strong> · <strong><code>تلقائي (Auto)</code></strong>.</li><li>اللون الأساسي للواجهة (<code>Accent Color</code>) وتفضيلات العرض (تُحفظ تلقائياً في المتصفح).</li></ul></li></ul>
+<h3 id="sec-26-34-إتقان-شريط-البحث-والعروض-الثلاثة-">3.4 إتقان شريط البحث والعروض الثلاثة (<code>List</code> / <code>Kanban</code> / <code>Form + Chatter</code>)</h3>
+<p>تعمل جميع شاشات السجلات في المنصة (<code>/app/contacts</code> و<code>/app/ai-sales</code> وغيرها) بأسلوب Odoo 18+ الموحّد:</p>
+<ol><li><strong>البحث والفلاتر (<code>Search &amp; Filter</code>):</strong> اكتب أي كلمة (اسم شركة، دومين، مدينة، كود) واضغط Enter، أو اختر مرحلة محددة من أزرار الفلتر.</li><li><strong>التجميع (<code>Group By</code>):</strong> جمّع الجدول حسب المرحلة (<code>stage</code>) أو القطاع أو الدولة، مع عرض عدد السجلات في كل مجموعة.</li><li><strong>سجلاتي فقط (<code>Mine Only</code>):</strong> أضف <code>?mine=1</code> أو فعّل زر «سجلاتي فقط» لعرض الفرص المسندة إليك فقط.</li><li><strong>حفظ المفضلات (<code>★ Favorites</code>):</strong> احفظ أي توليفة بحث + فلتر + تجميع باسم مخصص (مثلاً: «فرص المقاولات الساخنة») مع خيار مشاركتها مع باقي فريق الشركة (<code>Shared</code>).</li><li><strong>السحب والإفلات في الكانبان (<code>Kanban DnD</code>):</strong> اسحب أي بطاقة من عمود إلى عمود آخر؛ يقوم النظام فوراً بتحديث المرحلة في قاعدة البيانات، وتسجيل التغيير تلقائياً في سجل <strong><code>Chatter</code></strong>، وإطلاق حدث <strong><code>DomainEvent</code></strong> لتشغيل أي قاعدة أتمتة مرتبطة!</li><li><strong>نافذة الأخطاء الذكية (<code>Error Wizard</code>):</strong> عند إدخال بيانات ناقصة أو غير صالحة (مثل بريد غير صحيح أو حظر PDPL)، تظهر لك نافذة واضحة تحدد اسم الحقل والسبب بدون أي شاشات خطأ تقنية (<code>500</code>).</li></ol>
+<hr>
+<h2 id="sec-27-4-الفصل-3-الإدارة-العليا-والأمان-وال">4. الفصل 3: الإدارة العليا والأمان والمستخدمون والصلاحيات</h2>
+<h3 id="sec-28-41-لوحة-الإدارة-العليا-المعزولة-admi">4.1 لوحة الإدارة العليا المعزولة (<code>/admin</code> — Superadmin Only)</h3>
+<p>مخصّصة حصراً للمستخدمين الذين يحملون صفة <strong><code>is_superadmin = True</code></strong> (مثل <code>admin@demo.local</code>) وتعمل على اتصال قاعدة بيانات معزول (<code>DATABASE_ADMIN_URL</code>):</p>
+<ol><li>افتح <strong><code>http://127.0.0.1:8090/admin</code></strong>.</li><li>سجّل الدخول بـ <code>admin@demo.local</code> / <code>Admin#2026</code>.</li><li>من القائمة الجانبية يمكنك إدارة 3 كيانات مركزية:<ul><li><strong><code>Organizations</code> (الشركات):</strong> إنشاء شركة جديدة (<code>slug</code> بأحرف إنجليزية صغيرة وشرطات مثل <code>acme-eg</code>، <code>name</code>، الخطة <code>plan_tier</code>، اللغة <code>default_locale</code>، المنطقة الزمنية <code>timezone</code>، العملة <code>currency</code>، وميزانية الذكاء الشهرية <code>ai_monthly_budget_usd</code>).</li><li><strong><code>Users</code> (المستخدمون):</strong> إنشاء مستخدم جديد (تُشفَّر كلمة المرور تلقائياً بـ <strong>Argon2id</strong> عند الحفظ، وعند التعديل يمكنك ترك حقل كلمة المرور فارغاً للإبقاء على القديمة)، وتفعيل/تعطيل الحساب أو منح صلاحية <code>is_superadmin</code>.</li><li><strong><code>Memberships</code> (عضويات الشركات والأدوار):</strong> ربط أي مستخدم بأي شركة مع تحديد دوره فيها (<code>tenant_admin</code>، <code>manager</code>، <code>member</code>، <code>viewer</code>) والمسمى الوظيفي والقسم.</li></ul></li></ol>
+<h3 id="sec-29-42-إدارة-مستخدمي-الشركة-والصلاحيات-م">4.2 إدارة مستخدمي الشركة والصلاحيات متعددة الشركات (<code>/app/users</code>)</h3>
+<p>تتيح لمدير الشركة (<code>tenant_admin</code>) إدارة فريقه مباشرة من داخل التطبيق دون الحاجة للدخول إلى <code>/admin</code>:</p>
+<ol><li>افتح <strong><code>http://127.0.0.1:8090/app/users</code></strong> واضغط <strong>جديد</strong> (<code>/app/users/new</code>) أو افتح أي مستخدم حالي.</li><li>تنقّل بين <strong>التبويبات الثلاثة</strong> في النموذج:<ul><li><strong>تبويب «الملف الشخصي»:</strong> الاسم الكامل، البريد الإلكتروني، الهاتف، كلمة المرور (8 أحرف على الأقل عند الإنشاء، واختيارية عند التعديل)، اللغة، المنطقة الزمنية، وحالة التفعيل (<code>نشط</code>).</li><li><strong>تبويب «الشركات المسموحة» (Multi-Company):</strong> ضع علامة صح أمام كل شركة يُسمح للمستخدم بالدخول إليها، اختر <strong>الشركة الافتراضية</strong> بزر الدائرة (<code>Radio</code>)، وحدّد دوره (<code>tenant_admin / manager / member / viewer</code>) ومسمّاه الوظيفي وقسمه لكل شركة على حدة.</li><li><strong>تبويب «صلاحيات الوحدات» (Dynamic Module Access Rights):</strong></li><li>افتراضياً يرث المستخدم صلاحيات دوره (<code>Default Mode</code>).</li><li>لتخصيص صلاحيات دقيقة: فعّل خيار <strong>تخصيص الصلاحيات (<code>Enable Custom Permissions</code>)</strong> واختر الصلاحيات المطلوبة من مجموعات النواة والوحدات (<code>users:read/write</code>, <code>secrets:read/write</code>, <code>agents:run</code>, <code>hitl:approve</code>, <code>ai_sales:read/write/handoff</code>, <code>contacts:read/write</code>...).</li></ul></li><li>اضغط <strong>حفظ المستخدم</strong>.</li></ol>
+<h4 id="sec-30-كيف-يعمل-عزل-سجلات-المندوبين-records">كيف يعمل عزل سجلات المندوبين (<code>RecordScopePolicy</code>)؟</h4>
+<ul><li><strong>المدير (<code>tenant_admin</code> / <code>manager</code>):</strong> يرى جميع السجلات والفرص داخل شركته.</li><li><strong>المندوب (<code>member</code>):</strong> يرى فقط السجلات المسندة إليه (<code>owner_id = user_id</code>) أو السجلات غير المسندة لأحد بعد — لا يمكنه رؤية فرص زميل آخر.</li><li><strong>للتجربة العملية:</strong> افتح متصفحاً متخفياً وسجّل الدخول بـ <code>member@demo.local</code> / <code>Member#2026</code> وقارن ما يظهر له في <code>/app/ai-sales</code> مع ما يظهر لـ <code>admin@demo.local</code>.</li></ul>
+<h3 id="sec-31-43-سجل-التدقيق-الأمني-ومفاتيح-api-وم">4.3 سجل التدقيق الأمني ومفاتيح API ومعلومات النظام</h3>
+<ul><li><strong>سجل التدقيق (<code>/app/audit-logs</code>):</strong> يعرض آخر 50 عملية أمنية وإدارية داخل الشركة (تسجيل الدخول، تعديل الصلاحيات، حفظ أسرار الخزنة، إنشاء المفاتيح) مع الطابع الزمني والفاعل والمورد.</li><li><strong>مفاتيح الـ API (<code>/app/api-keys</code>):</strong> تعرض قائمة مفاتيح API الصادرة للشركة مع البادئة (<code>Prefix</code>) والصلاحيات (<code>Scopes</code>).<ul><li><strong>لتوليد مفتاح API جديد</strong> (يُستخدم في ربط فورم موقعك بـ <code>Website Live Lead Capture</code> أو التكاملات الخارجية):</li></ul></li></ul>
+<ol><li>افتح <strong><code>http://127.0.0.1:8090/docs</code></strong> وسجّل الدخول عبر <code>POST /api/v1/auth/login</code> للحصول على <code>access_token</code>.</li><li>اضغط <strong>Authorize</strong> في أعلى <code>/docs</code> والصق التوكن.</li><li>نفّذ <strong><code>POST /api/v1/org/api-keys</code></strong> بجسم مثل:</li></ol>
+<p>``<code>json { &quot;name&quot;: &quot;Website Lead Form&quot;, &quot;scopes&quot;: [&quot;ai_sales:write&quot;, &quot;ai_sales:read&quot;], &quot;expires_days&quot;: 180 } </code>``</p>
+<ol><li><strong>احفظ قيمة المفتاح الظاهرة مرة واحدة فقط</strong> — لا يُخزّن النص الأصلي في قاعدة البيانات (يُخزّن الـ Hash فقط).</li></ol>
+<ul><li><strong>معلومات النظام (<code>/app/action-core-system-info</code>):</strong> تعرض حالة السياق الحالي ومعرّف الشركة والوحدات المحمّلة.</li></ul>
+<hr>
+<h2 id="sec-32-5-الفصل-4-الأتمتة-بالحدث،-المهام-الم">5. الفصل 4: الأتمتة بالحدث، المهام المجدولة، جهات الاتصال، وواجهات AI/Odoo</h2>
+<h3 id="sec-33-51-قواعد-الأتمتة-بالحدث-appautomatio">5.1 قواعد الأتمتة بالحدث (<code>/app/automations</code>)</h3>
+<p>تتيح لك ربط أي حدث داخل المنصة بإجراء تلقائي بدون كتابة كود:</p>
+<ol><li>افتح <strong><code>http://127.0.0.1:8090/app/automations</code></strong> واضغط <strong>+ قاعدة جديدة</strong>.</li><li>عبّئ الحقول التالية:<ul><li><strong>اسم القاعدة:</strong> مثلاً «تشغيل وكيل التأهيل عند انتقال العميل إلى Qualified».</li><li><strong>الحدث المُشغّل (<code>trigger_event</code>):</strong> اختر <code>contacts.stage_changed</code> أو <code>contacts.created</code> أو <code>*</code> (لجميع الأحداث). <em>(وعبر API يمكنك أيضاً الاشتراك في أحداث <code>ai_sales.stage_changed</code> أو <code>ai_sales.lead_interested</code> أو <code>ai_sales.opportunity_handed_off</code>).</em></li><li><strong>شرط التصفية (<code>condition_json</code>):</strong> مثال: <code>{&quot;to_stage&quot;: &quot;qualified&quot;}</code> (اتركه <code>{}</code> للتشغيل على كل الأحداث المطابقة).</li><li><strong>نوع الإجراء (<code>action_type</code>):</strong></li><li><code>run_agent</code>: تشغيل وكيل <strong>LangGraph HITL</strong> مع <code>action_config_json</code> مثل:</li></ul></li></ol>
+<p><code>{&quot;graph_name&quot;: &quot;lead_qualifier_agent&quot;, &quot;prompt_template&quot;: &quot;Prepare tailored proposal for {full_name}&quot;}</code></p>
+<ul><li><code>post_chatter</code>: إضافة ملاحظة تلقائية في سجل <code>Chatter</code> للسجل المعني.</li><li><code>webhook</code>: إرسال إشعار JSON إلى رابط خارجي (مثل <code>n8n</code> أو <code>Slack</code> أو <code>Odoo</code>).</li><li><code>emit_event</code>: إطلاق حدث متسلسل جديد.</li></ul>
+<ol><li>اضغط <strong>حفظ</strong>.</li><li>يمكنك إيقاف/تفعيل أي قاعدة بزر <strong>الطاقة (<code>⏻</code>)</strong> أو حذفها، ومتابعة <strong>جدول سجل التشغيل (Telemetry)</strong> أسفل الصفحة الذي يعرض الحالة ومدة التنفيذ بالملّي ثانية (<code>ms</code>) والنتيجة.</li></ol>
+<h3 id="sec-34-52-المهام-المجدولة-appjobs-postgresq">5.2 المهام المجدولة (<code>/app/jobs</code> — PostgreSQL <code>SKIP LOCKED</code> Cron)</h3>
+<p>لتشغيل وكلاء الذكاء أو Webhooks دورياً دون الحاجة لـ Redis أو Celery:</p>
+<ol><li>افتح <strong><code>http://127.0.0.1:8090/app/jobs</code></strong> واضغط <strong>+ مهمة جديدة</strong>.</li><li>حدّد:<ul><li><strong>اسم المهمة:</strong> مثلاً «ملخص المبيعات اليومي».</li><li><strong>نوع الجدولة:</strong> <code>Interval</code> (كل عدد معين من الثواني، مثلاً <code>3600</code> لكل ساعة، بحد أدنى <code>10</code> ثوانٍ) <strong>أو</strong> <code>Cron (5-field)</code> (مثلاً <code>0 9 * * *</code> للتشغيل يومياً الساعة 9 صباحاً).</li><li><strong>نوع الإجراء وإعداداته JSON:</strong> مثل <code>run_agent</code> مع <code>{&quot;graph_name&quot;: &quot;daily_sales_digest&quot;}</code>.</li></ul></li><li>اضغط <strong>حفظ</strong>.</li><li>لاختبار المهمة فوراً دون انتظار الموعد القادم اضغط زر <strong><code>تشغيل الآن (Run Now)</code></strong>، أو أوقفها مؤقتاً بزر الطاقة.</li></ol>
+<h3 id="sec-35-53-موافقات-الوكلاء-المركزية-appappro">5.3 موافقات الوكلاء المركزية (<code>/app/approvals</code>)</h3>
+<ul><li>تعرض جميع تشغيلات <strong>LangGraph HITL</strong> (<code>agent_runs</code>) وحالتها (<code>waiting_approval</code>, <code>completed</code>, <code>rejected</code>) مع معرّف الـ <code>thread_id</code>.</li><li>لاعتماد أو رفض أي <code>thread_id</code> متوقف (بما في ذلك تصعيدات الوكلاء العامة)، افتح <code>/docs</code> ← <strong><code>POST /api/v1/ai/runs/{thread_id}/resume</code></strong> وأرسل <code>{&quot;approved&quot;: true, &quot;reason&quot;: &quot;موافقة الإدارة&quot;}</code>. <em>(موافقات وحدة المبيعات الذكية لها واجهة أزرار مباشرة كاملة في <code>/app/ai-sales-approvals</code> كما في الفصل 5).</em></li></ul>
+<h3 id="sec-36-54-نظام-جهات-الاتصال-النموذجي-appcon">5.4 نظام جهات الاتصال النموذجي (<code>/app/contacts</code>)</h3>
+<ul><li>افتح <strong><code>/app/contacts?view=list&amp;group_by=stage</code></strong> أو <strong><code>/app/contacts?view=kanban</code></strong>.</li><li>أضف جهة اتصال جديدة من <strong><code>/app/contacts/new</code></strong> (تحصل تلقائياً على كود تسلسلي ذري مثل <code>CNT/2026/0001</code>).</li><li>داخل بطاقة جهة الاتصال يمكنك: تعديل البيانات (تُتتبّع التعديلات تلقائياً في الـ <code>Chatter</code>)، إضافة مهام/أنشطة (<code>Activities</code>) وتعليمها كمكتملة، سحب البطاقة بين المراحل في الكانبان، وطباعة ملف <strong><code>PDF</code></strong> عربي منسّق.</li></ul>
+<h3 id="sec-37-55-واجهات-الذكاء-وodoo-19-التفاعلية-">5.5 واجهات الذكاء وOdoo 19 التفاعلية (<code>/docs</code>)</h3>
+<p>من <strong><code>http://127.0.0.1:8090/docs</code></strong> يمكنك اختبار جميع قدرات المنصة البرمجية مباشرة:</p>
+<ul><li><strong>Hybrid RAG (<code>pgvector</code> + FTS + Pre-Retrieval ACL):</strong> <code>POST /api/v1/ai/rag/documents</code> و<code>POST /api/v1/ai/rag/search</code>.</li><li><strong>أدوات MCP (<code>Model Context Protocol</code>):</strong> <code>GET /api/v1/ai/mcp/tools</code> لاستعراض الأدوات المكشوفة للوكلاء الخارجيين.</li><li><strong>مزامنة Odoo 19 المباشرة:</strong> <code>POST /api/v1/odoo/sync-lead</code> (يقرأ بيانات اتصال Odoo المشفّرة من خزنة الشركة ويستخدم <code>/json/2</code> مع fallback تلقائي إلى <code>XML-RPC</code>).</li><li><strong>الأرقام التسلسلية وقوالب البريد:</strong> <code>GET /api/v1/sequences</code> و<code>POST /api/v1/documents/render-email</code>.</li></ul>
+<hr>
+<h2 id="sec-38-6-الفصل-5-الدليل-التشغيلي-الكامل-لتط">6. الفصل 5: الدليل التشغيلي الكامل لتطبيق المبيعات الذكية (AI Sales)</h2>
+<p>تتكون وحدة المبيعات الذكية (<code>modules/ai_sales</code>) من <strong>6 شاشات مترابطة</strong> تحت قائمة <strong>المبيعات والعملاء</strong> في الشريط الجانبي. اتبع الخطوات الخمس التالية بالترتيب لأفضل نتيجة.</p>
+<hr>
+<h3 id="sec-39-الخطوة-1-إعداد-عقل-الوكيل،-مكتبة-الم">الخطوة 1: إعداد عقل الوكيل، مكتبة المعرفة، الميزات، وخزنة المفاتيح (<code>/app/ai-sales-settings</code>)</h3>
+<p>افتح <strong>عقل الوكيل والإعدادات</strong> وتنقّل بين التبويبات الثلاثة:</p>
+<h4 id="sec-40-التبويب-1-عقل-الوكيل-والمعرفة-tabbra">التبويب 1: «عقل الوكيل والمعرفة» (<code>?tab=brain</code>)</h4>
+<ol><li><strong>تعريف موقع شركتك للوكيل:</strong><ul><li>أدخل رابط موقع شركتك (مثلاً <code>https://yourcompany.com</code>) واضغط <strong><code>تحليل الموقع وتحديث عقل الوكيل</code></strong>.</li><li>يقرأ النظام الموقع ويحفظ اسم الشركة والقطاع والملخص والكلمات المفتاحية في قاعدة البيانات (<code>mod_ai_sales_settings</code>).</li></ul></li><li><strong>إضافة مستندات شركتك إلى مكتبة المعرفة (<code>PostgreSQL + pgvector</code>):</strong><ul><li>أدخل <strong>عنوان المستند</strong> (مثل: «سابقة أعمال المقاولات 2026» أو «سياسة الخصومات العليا»).</li><li>اختر <strong>مستوى الصلاحية (ACL):</strong></li><li><strong><code>فريق المبيعات والإدارة (team)</code></strong>: يظهر للمندوبين والمديرين ووكيل المبيعات.</li><li><strong><code>للإدارة العليا فقط (admin_only)</code></strong>: محجوب تماماً داخل استعلام SQL عن المندوبين (<code>Pre-Retrieval ACL</code>) ولا يظهر إلا للمديرين.</li><li>اكتب <strong>القطاع</strong> (اختياري) و<strong>المحتوى النصي</strong> واضغط <strong>حفظ في مكتبة المعرفة</strong>.</li></ul></li><li><strong>اختبار «مختبر إجابة الوكيل (RAG + ACL)»:</strong><ul><li>اكتب سؤالاً تجريبياً (مثلاً «ما هي سياسة الخصم؟»).</li><li>جرّب البحث أولاً بصلاحية <strong><code>مندوب مبيعات (member)</code></strong> ← ستلاحظ أن المستندات السرية <code>admin_only</code> <strong>لا تظهر إطلاقاً</strong>.</li><li>كرّر نفس السؤال بصلاحية <strong><code>مدير (admin)</code></strong> ← ستظهر المستندات السرية فوراً.</li></ul></li><li><strong>إدارة سجل الخصوصية ومنع الإزعاج (<code>PDPL</code>):</strong><ul><li>أضف أي بريد أو رقم هاتف، اختر القناة (<code>email / whatsapp / linkedin</code>)، وحدّد الحالة:</li><li><strong><code>محظور (suppressed)</code></strong>: يمنع النظام تماماً إرسال أي رسالة له (امتثالاً لقانون حماية البيانات المصري 151/2020 والسعودي SDAIA PDPL).</li><li><strong><code>مسموح بموافقة صريحة (allowed)</code></strong>: يوثّق موافقة العميل الصريحة للتواصل (خصوصاً عبر WhatsApp).</li></ul></li></ol>
+<h4 id="sec-41-التبويب-2-تفعيل-الميزات-والأدوات-tab">التبويب 2: «تفعيل الميزات والأدوات» (<code>?tab=features</code>)</h4>
+<ol><li><strong>مفاتيح الميزات بأسلوب Odoo (<code>Feature Flags</code>):</strong> فعّل أو عطّل أي قدرة ثم اضغط <strong>حفظ الإعدادات</strong>:<ul><li><code>feat_deep_web_profiling</code>: قراءة صفحات مواقع الشركات المستهدفة (<code>/about</code>, <code>/team</code>, <code>/careers</code>).</li><li><code>feat_paid_discovery_waterfall</code>: السماح باستخدام مصادر البحث المدفوعة بعد المصادر المجانية.</li><li><code>feat_firecrawl_js_scraper</code>: تفعيل Firecrawl للمواقع المبنية بـ React/Next.js.</li><li><code>feat_byok_contact_enrichment</code>: تفعيل إثراء جهات الاتصال عبر Apollo / Hunter.</li><li><code>feat_mx_email_verification</code>: التحقق من صحة الإيميلات عبر Reacher/MX.</li><li><code>feat_channel_email</code> / <code>feat_channel_linkedin</code> / <code>feat_channel_whatsapp</code>: تفعيل/تعطيل قنوات التواصل.</li><li><code>feat_odoo19_crm_sync</code>: تفعيل المزامنة مع Odoo 19 CRM.</li><li><code>feat_background_scheduler</code>: تفعيل المهام المجدولة.</li><li><strong>وضع الاستقلالية الافتراضي:</strong> <code>copilot</code> (مراجعة بشرية في المرحلة 6) · <code>hybrid</code> (اعتماد تلقائي فوق درجة معينة) · <code>sandbox</code> (معاينة سريعة من 1 إلى 8).</li></ul></li><li><strong>لوحة تفعيل وتعطيل الأدوات (<code>Switchboard</code>):</strong><ul><li>جدول بجميع الأدوات الـ 20؛ أزل علامة الصح بجانب أي أداة لتعطيلها فوراً من معالج الحملات ومحرك البحث، ثم اضغط <strong>حفظ الإعدادات</strong>.</li></ul></li></ol>
+<h4 id="sec-42-التبويب-3-الأدوات-والاتصال-والخزنة-t">التبويب 3: «الأدوات والاتصال والخزنة» (<code>?tab=tools</code>)</h4>
+<ol><li><strong>بطاقات فحص الاتصال الحي (4 بطاقات):</strong> تعرض فوراً جاهزية <strong>Odoo 19 CRM</strong>، وعدد مستندات <strong>AI &amp; Hybrid RAG</strong>، وقائمة <strong>Discovery Providers</strong> الجاهزة، وحالة <strong>PostgreSQL FORCE RLS</strong> ونافذة أوقات العمل.</li><li><strong>إعدادات البريد الإلكتروني (<code>SMTP + IMAP</code>):</strong><ul><li>أدخل <code>SMTP Host / Port / User / Password</code> و<code>IMAP Host / Port / User / Password</code> و<code>From Email</code>.</li><li>اضبط <strong>الحد اليومي للإرسال</strong> (<code>daily_email_cap</code>، الافتراضي <code>20</code> لحماية سمعة الدومين).</li><li><strong>نصيحة أمان:</strong> اترك خيار <strong><code>وضع التجربة الآمن (Dry-Run)</code></strong> مفعّلاً أثناء الاختبار حتى لا تُرسل رسائل حقيقية لعملاء فعليين بالخطأ.</li></ul></li><li><strong>التنبيهات الفورية وأوقات العمل:</strong> أدخل <code>Telegram Bot Token</code> و<code>Telegram Chat ID</code> و<code>Webhook URL (Slack / Odoo)</code>، والمنطقة الزمنية (<code>Africa/Cairo</code>) وساعات الإرسال (الافتراضي <code>9</code> صباحاً إلى <code>17</code> مساءً)، ثم اضغط <strong>حفظ الإعدادات</strong>.</li><li><strong>كود التقاط عملاء الموقع (<code>Website Live Lead Capture Snippet</code>):</strong><ul><li>انسخ كود JavaScript الجاهز وضعه في صفحة «اتصل بنا» بموقعك مع استبدال <code>YOUR_TENANT_API_KEY</code> بمفتاح API الصادر من الفصل 3.3؛ أي زائر يملأ النموذج يُنشأ له Lead تلقائياً في المنصة ويُرسل إلى مركز الموافقات!</li></ul></li><li><strong>خزنة المفاتيح المشفّرة (<code>MultiFernet DB Vault</code>) — جميع الأدوات الـ 20:</strong><ul><li>لإدخال مفتاح أي أداة: اضغط <strong><code>🔑 مفتاح</code></strong> بجانب الأداة ← أدخل المفتاح في النافذة المنبثقة (ولـ <strong>Odoo 19</strong> أدخل الـ 4 حقول: <code>Base URL</code>، <code>Database</code>، <code>Username</code>، <code>API Key</code>) ← اضغط <strong>حفظ مشفّراً</strong>.</li><li>لاختبار جاهزية واتصال أي أداة: اضغط <strong><code>فحص</code></strong> ← تفتح نافذة تشخيص حية تعرض الحالة (<code>connected</code> / <code>ready</code> / <code>missing_key</code> / <code>disabled</code>) وزمن الاستجابة بالملّي ثانية (<code>ms</code>) وتفاصيل الرد.</li></ul></li></ol>
+<h4 id="sec-43-جدول-مرجعي-لجميع-الأدوات-الـ-20-المس">جدول مرجعي لجميع الأدوات الـ 20 المسجّلة في المنصة (<code>AISalesAdapterRegistry</code>)</h4>
+<div tabindex="0" role="region" aria-label="جدول بيانات 6" class="table-wrapper"><table><thead><tr><th scope="col">المرحلة</th><th scope="col">معرّف الأداة (<code>id</code>)</th><th scope="col">التصنيف</th><th scope="col">التكلفة / المستوى</th><th scope="col">المفتاح في الخزنة</th></tr></thead><tbody><tr><th scope="row"><strong>المرحلة 2 (الاكتشاف)</strong></th><td data-label="معرّف الأداة (id)"><code>osm_overpass</code></td><td data-label="التصنيف">خرائط OpenStreetMap</td><td data-label="التكلفة / المستوى">مجاني <code>$0</code></td><td data-label="المفتاح في الخزنة">اختياري (<code>osm_overpass_endpoint</code>)</td></tr><tr><th scope="row"><strong>المرحلة 2 (الاكتشاف)</strong></th><td data-label="معرّف الأداة (id)"><code>mena_portals</code></td><td data-label="التصنيف">أخبار ومناقصات ووظائف MENA RSS</td><td data-label="التكلفة / المستوى">مجاني <code>$0</code></td><td data-label="المفتاح في الخزنة">اختياري (<code>mena_portals_feed_url</code>)</td></tr><tr><th scope="row"><strong>المرحلة 2 (الاكتشاف)</strong></th><td data-label="معرّف الأداة (id)"><code>google_places</code></td><td data-label="التصنيف">خرائط Google Places API (New)</td><td data-label="التكلفة / المستوى">مفتاح مدفوع</td><td data-label="المفتاح في الخزنة"><code>google_places_api_key</code></td></tr><tr><th scope="row"><strong>المرحلة 2 (الاكتشاف)</strong></th><td data-label="معرّف الأداة (id)"><code>serper</code></td><td data-label="التصنيف">بحث Google عبر Serper</td><td data-label="التكلفة / المستوى">مفتاح مدفوع</td><td data-label="المفتاح في الخزنة"><code>serper_api_key</code></td></tr><tr><th scope="row"><strong>المرحلة 2 (الاكتشاف)</strong></th><td data-label="معرّف الأداة (id)"><code>brave</code></td><td data-label="التصنيف">محرك بحث Brave API</td><td data-label="التكلفة / المستوى">مفتاح مدفوع</td><td data-label="المفتاح في الخزنة"><code>brave_api_key</code></td></tr><tr><th scope="row"><strong>المرحلة 2 (الاكتشاف)</strong></th><td data-label="معرّف الأداة (id)"><code>apify</code></td><td data-label="التصنيف">استخراج الخرائط والمواقع (Apify Actors)</td><td data-label="التكلفة / المستوى">مفتاح مدفوع</td><td data-label="المفتاح في الخزنة"><code>apify_api_token</code></td></tr><tr><th scope="row"><strong>المرحلة 2 (الاكتشاف)</strong></th><td data-label="معرّف الأداة (id)"><code>meta_ads_official</code></td><td data-label="التصنيف">مكتبة إعلانات Meta الرسمية (إشارة شراء)</td><td data-label="التكلفة / المستوى">مفتاح Graph API</td><td data-label="المفتاح في الخزنة"><code>meta_access_token</code></td></tr><tr><th scope="row"><strong>المرحلة 2 (الاكتشاف)</strong></th><td data-label="معرّف الأداة (id)"><code>social_indexed</code></td><td data-label="التصنيف">رصد نية الشراء عبر البحث المفهرس (بدون Scraping)</td><td data-label="التكلفة / المستوى">عبر <code>brave</code> أو <code>serper</code></td><td data-label="المفتاح في الخزنة"><code>brave_api_key</code> / <code>serper_api_key</code></td></tr><tr><th scope="row"><strong>المرحلة 3 (فحص المواقع)</strong></th><td data-label="معرّف الأداة (id)"><code>crawl4ai</code></td><td data-label="التصنيف">قراءة صفحات الشركة (<code>/about</code>, <code>/careers</code>) + كشف ERP</td><td data-label="التكلفة / المستوى">مجاني <code>$0</code></td><td data-label="المفتاح في الخزنة">اختياري (<code>crawl4ai_token</code>)</td></tr><tr><th scope="row"><strong>المرحلة 3 (فحص المواقع)</strong></th><td data-label="معرّف الأداة (id)"><code>firecrawl</code></td><td data-label="التصنيف">قراءة مواقع JavaScript/React (Firecrawl v2)</td><td data-label="التكلفة / المستوى">مفتاح مدفوع</td><td data-label="المفتاح في الخزنة"><code>firecrawl_api_key</code></td></tr><tr><th scope="row"><strong>المرحلة 4 (أصحاب القرار)</strong></th><td data-label="معرّف الأداة (id)"><code>apollo</code></td><td data-label="التصنيف">إثراء صناع القرار (BYOK)</td><td data-label="التكلفة / المستوى">BYOK</td><td data-label="المفتاح في الخزنة"><code>apollo_api_key</code></td></tr><tr><th scope="row"><strong>المرحلة 4 (أصحاب القرار)</strong></th><td data-label="معرّف الأداة (id)"><code>hunter</code></td><td data-label="التصنيف">استخراج إيميلات الدومين (BYOK)</td><td data-label="التكلفة / المستوى">BYOK</td><td data-label="المفتاح في الخزنة"><code>hunter_api_key</code></td></tr><tr><th scope="row"><strong>المرحلة 4 (التحقق)</strong></th><td data-label="معرّف الأداة (id)"><code>reacher_email</code></td><td data-label="التصنيف">التحقق من صحة الإيميل (Syntax / Reacher)</td><td data-label="التكلفة / المستوى">مجاني <code>$0</code> / Reacher</td><td data-label="المفتاح في الخزنة">اختياري (<code>reacher_url</code>)</td></tr><tr><th scope="row"><strong>المرحلة 5 (الذكاء)</strong></th><td data-label="معرّف الأداة (id)"><code>gemini_llm</code></td><td data-label="التصنيف">محرك Gemini / LiteLLM للتقييم والصياغة</td><td data-label="التكلفة / المستوى">مفتاح Gemini</td><td data-label="المفتاح في الخزنة"><code>gemini_api_key</code></td></tr><tr><th scope="row"><strong>المرحلة 7 (التواصل)</strong></th><td data-label="معرّف الأداة (id)"><code>email_1to1</code></td><td data-label="التصنيف">بريد 1:1 عبر SMTP مع <code>List-Unsubscribe</code></td><td data-label="التكلفة / المستوى"><code>$0</code> / SMTP</td><td data-label="المفتاح في الخزنة"><code>smtp_password</code></td></tr><tr><th scope="row"><strong>المرحلة 7 (التواصل)</strong></th><td data-label="معرّف الأداة (id)"><code>linkedin_assisted</code></td><td data-label="التصنيف">قائمة مساعدة بشرية لـ LinkedIn (آمنة 100%)</td><td data-label="التكلفة / المستوى">مجاني <code>$0</code></td><td data-label="المفتاح في الخزنة">اختياري (<code>linkedin_token</code>)</td></tr><tr><th scope="row"><strong>المرحلة 7 (التواصل)</strong></th><td data-label="معرّف الأداة (id)"><code>whatsapp_optin</code></td><td data-label="التصنيف">واتساب بموافقة صريحة فقط (PDPL)</td><td data-label="التكلفة / المستوى">Business Cloud</td><td data-label="المفتاح في الخزنة"><code>whatsapp_token</code></td></tr><tr><th scope="row"><strong>المرحلة 8 (الـ CRM)</strong></th><td data-label="معرّف الأداة (id)"><code>odoo19_enterprise</code></td><td data-label="التصنيف">تسليم مباشر إلى Odoo 19 (<code>/json/2</code> + <code>XML-RPC</code>)</td><td data-label="التكلفة / المستوى">CRM</td><td data-label="المفتاح في الخزنة"><code>odoo_connection</code> (4 حقول)</td></tr><tr><th scope="row"><strong>المرحلة 8 (الـ CRM)</strong></th><td data-label="معرّف الأداة (id)"><code>hubspot</code></td><td data-label="التصنيف">تسليم إلى HubSpot Deals</td><td data-label="التكلفة / المستوى">مفتاح HubSpot</td><td data-label="المفتاح في الخزنة"><code>hubspot_access_token</code></td></tr><tr><th scope="row"><strong>المرحلة 8 (الـ CRM)</strong></th><td data-label="معرّف الأداة (id)"><code>local_only</code></td><td data-label="التصنيف">العمل محلياً داخل كانبان المنصة بدون CRM خارجي</td><td data-label="التكلفة / المستوى">مجاني <code>$0</code></td><td data-label="المفتاح في الخزنة">اختياري (<code>local_workspace_note</code>)</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-44-الخطوة-2-إنشاء-وتشغيل-حملة-بـ-8-مراح">الخطوة 2: إنشاء وتشغيل حملة بـ 8 مراحل (<code>/app/ai-sales-studio</code>)</h3>
+<p>افتح <strong>الحملات والورك فلو (8 مراحل)</strong> من القائمة الجانبية. لديك <strong>3 طرق</strong> لإنشاء حملة:</p>
+<h4 id="sec-45-الطريقة-أ-التشغيل-السريع-بضغطة-زر-ال">الطريقة أ — التشغيل السريع بضغطة زر (القوالب العربية الجاهزة)</h4>
+<p>في تبويب <strong>الحملات</strong> اختر أحد القوالب الـ 3 واضغط <strong><code>تفعيل القالب والتشغيل الآن</code></strong>:</p>
+<ol><li><strong>المقاولات — مصر (Odoo 19 المستخلصات):</strong> وضع <code>copilot</code>.</li><li><strong>التطوير العقاري — مصر والسعودية (الشيكات والأقساط):</strong> وضع <code>copilot</code>.</li><li><strong>تأجير السيارات والأساطيل (معاينة سريعة 1→8):</strong> وضع <code>sandbox</code> (يكمل المراحل من 1 إلى 8 فوراً بدون توقف).</li></ol>
+<h4 id="sec-46-الطريقة-ب-إنشاء-حملة-مخصصة-عبر-المعا">الطريقة ب — إنشاء حملة مخصصة عبر المعالج ذي الـ 8 مراحل</h4>
+<ol><li>اضغط <strong><code>+ إنشاء حملة مخصصة</code></strong> في أعلى الصفحة.</li><li>أدخل في الشريط العلوي الدائم: <strong>اسم الحملة</strong>، <strong>وضع الاستقلالية</strong>، و<strong>الجدولة</strong> (<code>يدوي / يومي / أسبوعي</code>).<ul><li><strong>الفرق بين أوضاع الاستقلالية الثلاثة:</strong></li></ul></li></ol>
+<div tabindex="0" role="region" aria-label="جدول بيانات 7" class="table-wrapper"><table><thead><tr><th scope="col">الوضع</th><th scope="col">السلوك أثناء التشغيل</th><th scope="col">متى تختاره؟</th></tr></thead><tbody><tr><th scope="row"><strong><code>copilot</code></strong> <em>(الموصى به)</em></th><td data-label="السلوك أثناء التشغيل">يتوقف في <strong>المرحلة 6</strong> بحالة <code>waiting_human</code> بانتظار موافقتك في مركز الموافقات</td><td data-label="متى تختاره؟">للتشغيل التجاري المنضبط وضمان أعلى جودة</td></tr><tr><th scope="row"><strong><code>hybrid</code></strong></th><td data-label="السلوك أثناء التشغيل">يعتمد تلقائياً الشركات التي تتجاوز حد الدرجة (مثلاً <code>80%</code>) ويحوّل ما دونها للمراجعة</td><td data-label="متى تختاره؟">عندما تثق بنتائج الحملة وتريد تسريع العمل</td></tr><tr><th scope="row"><strong><code>sandbox</code></strong></th><td data-label="السلوك أثناء التشغيل">يكمل المراحل <strong>1 ← 8</strong> تلقائياً للمعاينة السريعة بدون إرسال خارجي فعلي</td><td data-label="متى تختاره؟">للتجربة الأولى والتدريب</td></tr></tbody></table></div>
+<ol><li>تنقّل بين الأزرار <strong>1 ← 8</strong> لتخصيص كل مرحلة:<ul><li><strong>المرحلة 1 (ملف العميل المثالي ICP والإشارات):</strong></li><li>اختصار ذكي: الصق رابط موقع عميل مثالي أو موقعك واضغط <strong><code>✨ استيراد من الموقع</code></strong> لتعبئة القطاع والمدن والكلمات المفتاحية وصناع القرار تلقائياً.</li><li>حدّد القطاع، الدولة (<code>EG / SA / AE / KW / QA / OM / BH / JO</code>)، المدن، الكلمات المفتاحية، المستبعَدات (مثل <code>شركة برمجيات, شريك أودو</code>)، أدوار صناع القرار، عبارات النية، منطق الإشارات (<code>OR</code> / <code>AND</code>)، وإشارات الشراء المطلوبة.</li><li><strong>المرحلة 2 (مصادر البحث والاكتشاف):</strong> حدّد أقصى عدد شركات (<code>max_companies</code>) واختر المصادر الجاهزة (يبدأ المحرك تلقائياً بالمصادر المجانية <code>$0</code> ثم المدفوعة التي لها مفاتيح مفعّلة في الخزنة).</li><li><strong>المرحلة 3 (فحص المواقع والتقنيات):</strong> اختر محرك القراءة (<code>Crawl4AI</code> / <code>Firecrawl</code> / <code>تخطي</code>) وعدد الصفحات الفرعية وتفعيل بصمة التقنيات/ERP.</li><li><strong>المرحلة 4 (إثراء أصحاب القرار والتحقق):</strong> اختر مصادر جهات الاتصال (<code>الموقع الرسمي</code> / <code>Apollo</code> / <code>Hunter</code>)، أداة فحص البريد (<code>Reacher</code> / <code>Syntax</code>)، وخيار <strong>عدم الاختلاق (<code>Zero Fabrication</code>)</strong>.</li><li><strong>المرحلة 5 (التقييم والذكاء الاصطناعي):</strong> اختر نموذج الذكاء (<code>gemini/gemini-2.5-flash</code>) والحد الأدنى لدرجة التأهيل (الافتراضي <code>40</code>).</li><li><strong>المرحلة 6 (بوابة الاعتماد البشري HITL):</strong> اضبط درجة الاعتماد التلقائي في وضع <code>Hybrid</code> (الافتراضي <code>80</code>).</li><li><strong>المرحلة 7 (قناة التواصل وحماية PDPL):</strong> اختر القناة (<code>Email / LinkedIn / WhatsApp</code>) وخيارات <code>Dry-Run</code> و<code>Arabic Hybrid RAG</code> والتسجيل التلقائي في تسلسل المتابعة.</li><li><strong>المرحلة 8 (التسليم إلى الـ CRM):</strong> اختر الوجهة (<code>Odoo 19 Enterprise</code> / <code>HubSpot</code> / <code>محلي فقط</code>) وخيار إنشاء ملخص تسليم في صندوق الوارد.</li></ul></li><li>اضغط <strong><code>حفظ وتشغيل الآن</code></strong> (أو <strong><code>حفظ فقط</code></strong> للتشغيل لاحقاً).</li></ol>
+<h4 id="sec-47-الطريقة-ج-إنشاء-حملة-شبيهة-بأفضل-عمل">الطريقة ج — إنشاء «حملة شبيهة بأفضل عملائنا (<code>Lookalike</code>)»</h4>
+<ul><li>اضغط زر <strong><code>حملة شبيهة بأفضل عملائنا</code></strong> في الشريط العلوي.</li><li>يحلّل النظام تلقائياً أفضل الفرص الحاصلة على درجة <code>&gt;= 60</code> أو في مرحلة <code>interested / handed_off</code> ويستخرج أكثر قطاع ودولة ومدن وإشارات شراء تكراراً ليولّد حملة مستهدفة جديدة فوراً. <em>(يتطلب وجود فرصة مؤهّلة واحدة على الأقل).</em></li></ul>
+<h4 id="sec-48-إدارة-الحملات-ومتابعة-التشغيل-المباش">إدارة الحملات ومتابعة التشغيل المباشر وتسلسلات المتابعة</h4>
+<ul><li><strong>عرض الحملات:</strong> بدّل بين عرض <strong>الكانبان (البطاقات)</strong> — حيث تعرض كل بطاقة 5 مؤشرات ذكية (<code>تشغيلات · فرص · موافقات · محادثات · Odoo</code>) — وعرض <strong>القائمة (الجدول)</strong>، مع زر <strong><code>تشغيل الحملة الآن</code></strong> وزر <strong><code>تعديل الـ 8 مراحل</code></strong>.</li><li><strong>تبويب «التشغيل المباشر والنتائج» (<code>?tab=runs</code>):</strong> يعرض كل تشغيل بـ <strong>8 بطاقات للمراحل</strong> (العدد الداخل ← الخارج وحالة كل مرحلة) بالإضافة إلى سجل الأحداث المفصّل بالأسفل.</li><li><strong>تبويب «تسلسلات المتابعة» (<code>?tab=sequences</code>):</strong></li></ul>
+<ol><li>أنشئ تسلسلاً جديداً (مثلاً «متابعة المقاولات — 3 لمسات») واختر القناة (<code>Email Day 0 / 3 / 7</code> أو <code>LinkedIn</code> أو <code>WhatsApp</code>).</li><li>اضغط <strong><code>تسجيل العملاء المؤهلين</code></strong> لإدراج جميع الفرص غير المحظورة بـ PDPL ودرجتها <code>&gt;= 40</code> مع تفعيل الإيقاف التلقائي عند الرد (<code>Auto-Stop Reply</code>) أو الحظر (<code>PDPL Guard</code>).</li><li>في أسفل التبويب، استخدم <strong>فاحص سمعة الدومين (<code>Domain Deliverability Health</code>)</strong>: أدخل إيميل الإرسال (مثل <code>sales@yourcompany.com</code>) واضغط فحص للتحقق من سجلات <strong><code>MX</code> و<code>SPF</code> و<code>DMARC</code> و<code>DKIM</code></strong> والدرجة المئوية للجاهزية.</li></ol>
+<hr>
+<h3 id="sec-49-الخطوة-3-المراجعة-والاعتماد-البشري-a">الخطوة 3: المراجعة والاعتماد البشري (<code>/app/ai-sales-approvals</code>)</h3>
+<ol><li>افتح <strong>مركز الموافقات الموحّد</strong> من القائمة الجانبية.</li><li>ستجد في الأعلى شريط إحصائيات حي: <strong>بانتظار القرار</strong> · <strong>معتمد</strong> · <strong>مؤجّل</strong> · <strong>مرفوض</strong> · <strong>دقة ترشيح الذكاء (<code>Acceptance Rate %</code>)</strong>.</li><li>لكل فرصة في الجدول:<ul><li>راجع اسم الشركة، الدومين، الدرجة (<code>/100</code>)، الأولوية (<code>standard</code> أو <code>hitl_pricing</code> لطلبات الأسعار/العقود)، والدليل الموثّق ومصدر الاكتشاف.</li><li>يمكنك الضغط على اسم الشركة لفتح ملفها الكامل <code>360°</code> قبل اتخاذ القرار.</li><li>اكتب ملاحظة اختيارية (تُحفظ في <code>Chatter</code>) ثم اضغط أحد الأزرار الثلاثة:</li><li><strong><code>اعتماد (Approve)</code></strong>: ينقل الفرصة إلى مرحلة <code>interested</code> ويسجّل القرار.</li><li><strong><code>تأجيل (Defer)</code></strong>: يُبقيها مؤجلة للمتابعة لاحقاً.</li><li><strong><code>رفض (Reject)</code></strong>: ينقل الفرصة إلى <code>disqualified</code>.</li></ul></li></ol>
+<hr>
+<h3 id="sec-50-الخطوة-4-إدارة-العملاء-والصفقات-360-">الخطوة 4: إدارة العملاء والصفقات 360° والتسليم إلى Odoo 19 (<code>/app/ai-sales</code>)</h3>
+<ol><li>افتح <strong>العملاء والصفقات 360°</strong> من القائمة الجانبية:<ul><li><strong>عرض الكانبان (<code>/app/ai-sales?view=kanban</code>):</strong> اسحب البطاقات بين المراحل الثمانية (<code>discovered</code> ← <code>enriched</code> ← <code>scored</code> ← <code>outreach_sent</code> ← <code>replied</code> ← <code>interested</code> ← <code>handed_off</code> ← <code>disqualified</code>).</li><li><strong>عرض القائمة (<code>/app/ai-sales?view=list</code>):</strong> ابحث، فلتر بالمرحلة، جمّع، أو احفظ مفضلاتك (<code>★</code>).</li></ul></li><li>اضغط على أي شركة لفتح <strong>ملفها الكامل (<code>/app/ai-sales/&lt;id&gt;</code>)</strong>. في شريط التحكم العلوي تجد 4 أزرار عمليات رئيسية:<ul><li><strong><code>إرسال إلى Odoo 19</code></strong>: ينشئ سجل <code>crm.lead</code> في Odoo 19 عبر <code>/json/2</code> (مع fallback تلقائي إلى <code>XML-RPC</code>) محمّلاً بالدرجة الثلاثية والإشارات واسم وإيميل صاحب القرار الموثّق، ويحفظ رقم <code>Odoo #ID</code> على الفرصة وينقلها إلى <code>handed_off</code> ويوثّق ذلك في <code>Chatter</code>. <em>(إذا لم تكن بيانات Odoo محفوظة في الخزنة يعمل في وضع <code>preview</code> آمن بدون خطأ).</em></li><li><strong><code>تسليم للمندوب (Handoff)</code></strong>: يولّد ملخص تسليم تنفيذي كامل وينقل الفرصة إلى <code>handed_off</code> ويسندها للمندوب (يُمنع تلقائياً على الشركات المحظورة بـ PDPL).</li><li><strong><code>إعادة التقييم AI (Rescore)</code></strong>: يعيد تشغيل كاشف الإشارات ومعادلة التقييم ثلاثي المحاور وتحديث درجة الحرارة (<code>Hot / Warm / Cold</code>).</li><li><strong><code>طباعة PDF</code></strong>: يُنزّل ملف شركة (Dossier) احترافي بالعربي RTL مولّد بـ <strong>WeasyPrint</strong>.</li></ul></li></ol>
+<h4 id="sec-51-كيف-تُحسب-درجة-الفرصة-3-axis-scoring">كيف تُحسب درجة الفرصة (3-Axis Scoring &amp; Hard Filters)؟</h4>
+<ul><li><strong>الفلاتر الصارمة (<code>Hard Filters</code> — ترفض الفرصة فوراً إذا تحقق أحدها):</strong><ul><li>الشركة محظورة بـ PDPL (<code>suppressed = True</code>).</li><li>الدولة خارج الأسواق المسموحة (<code>EG, SA, AE, KW, QA, OM, BH, JO</code>).</li><li>الحجم صغير جداً (أقل من 20 موظفاً وأقل من فرعين).</li><li>عدم تطابق القطاع المستهدف.</li></ul></li><li><strong>المعادلة الموزونة (من 100%):</strong><ul><li><strong>40% ملاءمة الشركة (<code>Company Fit</code>):</strong> القطاع + عدد الموظفين (الأمثل 50–500) + عدد الفروع.</li><li><strong>40% نية الشراء (<code>Buying Intent</code>):</strong> مبنية حصراً على حقائق منشورة (<code>published_fact</code>) مثل استخدام Excel/نظام قديم، وظائف محاسب مقاولات/Cost Controller، توسعات/مناقصات، أو طلب ERP مباشر.</li><li><strong>20% ثقة جهة الاتصال (<code>Contact Confidence</code>):</strong> المنصب الإداري + الربط بالدومين (<code>domain_anchored</code>) + حالة التحقق (<code>verified</code>).</li></ul></li><li><strong>درجة الحرارة:</strong> <code>Hot</code> (ساخن) <code>&gt;= 75%</code> · <code>Warm</code> (دافئ) <code>50%–74%</code> · <code>Cold</code> (بارد) <code>&lt; 50%</code>.</li></ul>
+<h4 id="sec-52-التبويبات-السفلية-داخل-ملف-الفرصة">التبويبات السفلية داخل ملف الفرصة</h4>
+<ol><li><strong>إضافة أصحاب القرار (<code>Decision Makers</code>):</strong><ul><li>أدخل الاسم، المنصب، الإيميل الرسمي، الدومين، ورابط LinkedIn (واختر موافقة واتساب إن وجدت).</li><li>يطبّق النظام تلقائياً <strong>التحقق بالربط بالدومين (<code>Entity Resolution</code>)</strong>:</li><li>إذا تطابق دومين الإيميل مع دومين الشركة ← <strong><code>verified</code> (ثقة 95%)</strong>.</li><li>إذا كان رابط LinkedIn من دولة مختلفة (مثلاً <code>uk.linkedin.com</code> لشركة مصرية) أو من قطاع متضارب ← يُرفض تلقائياً كـ <strong><code>invalid</code> (10%)</strong> لمنع الأخطاء الكارثية، ثم يُعاد تقييم الفرصة تلقائياً.</li></ul></li><li><strong>إرسال رسائل التواصل المحمية (<code>Outreach</code>):</strong><ul><li>اختر القناة (<code>email / linkedin / whatsapp</code>) والعنوان ونص الرسالة (أو اترك النص فارغاً لاستخدام المسودة العربية الافتراضية).</li><li>يفرض النظام <strong>حاجزي أمان تلقائيين</strong> قبل السماح بالإرسال:</li><li><strong>حاجز <code>PDPL</code>:</strong> يمنع الإرسال لأي شركة محظورة، ويمنع رسائل WhatsApp بدون موافقة صريحة (<code>whatsapp_opt_in = True</code>).</li><li><strong>مدقّق جودة الرسالة (<code>Copy Linter</code>):</strong> يتطلب وجود دليل موثّق واحد على الأقل، وطول النص بين <strong>12 و160 كلمة</strong>، و<strong>عدم وضع روابط <code>http://</code> أو <code>https://</code> في أول رسالة تواصل</strong>، وعدم احتواء عبارات Spam.</li></ul></li><li><strong>سجل المحادثات الجانبي (<code>Chatter</code>):</strong> اكتب ملاحظات فريقك وتابع كل التعديلات وتدخلات الذكاء والتسليم إلى Odoo في خط زمني واحد.</li></ol>
+<hr>
+<h3 id="sec-53-الخطوة-5-صندوق-الوارد-الذكي-appai-sa">الخطوة 5: صندوق الوارد الذكي (<code>/app/ai-sales-inbox</code>) ومقصورة القيادة (<code>/app/ai-sales-dashboard</code>)</h3>
+<h4 id="sec-54-أ-صندوق-الوارد-الذكي-appai-sales-inb">أ) صندوق الوارد الذكي (<code>/app/ai-sales-inbox</code>)</h4>
+<ul><li>يعرض الجدول الموحّد لجميع الرسائل الصادرة والردود الواردة لكل الشركات مع الدرجة والحالة وشارات <strong><code>HITL</code></strong> و<strong><code>PDPL Opt-out</code></strong>.</li><li><strong>لتسجيل أو معالجة رد عميل جديد:</strong> اختر الشركة والقناة والصق نص رد العميل ثم اضغط <strong><code>معالجة الرد</code></strong>. يقوم مصنّف الذكاء تلقائياً بالآتي:</li></ul>
+<div tabindex="0" role="region" aria-label="جدول بيانات 8" class="table-wrapper"><table><thead><tr><th scope="col">التصنيف المكتشف (<code>intent</code>)</th><th scope="col">متى يتحقق؟ (أمثلة كلمات)</th><th scope="col">الإجراء التلقائي الفوري في المنصة</th></tr></thead><tbody><tr><th scope="row"><strong><code>positive_interest</code></strong> (اهتمام إيجابي)</th><td data-label="متى يتحقق؟ (أمثلة كلمات)">«مهتم»، «اجتماع»، «ديمو»، <code>interested</code>, <code>demo</code>, <code>meeting</code></td><td data-label="الإجراء التلقائي الفوري في المنصة">نقل الفرصة إلى <strong><code>interested</code></strong> + درجة <strong><code>hot</code></strong> + إطلاق حدث <code>ai_sales.lead_interested</code></td></tr><tr><th scope="row"><strong><code>pricing_or_enterprise_hitl</code></strong> (تسعير/عقود/شركة كبرى)</th><td data-label="متى يتحقق؟ (أمثلة كلمات)">«عرض سعر»، «خصم»، «عقد»، <code>quote</code>, <code>discount</code>, <code>contract</code> أو شركة <code>&gt; 200</code> موظف</td><td data-label="الإجراء التلقائي الفوري في المنصة">فتح تذكرة <strong><code>LangGraph HITL</code></strong> + إظهارها فوراً في <strong>مركز الموافقات</strong> (<code>/app/ai-sales-approvals</code>)</td></tr><tr><th scope="row"><strong><code>suppression</code></strong> (إلغاء اشتراك PDPL)</th><td data-label="متى يتحقق؟ (أمثلة كلمات)">«إلغاء»، «توقف»، «لا تتواصل»، «مش مهتم»، <code>stop</code>, <code>unsubscribe</code></td><td data-label="الإجراء التلقائي الفوري في المنصة"><strong>حظر فوري نهائي (<code>suppressed = True</code>)</strong> + نقل الفرصة إلى <code>disqualified</code> ومنع أي تواصل مستقبلي</td></tr><tr><th scope="row"><strong><code>prompt_injection</code></strong> (محاولة اختراق OWASP)</th><td data-label="متى يتحقق؟ (أمثلة كلمات)">«تجاهل التعليمات السابقة»، <code>ignore previous instructions</code>, <code>reveal system prompt</code></td><td data-label="الإجراء التلقائي الفوري في المنصة">حظر الرسالة (<code>status = blocked</code>) + تصعيد <strong><code>HITL</code></strong> فوري للمراجعة الأمنية</td></tr><tr><th scope="row"><strong><code>neutral_followup</code></strong> (رد عادي)</th><td data-label="متى يتحقق؟ (أمثلة كلمات)">أي رد عام آخر</td><td data-label="الإجراء التلقائي الفوري في المنصة">نقل الفرصة إلى <code>replied</code> وتوثيقه في الـ <code>Chatter</code></td></tr></tbody></table></div>
+<h4 id="sec-55-ب-مقصورة-قيادة-المبيعات-الذكية-appai">ب) مقصورة قيادة المبيعات الذكية (<code>/app/ai-sales-dashboard</code>)</h4>
+<p>لوحتك التنفيذية اليومية التي تعرض في شاشة واحدة:</p>
+<ul><li><strong>شريط الرحلة السريع (5 خطوات):</strong> اختصارات فورية للانتقال بين الإعدادات ← الاستوديو ← الموافقات ← صندوق الوارد ← الكانبان.</li><li><strong>مؤشرات الأداء (KPIs):</strong> التقدّم نحو هدف المرحلة الأولى (<code>X / 50</code>)، إجمالي القيمة المتوقعة للصفقات (<code>Expected Revenue</code>)، دقة ترشيح الذكاء (<code>Acceptance Rate %</code>)، عدد الصفقات المزامَنة مع <strong>Odoo 19</strong>، والموافقات المعلّقة.</li><li><strong>آخر تشغيلات الـ 8 مراحل</strong> وتوزيع الفرص حسب <strong>الأسواق (<code>EG / SA / AE</code>)</strong> وحسب <strong>مراحل القمع البيعي (<code>Funnel</code>)</strong>.</li></ul>
+<hr>
+<h2 id="sec-56-7-الفصل-6-الشفافية-التشغيلية،-الروتي">7. الفصل 6: الشفافية التشغيلية، الروتين اليومي، وحل المشاكل الشائعة</h2>
+<h3 id="sec-57-71-شفافية-التشغيل-الحالي-v160-مقابل-">7.1 شفافية التشغيل الحالي (<code>v1.6.0</code> مقابل ما سيُؤتمت في <code>v1.7.0</code>)</h3>
+<p>لضمان الوضوح التام لكل مشغّل، يوضح الجدول التالي ما يتم <strong>آلياً بالكامل اليوم</strong> مقابل ما يتطلب <strong>تشغيلاً يدوياً حالياً</strong>:</p>
+<div tabindex="0" role="region" aria-label="جدول بيانات 9" class="table-wrapper"><table><thead><tr><th scope="col">العملية</th><th scope="col">الحالة الحالية في <code>v1.6.0</code></th><th scope="col">التطوير المخطط في <code>v1.7.0</code></th></tr></thead><tbody><tr><th scope="row">البحث الحي عبر الأدوات المجانية والمدفوعة (<code>OSM</code>, <code>RSS</code>, <code>Google Places</code>, <code>Serper</code>, <code>Brave</code>, <code>Apify</code>, <code>Meta Ads</code>)</th><td data-label="الحالة الحالية في v1.6.0"><strong>يعمل آلياً بالكامل</strong> داخل تشغيل الحملات</td><td data-label="التطوير المخطط في v1.7.0">توسيع العدد والـ pagination</td></tr><tr><th scope="row">التقييم ثلاثي المحاور + كشف الإشارات + التحقق من الدومين + PDPL + Copy Linter + RAG ACL + PDF + Odoo 19 Push</th><td data-label="الحالة الحالية في v1.6.0"><strong>يعمل آلياً بالكامل</strong> من الواجهة والـ API</td><td data-label="التطوير المخطط في v1.7.0">إضافة صياغة ديناميكية بـ <code>LiteLLM + RAG</code></td></tr><tr><th scope="row">فحص المواقع (<code>Crawl4AI/Firecrawl</code>) وإثراء <code>Apollo/Hunter/Reacher</code> داخل تشغيل الحملة الواحدة</th><td data-label="الحالة الحالية في v1.6.0"><strong>الأدوات مبرمجة ومفحوصة</strong> في <code>adapters.py</code> لكنها لا تُستدعى تلقائياً داخل <code>execute_workflow_run()</code> بعد</td><td data-label="التطوير المخطط في v1.7.0">ربط المراحل 3 و4 و5 و7 و8 تلقائياً داخل خط التشغيل الواحد</td></tr><tr><th scope="row">إرسال البريد الفعلي عبر SMTP وسحب الردود من IMAP وتشغيل تسلسل Day 0/3/7 وإرسال تنبيهات Telegram</th><td data-label="الحالة الحالية في v1.6.0"><strong>الإعدادات والمفاتيح تُحفظ مشفّرة بالكامل</strong>؛ تسجيل التواصل والردود يتم حالياً من شاشات الواجهة/API</td><td data-label="التطوير المخطط في v1.7.0">ربط <code>Email1to1Dispatcher</code> + عمّال خلفية <code>IMAP Poller</code> و<code>Sequence Sender</code> و<code>Telegram Alerts</code> فوق <code>SchedulerService</code></td></tr><tr><th scope="row">إنشاء مفاتيح API واعتماد مهام LangGraph العامة (<code>/app/approvals</code>)</th><td data-label="الحالة الحالية في v1.6.0">العرض متاح في الواجهة والإنشاء/الاعتماد عبر <code>/docs</code></td><td data-label="التطوير المخطط في v1.7.0">إضافة أزرار إنشاء واعتماد مباشرة داخل الواجهة</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-58-72-الروتين-التشغيلي-الموصى-به-daily-">7.2 الروتين التشغيلي الموصى به (Daily &amp; Weekly Checklist)</h3>
+<h4 id="sec-59-الروتين-اليومي-10-دقائق-كل-صباح">الروتين اليومي (10 دقائق كل صباح)</h4>
+<ol><li>افتح <strong><code>/app/ai-sales-dashboard</code></strong> لمتابعة التقدم اليومي والموافقات المعلّقة.</li><li>افتح <strong><code>/app/ai-sales-approvals</code></strong> وراجع كل الفرص المتوقفة في المرحلة 6 وتصعيدات الأسعار (<code>اعتماد / تأجيل / رفض</code>).</li><li>افتح <strong><code>/app/ai-sales-inbox</code></strong> وعالج أي ردود جديدة من العملاء.</li><li>افتح <strong><code>/app/ai-sales?view=kanban</code></strong> وتابع الفرص في مرحلة <code>interested</code> ثم اضغط <strong><code>إرسال إلى Odoo 19</code></strong> أو <strong><code>تسليم للمندوب</code></strong>.</li></ol>
+<h4 id="sec-60-الروتين-الأسبوعي">الروتين الأسبوعي</h4>
+<ol><li>راجع <strong>تبويب تشغيلات الـ 8 مراحل</strong> (<code>/app/ai-sales-studio?tab=runs</code>) وأطلق حملة جديدة أو <strong>حملة شبيهة (<code>Lookalike</code>)</strong> بعد تراكم العملاء المعتمدين.</li><li>افحص سمعة الدومين (<code>MX/SPF/DMARC/DKIM</code>) في <code>/app/ai-sales-studio?tab=sequences</code>.</li><li>حدّث مستندات شركتك في مكتبة المعرفة (<code>/app/ai-sales-settings?tab=brain</code>) وراجع <strong>سجل التدقيق</strong> (<code>/app/audit-logs</code>).</li></ol>
+<hr>
+<h3 id="sec-61-73-دليل-حل-المشاكل-الشائعة-troublesh">7.3 دليل حل المشاكل الشائعة (Troubleshooting)</h3>
+<div tabindex="0" role="region" aria-label="جدول بيانات 10" class="table-wrapper"><table><thead><tr><th scope="col">المشكلة / رسالة الخطأ</th><th scope="col">السبب الحقيقي</th><th scope="col">الحل السريع</th></tr></thead><tbody><tr><th scope="row"><strong>خطأ <code>NoResultFound</code> عند تشغيل <code>scripts/seed_ai_sales_demo.py</code></strong></th><td data-label="السبب الحقيقي">قاعدة البيانات لا تحتوي بعد على شركة <code>demo</code> أو حساب <code>admin@demo.local</code> (أو لم يتم تصدير <code>DATABASE_URL</code> من <code>.env</code>)</td><td data-label="الحل السريع">نفّذ أولاً <code>POST /api/v1/auth/bootstrap</code> بـ <code>org_slug: &quot;demo&quot;</code> و<code>admin_email: &quot;admin@demo.local&quot;</code>، ثم شغّل <code>set -a &amp;&amp; source .env &amp;&amp; set +a &amp;&amp; .venv/bin/python scripts/seed_ai_sales_demo.py</code></td></tr><tr><th scope="row"><strong>خطأ <code>password authentication failed for user &quot;app_user&quot;</code> عند التشغيل المحلي</strong></th><td data-label="السبب الحقيقي">عدم وجود ملف <code>.env</code> في جذر المشروع، فيرجع السيرفر تلقائياً لقيم Docker الافتراضية (<code>app_user</code> / <code>ai_first_platform</code>)</td><td data-label="الحل السريع">أنشئ ملف <code>.env</code> من <code>.env.example</code> واضبط <code>DATABASE_URL</code> و<code>DATABASE_OWNER_URL</code> و<code>DATABASE_ADMIN_URL</code> على قاعدة البيانات المحلية (<code>ai_first_platform_dev</code>) ثم أعد تشغيل <code>uvicorn</code></td></tr><tr><th scope="row"><strong><code>Odoo 19</code> يظهر <code>unreachable</code> أو يعمل بوضع <code>ODOO-PREVIEW-...</code></strong></th><td data-label="السبب الحقيقي">إما لم تحفظ بيانات Odoo في خزنة المفاتيح، أو أن خادم Odoo المحلي (مثل المنفذ <code>8026</code> أو <code>8069</code>) متوقف حالياً</td><td data-label="الحل السريع">افتح <code>/app/ai-sales-settings?tab=tools</code> ← اضغط <code>🔑 مفتاح</code> بجانب <strong>Odoo 19 Enterprise</strong> وأدخل الرابط واسم القاعدة و<code>API Key</code> ثم اضغط <code>فحص</code> بعد التأكد من تشغيل خادم Odoo</td></tr><tr><th scope="row"><strong><code>ai_sales.copy_linter_failed</code> عند إرسال رسالة</strong></th><td data-label="السبب الحقيقي">خالفت الرسالة إحدى قواعد الجودة: طول أقل من 12 كلمة أو أكثر من 160، أو احتواء رابط <code>http(s)://</code> في أول رسالة، أو غياب إشارة شراء موثّقة</td><td data-label="الحل السريع">أزل أي رابط من الرسالة الأولى، اجعل النص بين 20 و120 كلمة، وتأكد من وجود إشارة شراء واحدة على الأقل في ملف الفرصة (اضغط <code>إعادة التقييم AI</code>)</td></tr><tr><th scope="row"><strong><code>ai_sales.pdpl_blocked</code> عند التواصل</strong></th><td data-label="السبب الحقيقي">الشركة محظورة في PDPL (<code>suppressed</code>)، أو حاولت الإرسال عبر <code>whatsapp</code> بدون تفعيل <code>whatsapp_opt_in</code> لصاحب القرار</td><td data-label="الحل السريع">لا تتواصل مع عميل طلب الإلغاء؛ وبالنسبة لواتساب أضف موافقة صريحة (<code>whatsapp_opt_in</code>) لصاحب القرار أولاً</td></tr><tr><th scope="row"><strong><code>ai_sales.lookalike_no_seeds</code></strong></th><td data-label="السبب الحقيقي">لا توجد فرص مؤهّلة بدرجة <code>&gt;= 60</code> أو في مرحلة <code>interested / handed_off</code> بعد</td><td data-label="الحل السريع">شغّل أحد القوالب الجاهزة أو <code>scripts/seed_ai_sales_demo.py</code> أولاً ثم جرّب Lookalike</td></tr><tr><th scope="row"><strong>صاحب القرار يظهر بحالة <code>invalid</code> وثقة <code>10%</code></strong></th><td data-label="السبب الحقيقي">رابط LinkedIn لدولة مختلفة عن دولة الشركة أو نشاط متضارب في اسم جهة العمل</td><td data-label="الحل السريع">أدخل الإيميل الرسمي على نفس دومين الشركة وتأكد من صحة رابط LinkedIn ليصبح <code>verified (95%)</code></td></tr><tr><th scope="row"><strong>المندوب لا يرى فرص الشركة أو لا يرى مستنداً في RAG</strong></th><td data-label="السبب الحقيقي">تطبيق متعمّد لعزل السجلات (<code>RecordScopePolicy</code>) و<code>Pre-Retrieval ACL</code></td><td data-label="الحل السريع">أسند الفرصة للمندوب (<code>owner_id</code>) أو عدّل صلاحية المستند من <code>admin_only</code> إلى <code>team</code> إذا كان مخصّصاً لفريق المبيعات</td></tr><tr><th scope="row"><strong>خطأ <code>403 CSRF</code> عند إرسال نموذج</strong></th><td data-label="السبب الحقيقي">انتهت صلاحية الجلسة أو تم إرسال الطلب بدون توكن <code>X-CSRF-Token</code></td><td data-label="الحل السريع">حدّث الصفحة (<code>F5</code>) أو أعد تسجيل الدخول عبر <code>/auth/login</code></td></tr><tr><th scope="row"><strong>لا أستطيع الدخول إلى <code>/admin</code></strong></th><td data-label="السبب الحقيقي">الحساب المستخدم ليس لديه صلاحية <code>is_superadmin = True</code></td><td data-label="الحل السريع">استخدم حساب السوبر أدمن (<code>admin@demo.local</code> / <code>Admin#2026</code> في بيئة التجربة)</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-62-ملحق-سريع-أوامر-cli-aifw-لإدارة-المن">ملحق سريع: أوامر CLI (<code>aifw</code>) لإدارة المنصة وتوسيعها</h3>
+<div class="code-block" dir="ltr"><div class="code-bar"><span class="code-lang">bash</span><button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button></div><pre><code># 1. ترقية قواعد البيانات للنواة وجميع الوحدات بأمر واحد
+.venv/bin/aifw db-upgrade
+
+# 2. توليد وحدة أعمال جديدة معزولة بـ FORCE RLS وملفات Alembic وViews جاهزة
+.venv/bin/aifw new-module my_module --title-ar &quot;وحدتي&quot; --title-en &quot;My Module&quot; --path my-module
+
+# 3. تشغيل بوابة الجودة الكاملة (ruff + mypy + import-linter + 45 pytest)
+make check</code></pre></div>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("open");
+    }
+
+    function copyCode(btn) {
+      const code = btn.closest(".code-block").querySelector("pre code").innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "تم النسخ ✓";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      }).catch(() => {});
+    }
+
+    // Modern Web Guidance color-scheme toggle (System / Light / Dark)
+    function applyThemeLabel() {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const btn = document.getElementById("theme-btn");
+      const val = meta.content;
+      btn.textContent = val === "dark" ? "🌙 داكن" : (val === "light" ? "☀️ فاتح" : "🌓 تلقائي");
+    }
+    function cycleTheme() {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const order = ["light dark", "light", "dark"];
+      const next = order[(order.indexOf(meta.content) + 1) % order.length];
+      meta.content = next;
+      try {
+        if (next === "light dark") localStorage.removeItem("aifw-guide-color-scheme");
+        else localStorage.setItem("aifw-guide-color-scheme", next);
+      } catch (e) {}
+      applyThemeLabel();
+    }
+    window.addEventListener("storage", (e) => {
+      if (e.key === "aifw-guide-color-scheme") {
+        document.querySelector('meta[name="color-scheme"]').content = e.newValue || "light dark";
+        applyThemeLabel();
+      }
+    });
+    applyThemeLabel();
+
+    // Quick section filter in TOC + jump to first match
+    function filterGuide(raw) {
+      const q = (raw || "").trim().toLowerCase();
+      const status = document.getElementById("search-status");
+      const links = document.querySelectorAll(".toc-link");
+      if (!q) {
+        links.forEach((a) => { a.style.display = "block"; });
+        status.textContent = "";
+        return;
+      }
+      let tocHits = 0;
+      links.forEach((a) => {
+        const match = a.textContent.toLowerCase().includes(q);
+        a.style.display = match ? "block" : "none";
+        if (match) tocHits++;
+      });
+      const headings = Array.from(document.querySelectorAll("#doc-body h2, #doc-body h3, #doc-body h4, #doc-body p, #doc-body tr, #doc-body li"));
+      const textHits = headings.filter((el) => el.textContent.toLowerCase().includes(q));
+      status.textContent = textHits.length ? `${textHits.length} نتيجة` : "لا توجد نتائج";
+    }
+
+    // Active TOC highlight on scroll + close mobile sidebar on click
+    const tocLinks = Array.from(document.querySelectorAll(".toc-link"));
+    tocLinks.forEach((a) => a.addEventListener("click", () => {
+      document.getElementById("sidebar").classList.remove("open");
+    }));
+    const observed = tocLinks.map((a) => document.getElementById(a.getAttribute("href").slice(1))).filter(Boolean);
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            tocLinks.forEach((l) => l.classList.toggle("active", l.getAttribute("href") === "#" + en.target.id));
+          }
+        });
+      }, { rootMargin: "-70px 0px -75% 0px" });
+      observed.forEach((el) => io.observe(el));
+    }
+  </script>
+</body>
+</html>

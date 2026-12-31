@@ -1,0 +1,383 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "AI-First Platform v1.6 Schema (Core + AI Engine + AI Sales FORCE RLS)",
+    "locale": "en",
+    "output": ".archify/erd-platform-v16-20261231-142500/platform-v16-schema.html",
+    "quality_profile": "standard"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "organizations",
+      "label": "organizations",
+      "sublabel": "GLOBAL_TABLES allowlist",
+      "tag": "Global Identity",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "slug", "type": "varchar(80)", "key": "uk" },
+        { "name": "name", "type": "varchar(160)" },
+        { "name": "default_locale", "type": "varchar(16)" },
+        { "name": "ai_monthly_budget_usd", "type": "numeric(10,2)" },
+        { "name": "is_active", "type": "boolean" }
+      ],
+      "detail": "Source: framework/security/models.py:22-45"
+    },
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "GLOBAL_TABLES allowlist",
+      "tag": "Global Identity",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "email", "type": "varchar(255)", "key": "uk" },
+        { "name": "full_name", "type": "varchar(160)" },
+        { "name": "password_hash", "type": "text" },
+        { "name": "is_superadmin", "type": "boolean" },
+        { "name": "is_active", "type": "boolean" }
+      ],
+      "detail": "Source: framework/security/models.py:48-70"
+    },
+    {
+      "id": "memberships",
+      "label": "memberships",
+      "sublabel": "Multi-Company Roles",
+      "tag": "Global Identity",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "org_id", "type": "uuid", "key": "fk", "references": "organizations.id" },
+        { "name": "role", "type": "varchar(64)" },
+        { "name": "is_active", "type": "boolean" }
+      ],
+      "detail": "Source: framework/security/models.py:73-96"
+    },
+    {
+      "id": "tenant_secrets",
+      "label": "tenant_secrets",
+      "sublabel": "MultiFernet Vault + RLS",
+      "tag": "Tenant Security",
+      "row": 3,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "namespace", "type": "varchar(64)" },
+        { "name": "secret_key", "type": "varchar(80)" },
+        { "name": "ciphertext", "type": "text" }
+      ],
+      "detail": "Source: framework/security/models.py:135-160"
+    },
+    {
+      "id": "core_automation_rules",
+      "label": "core_automation_rules",
+      "sublabel": "P1 Event Rules + RLS",
+      "tag": "Core Engine",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "name", "type": "varchar(180)" },
+        { "name": "trigger_event", "type": "varchar(120)" },
+        { "name": "action_type", "type": "varchar(32)" },
+        { "name": "run_count", "type": "integer" }
+      ],
+      "detail": "Source: framework/runtime/automation_models.py:31-51"
+    },
+    {
+      "id": "core_scheduled_jobs",
+      "label": "core_scheduled_jobs",
+      "sublabel": "SKIP LOCKED Cron + RLS",
+      "tag": "Core Engine",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "name", "type": "varchar(180)" },
+        { "name": "schedule_type", "type": "varchar(32)" },
+        { "name": "next_run_at", "type": "timestamptz" }
+      ],
+      "detail": "Source: framework/runtime/automation_models.py:72-92"
+    },
+    {
+      "id": "core_chatter_messages",
+      "label": "core_chatter_messages",
+      "sublabel": "Chatter + Tracking + RLS",
+      "tag": "Core Engine",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "model_name", "type": "varchar(120)" },
+        { "name": "record_id", "type": "varchar(64)" },
+        { "name": "message_type", "type": "varchar(32)" }
+      ],
+      "detail": "Source: framework/runtime/automation_models.py:12-28"
+    },
+    {
+      "id": "rag_chunks",
+      "label": "rag_chunks",
+      "sublabel": "pgvector HNSW + Pre-ACL",
+      "tag": "AI Engine",
+      "row": 3,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "document_id", "type": "uuid" },
+        { "name": "allowed_roles_json", "type": "jsonb" },
+        { "name": "embedding", "type": "vector(128)" }
+      ],
+      "detail": "Source: framework/ai/models.py:47-62"
+    },
+    {
+      "id": "mod_ai_sales_campaigns",
+      "label": "mod_ai_sales_campaigns",
+      "sublabel": "8-Stage ICP + FORCE RLS",
+      "tag": "AI Sales Module",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "code", "type": "varchar(64)" },
+        { "name": "name", "type": "varchar(180)" },
+        { "name": "sector", "type": "varchar(32)" },
+        { "name": "autonomy_mode", "type": "varchar(32)" },
+        { "name": "workflow_config_json", "type": "jsonb" }
+      ],
+      "detail": "Source: modules/ai_sales/models.py:12-45"
+    },
+    {
+      "id": "mod_ai_sales_leads",
+      "label": "mod_ai_sales_leads",
+      "sublabel": "3-Axis + Odoo + FORCE RLS",
+      "tag": "AI Sales Module",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "campaign_id", "type": "uuid", "key": "fk", "references": "mod_ai_sales_campaigns.id" },
+        { "name": "company_name", "type": "varchar(180)" },
+        { "name": "stage", "type": "varchar(32)" },
+        { "name": "total_score", "type": "integer" },
+        { "name": "approval_status", "type": "varchar(32)" },
+        { "name": "odoo_lead_id", "type": "varchar(64)" },
+        { "name": "owner_id", "type": "uuid", "key": "fk", "references": "users.id" }
+      ],
+      "detail": "Source: modules/ai_sales/models.py:48-92"
+    },
+    {
+      "id": "mod_ai_sales_workflow_runs",
+      "label": "mod_ai_sales_workflow_runs",
+      "sublabel": "8-Stage Telemetry + RLS",
+      "tag": "AI Sales Module",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "campaign_id", "type": "uuid", "key": "fk", "references": "mod_ai_sales_campaigns.id" },
+        { "name": "status", "type": "varchar(32)" },
+        { "name": "current_stage", "type": "integer" },
+        { "name": "steps_json", "type": "jsonb" }
+      ],
+      "detail": "Source: modules/ai_sales/models.py:139-160"
+    },
+    {
+      "id": "mod_ai_sales_sequences",
+      "label": "mod_ai_sales_sequences",
+      "sublabel": "Day 0/3/7 Drip + RLS",
+      "tag": "AI Sales Module",
+      "row": 3,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "campaign_id", "type": "uuid", "key": "fk", "references": "mod_ai_sales_campaigns.id" },
+        { "name": "name", "type": "varchar(180)" },
+        { "name": "channel", "type": "varchar(32)" },
+        { "name": "enrolled_count", "type": "integer" }
+      ],
+      "detail": "Source: modules/ai_sales/models.py:163-179"
+    },
+    {
+      "id": "mod_ai_sales_decision_makers",
+      "label": "mod_ai_sales_decision_makers",
+      "sublabel": "Domain-Anchored + RLS",
+      "tag": "AI Sales Module",
+      "row": 0,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "lead_id", "type": "uuid", "key": "fk", "references": "mod_ai_sales_leads.id" },
+        { "name": "full_name", "type": "varchar(160)" },
+        { "name": "official_email", "type": "varchar(255)" },
+        { "name": "domain_anchored", "type": "boolean" },
+        { "name": "verification_status", "type": "varchar(32)" }
+      ],
+      "detail": "Source: modules/ai_sales/models.py:95-115"
+    },
+    {
+      "id": "mod_ai_sales_outreach",
+      "label": "mod_ai_sales_outreach",
+      "sublabel": "PDPL Inbox/Outbox + RLS",
+      "tag": "AI Sales Module",
+      "row": 1,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "lead_id", "type": "uuid", "key": "fk", "references": "mod_ai_sales_leads.id" },
+        { "name": "direction", "type": "varchar(16)" },
+        { "name": "channel", "type": "varchar(16)" },
+        { "name": "status", "type": "varchar(32)" },
+        { "name": "hitl_thread_id", "type": "varchar(160)" }
+      ],
+      "detail": "Source: modules/ai_sales/models.py:118-136"
+    },
+    {
+      "id": "mod_ai_sales_settings",
+      "label": "mod_ai_sales_settings",
+      "sublabel": "Feature Flags + Brain + RLS",
+      "tag": "AI Sales Module",
+      "row": 2,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "feature_flags_json", "type": "jsonb" },
+        { "name": "disabled_adapters_json", "type": "jsonb" },
+        { "name": "company_profile_json", "type": "jsonb" },
+        { "name": "alert_settings_json", "type": "jsonb" }
+      ],
+      "detail": "Source: modules/ai_sales/models.py:182-203"
+    },
+    {
+      "id": "mod_ai_sales_pdpl_registry",
+      "label": "mod_ai_sales_pdpl_registry",
+      "sublabel": "Opt-In / Suppression + RLS",
+      "tag": "AI Sales Module",
+      "row": 3,
+      "col": 3,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "org_id", "type": "uuid" },
+        { "name": "contact_identifier", "type": "varchar(255)" },
+        { "name": "channel", "type": "varchar(16)" },
+        { "name": "status", "type": "varchar(16)" }
+      ],
+      "detail": "Source: modules/ai_sales/models.py:206-217"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "mem_user",
+      "from": "memberships",
+      "to": "users",
+      "label": "user FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at framework/security/models.py:78"
+    },
+    {
+      "id": "mem_org",
+      "from": "memberships",
+      "to": "organizations",
+      "label": "org FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at framework/security/models.py:79"
+    },
+    {
+      "id": "lead_camp",
+      "from": "mod_ai_sales_leads",
+      "to": "mod_ai_sales_campaigns",
+      "label": "campaign FK",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "detail": "Verified at modules/ai_sales/models.py:55"
+    },
+    {
+      "id": "run_camp",
+      "from": "mod_ai_sales_workflow_runs",
+      "to": "mod_ai_sales_campaigns",
+      "label": "run FK",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "detail": "Verified at modules/ai_sales/models.py:145"
+    },
+    {
+      "id": "seq_camp",
+      "from": "mod_ai_sales_sequences",
+      "to": "mod_ai_sales_campaigns",
+      "label": "sequence FK",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "detail": "Verified at modules/ai_sales/models.py:169"
+    },
+    {
+      "id": "dm_lead",
+      "from": "mod_ai_sales_decision_makers",
+      "to": "mod_ai_sales_leads",
+      "label": "One2many FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at modules/ai_sales/models.py:101"
+    },
+    {
+      "id": "out_lead",
+      "from": "mod_ai_sales_outreach",
+      "to": "mod_ai_sales_leads",
+      "label": "One2many FK",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "detail": "Verified at modules/ai_sales/models.py:124"
+    },
+    {
+      "id": "lead_owner",
+      "from": "mod_ai_sales_leads",
+      "to": "users",
+      "label": "Many2one owner",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "detail": "Verified at modules/ai_sales/models.py:86"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "100% FORCE RLS Guard Across All 8 AI Sales Tables",
+      "items": [
+        "Every core & module table enforces PostgreSQL ENABLE + FORCE RLS verified by test_ci_rls_coverage_guard.",
+        "tenant_secrets stores MultiFernet-encrypted keys for all 20 AI Sales adapters & Odoo 19 per org_id."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Independent Multi-Branch Alembic Migrations",
+      "items": [
+        "Core (0001..0006), contacts_demo (contacts_0001..0003), and ai_sales (ai_sales_0001..0004) upgrade cleanly via aifw db-upgrade."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "db29487c-6a43-40f3-b4ec-8ff1a4c7f9a7",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-v16-20261231-142500/candidate.json",
+  "output": "/home/ahmed/projects/ai_first_platform/.archify/erd-platform-v16-20261231-142500/platform-v16-schema.html",
+  "specification": {
+    "sha256": "db8089f45779fa5294dc986bb160e4ddd3c0136f2b6186d4ec65f6e43e40dd5f",
+    "bytes": 13396
+  },
+  "artifact": {
+    "sha256": "f68d7909f7369ad97543db545cb27e581c1bf2754d7020fc7cc2d2bedca25df4",
+    "bytes": 929732
+  }
+}
