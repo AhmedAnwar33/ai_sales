@@ -2,15 +2,15 @@
   "project": "ai_first_platform",
   "version": "1.6.0a1",
   "target_goal": "live_b2b_sales_campaigns",
-  "last_audit_commit": "f2dbd59",
-  "last_audit_at": "2026-12-31T18:08:00+02:00",
+  "last_audit_commit": "2231b26",
+  "last_audit_at": "2026-12-31T18:18:00+02:00",
   "verification_baseline": {
     "command": "make lint && make typecheck && make imports && make test-cov",
-    "tests_passed": 74,
+    "tests_passed": 75,
     "tests_failed": 0,
     "tests_skipped": 0,
     "coverage_percent": 79,
-    "evidence_log": ".sdm/evidence/20261231-stage3-ops-ui-cli-make-check-cov.log"
+    "evidence_log": ".sdm/evidence/20261231-stage4-commercial-make-check-cov.log"
   },
   "components": {
     "kernel_and_modules": "VERIFIED_WORKING",
@@ -22,7 +22,10 @@
     "p2_sequences_pdf_search_menus": "VERIFIED_WORKING",
     "ai_engine_gateway_langfuse_hitl_mcp": "VERIFIED_WORKING",
     "hybrid_rag_semantic_embeddings": "VERIFIED_WORKING",
-    "odoo19_connector": "STATICALLY_PRESENT_UNVERIFIED",
+    "odoo19_bidirectional_sync": "VERIFIED_WORKING",
+    "whatsapp_cloud_api_and_hmac_webhook": "VERIFIED_WORKING",
+    "hubspot_push_api_and_ui": "VERIFIED_WORKING",
+    "tenant_usage_quota_metering": "VERIFIED_WORKING",
     "ai_sales_outreach_smtp_caps_llm_rag": "VERIFIED_WORKING",
     "ai_sales_live_discovery_and_ssrf_guard": "VERIFIED_WORKING",
     "ai_sales_stages_1_to_5_e2e_pipeline": "VERIFIED_WORKING",

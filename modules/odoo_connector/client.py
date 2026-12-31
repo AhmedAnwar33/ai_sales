@@ -87,14 +87,17 @@ class OdooConnectorClient:
             if not uid:
                 raise AppError("odoo.xmlrpc_auth_failed", status_code=401)
             models = xmlrpc.client.ServerProxy(f"{self._clean_base}/xmlrpc/2/object", allow_none=True)
-            vals = payload.get("vals_list") or [payload]
+            if method == "create":
+                vals = payload.get("vals_list") or [payload]
+                return models.execute_kw(self.config.database, uid, self.config.api_key, model, method, [vals])
+            if method == "read":
+                ids = payload.get("ids") or []
+                fields_list = payload.get("fields") or ["id", "name"]
+                return models.execute_kw(
+                    self.config.database, uid, self.config.api_key, model, method, [ids], {"fields": fields_list}
+                )
             return models.execute_kw(
-                self.config.database,
-                uid,
-                self.config.api_key,
-                model,
-                method,
-                [vals] if method == "create" else [payload],
+                self.config.database, uid, self.config.api_key, model, method, [payload]
             )
 
         return await asyncio.to_thread(_sync_rpc)
@@ -111,3 +114,18 @@ class OdooConnectorClient:
         if isinstance(data, dict) and "id" in data:
             return str(data["id"])
         return str(data)
+
+    async def read_crm_leads(self, external_ids: list[int]) -> tuple[list[dict[str, Any]], str]:
+        """Read live crm.lead stage/probability/revenue states back from Odoo 19 (/json/2 or XML-RPC)."""
+        if not external_ids:
+            return [], "noop"
+        data, protocol = await self.call_model(
+            "crm.lead",
+            "read",
+            payload={
+                "ids": external_ids,
+                "fields": ["id", "name", "stage_id", "probability", "expected_revenue", "active"],
+            },
+        )
+        rows = data if isinstance(data, list) else []
+        return [dict(r) for r in rows if isinstance(r, dict)], protocol

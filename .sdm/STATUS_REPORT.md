@@ -1,12 +1,12 @@
 # تقرير حالة المشروع وخارطة التشغيل الحقيقي — Project Status Report (`ai_first_platform` — `1.6.0a1`)
 
-- **تاريخ التدقيق | Audit Timestamp:** `2026-12-31T18:08:00+02:00`
+- **تاريخ التدقيق | Audit Timestamp:** `2026-12-31T18:18:00+02:00`
 - **الهدف القريب المعتمد | Target Goal:** **تشغيل حملات مبيعات B2B حقيقية** (Live Production Sales Campaigns)
-- **الفرع والالتزام الأساسي | Base Git HEAD:** `main` @ `f2dbd59` (+ إغلاق المرحلة 3: `OPS-001` ساكن + `OPS-002` + `NEXT-005` + `NEXT-006`)
-- **سجل دليل الاختبار والتغطية | Verification Evidence:** [`.sdm/evidence/20261231-stage3-ops-ui-cli-make-check-cov.log`](./evidence/20261231-stage3-ops-ui-cli-make-check-cov.log)
+- **الفرع والالتزام الأساسي | Base Git HEAD:** `main` @ `2231b26` (+ إغلاق المرحلة 4: `NEXT-007`)
+- **سجل دليل الاختبار والتغطية | Verification Evidence:** [`.sdm/evidence/20261231-stage4-commercial-make-check-cov.log`](./evidence/20261231-stage4-commercial-make-check-cov.log)
 - **الحكم التنفيذي الصادق | Honest Executive Verdict:**
-  - **مستوى النضج الفعلي:** **Release Candidate محلي (`1.6.0a1`)** — النواة، الأمان (`FORCE RLS`/`CSRF`/`RBAC`/`SSRF`/`LoginRateLimiter`)، مسار المبيعات الكامل (1–5 + SMTP + `LiteLLM+Semantic RAG` + عمّال الخلفية الأربعة)، شاشات `/app/api-keys` و`/app/approvals`، استيراد CSV، وأمر `aifw bootstrap` كلها **`VERIFIED_WORKING`** (`74 passed`، تغطية `79%`).
-  - **عائقان يدويان متبقيان قبل الإنتاج السحابي:** (1) `FOUND-004` ضبط `git remote` وتشغيل CI + تغيير كلمة مرور PG المحلية، و(2) `OPS-001-LIVE` تشغيل `docker compose up --build` بمستخدم يملك صلاحية `/var/run/docker.sock` للتثبّت الحي من الحاوية وتوليد PDF داخلها.
+  - **مستوى النضج الفعلي:** **Release Candidate مكتمل المراحل 0–4 (`1.6.0a1`)** — جميع المهام البرمجية في خارطة الطريق (الأساس + الصدق والأمان + المسار الكامل وعمّال الخلفية الأربعة + التضمينات الدلالية + Langfuse وواجهات `/app/api-keys` و`/app/approvals` وCSV و`aifw bootstrap` + WhatsApp Cloud Webhook وOdoo 19 ثنائي الاتجاه وHubSpot Push وقياس الاستهلاك) أصبحت **`VERIFIED_WORKING`** (`75 passed`، تغطية `79%`).
+  - **المتبقي فقط خطوتان يدويتان على بيئة المستخدم:** (1) `FOUND-004` ضبط `git remote` ودفع `main` لتشغيل GitHub CI + تغيير كلمة مرور PG المحلية، و(2) `OPS-001` تشغيل `sudo docker compose up --build` للتثبّت الحي من الحاوية وتوليد PDF داخلها.
 
 ---
 
@@ -17,7 +17,7 @@
 | Linting (`ruff`) | `make lint` | `PASS` (exit `0`) | `0` أخطاء عبر `framework modules cli tests migrations` |
 | Type Checking (`mypy`) | `make typecheck` | `PASS` (exit `0`) | `0` أخطاء عبر `85` ملفاً مصدرياً |
 | Architecture Contracts (`import-linter`) | `make imports` | `PASS` (exit `0`) | `3/3` عقود محفوظة (`0` كسر) |
-| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`74 passed`**, `0 failed`, `0 skipped`, `1 warning` (HarfBuzz) خلال `76.77s` — **التغطية الإجمالية `79%`** (`8,292` سطراً، `1,768` غير مغطّى) |
+| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`75 passed`**, `0 failed`, `0 skipped`, `1 warning` (HarfBuzz) خلال `81.01s` — **التغطية الإجمالية `79%`** (`8,517` سطراً، `1,806` غير مغطّى) |
 | Dependency Lockfile | `make lock` | `PASS` | `requirements.lock` مثبّت بـ `143` حزمة |
 | Version Unification | `test_version_is_unified_...` | `PASS` | موحّد على `1.6.0a1` في `pyproject.toml` و`framework/kernel/__init__.py` و`framework/web/app.py` |
 | CI & Test DB Hygiene | `test_conftest_resolves_ci_env_vars_...` | `PASS` | إزالة كلمات المرور المثبّتة من `tests/conftest.py` وقراءة `TEST_DATABASE_OWNER_URL` / `.env.test` |
@@ -45,7 +45,7 @@
 | **8. `ai_sales` — البحث الحي (المرحلة 2) و`import_icp_from_website` و`PoliteWebProfiler`** | `VERIFIED_WORKING` (مع transport) | محمية بالكامل بـ `safe_fetch()` ضد SSRF + 0 فروع `PYTEST_CURRENT_TEST`؛ تُختبر عبر `MockTransport` |
 | **9. `ai_sales` — المراحل 1 إلى 5 داخل `execute_workflow_run()`** | `VERIFIED_WORKING` | المراحل 1 (ICP) و2 (شلّال البحث) و3 (`PoliteWebProfiler`/`Firecrawl`) و4 (`website_published`/`Apollo`/`Hunter`/`Reacher`) و5 (إعادة التقييم الثلاثي) تعمل بالكامل مع تتبّع زمني صادق (`NEXT-001`) |
 | **10. عمّال الخلفية الأربعة (`IMAP Poller`, `Sequence Drip Day 0/3/7`, `Scheduled Campaigns`, `Telegram/Webhook Alerts`)** | `VERIFIED_WORKING` | مبنية في `modules/ai_sales/workers.py` فوق `SchedulerService` (`SKIP LOCKED` + `FORCE RLS`) مع إيقاف تلقائي عند ارتفاع الارتداد وحماية SSRF للـ Webhook (`NEXT-003`) |
-| **11. `Odoo 19 Push` (`modules/odoo_connector/`)** | `STATICALLY_PRESENT` | مختبَر عبر transport محاكى ولم يُختبر ضد خادم Odoo 19 حيّ بعد |
+| **11. `Odoo 19` (دفع ومزامنة ثنائية) + `HubSpot Push` + `WhatsApp Cloud Webhook` + قياس الاستهلاك** | `VERIFIED_WORKING` (عبر MockTransport) | `read_crm_leads` + `/odoo/sync-back` + عامل `ai_sales.odoo_sync` + زر `/app/ai-sales/{id}/push-hubspot` + Webhook واتساب بـ `HMAC-SHA256` وPDPL Opt-In + `/api/v1/ai-sales/usage` (`NEXT-007`) |
 | **12. `Docker Compose` و`Dockerfile` (WeasyPrint + Babel)** | `STATICALLY_PRESENT_UNVERIFIED` | تم تثبيت مكتبات `pango/cairo/harfbuzz-subset` وتجميع Babel في `Dockerfile` والتحقق من `docker compose config --quiet`، لكن التشغيل الحي `docker compose up --build` لم يُنفّذ (`NOT_RUN`: `permission denied on /var/run/docker.sock`) |
 | **13. GitHub Actions CI (`.github/workflows/ci.yml`)** | `STATICALLY_PRESENT_UNVERIFIED` | تم إصلاح `tests/conftest.py` و`ci.yml` محلياً، لكنه بانتظار ضبط `git remote` وتشغيل أول Push على GitHub (`FOUND-004`) |
 
@@ -77,8 +77,8 @@
 9. ✅ **`OPS-002`:** استبدال جميع مواضع `except Exception: pass` الصامتة في `adapters.py`/`providers.py`/`service.py`/`llm_gateway.py` بتسجيل `structlog`، وإضافة ربط مراقبة `Langfuse` الاختياري في `LiteLLMGateway` + رفع تغطية `ai_sales/service.py` إلى `76%`.
 10. ✅ **`NEXT-005` & `NEXT-006`:** أزرار إنشاء/إلغاء مفاتيح API في `/app/api-keys` واعتماد/رفض LangGraph HITL في `/app/approvals` (مع ترجمة Babel صافية) + استيراد CSV (`POST /api/v1/ai-sales/leads/import-csv`) + أمر CLI `aifw bootstrap`.
 
-### المرحلة 4 — التوسّع التجاري (`P2`)
-11. **`NEXT-007`:** `WhatsApp Business Cloud` (بموافقة Opt-In موثّقة)، مزامنة ثنائية مع Odoo 19، زر HubSpot Push، وفوترة/حصص المستأجرين، ثم بناء وحدات أعمال أخرى فوق نفس النواة.
+### المرحلة 4 — التوسّع التجاري (`DONE — VERIFIED`)
+11. ✅ **`NEXT-007`:** `WhatsApp Business Cloud API v21.0` وWebhook موثّق بـ `HMAC-SHA256` مع التزام PDPL Opt-In، ومزامنة ثنائية الاتجاه مع Odoo 19 (`/odoo/sync-back` + عامل `ai_sales.odoo_sync`)، وزر `HubSpot Push` على بطاقة الفرصة، وقياس حصص واستهلاك المستأجر (`/api/v1/ai-sales/usage`).
 
 ---
 

@@ -139,6 +139,7 @@ class AISalesService:
         llm_gateway: LiteLLMGateway | None = None,
         rag_service: HybridRAGService | None = None,
         smtp_factory: Callable[[str, int], Any] | None = None,
+        http_transport: Any | None = None,
     ) -> None:
         self._sf = session_factory
         self._bus = event_bus
@@ -149,6 +150,7 @@ class AISalesService:
         self._llm_gateway = llm_gateway
         self._rag_service = rag_service
         self._smtp_factory = smtp_factory
+        self._http_transport = http_transport
 
     @staticmethod
     def _serialize_campaign(row: SalesCampaign) -> dict[str, Any]:
@@ -837,8 +839,16 @@ class AISalesService:
             return await LinkedInAssistedAdapter().send(to_profile=str(lead.get("domain") or ""), body_text=body)
         if channel == "whatsapp":
             has_optin = any(dm.get("whatsapp_opt_in") for dm in lead["decision_makers"])
-            return await WhatsAppOptInAdapter().send(
-                phone=str(lead["decision_makers"][0].get("phone") or "") if lead["decision_makers"] else "",
+            phone = next(
+                (str(dm.get("phone") or "").strip() for dm in lead["decision_makers"] if dm.get("phone")),
+                "",
+            )
+            return await WhatsAppOptInAdapter(
+                access_token=str(secrets.get("whatsapp_token") or ""),
+                phone_number_id=str(secrets.get("whatsapp_phone_number_id") or ""),
+                transport=self._http_transport,
+            ).send(
+                phone=phone,
                 body_text=body,
                 consent_verified=has_optin,
             )

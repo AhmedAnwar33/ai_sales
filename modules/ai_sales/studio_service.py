@@ -28,6 +28,7 @@ from modules.ai_sales.adapters import (
     BYOKHunterProvider,
     FirecrawlJSProfilerAdapter,
     GooglePlacesProvider,
+    HubSpotCRMAdapter,
     IndexedSocialIntentProvider,
     MetaAdLibraryProvider,
     PoliteWebProfilerAdapter,
@@ -1131,6 +1132,137 @@ class AISalesStudioService:
                 )
             )
         return {"lead_id": str(lead_id), "odoo_lead_id": external_id, "mode": mode}
+
+    async def sync_leads_from_odoo(
+        self,
+        *,
+        actor: OrgContext,
+        auth_service: AuthService | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+        xmlrpc_executor: Any | None = None,
+    ) -> dict[str, Any]:
+        """Bidirectional Odoo 19 sync: reads stage/probability/revenue updates back into `SalesLead`."""
+        cfg = await self._resolve_odoo_config(actor.org_id, auth_service)
+        if cfg is None:
+            return {"status": "not_configured", "synced_count": 0, "updated": []}
+
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            rows = (
+                await session.execute(select(SalesLead).where(SalesLead.odoo_lead_id != ""))
+            ).scalars().all()
+            id_map: dict[int, UUID] = {}
+            for r in rows:
+                raw_ext = str(r.odoo_lead_id or "").strip()
+                if raw_ext.isdigit():
+                    id_map[int(raw_ext)] = r.id
+
+        if not id_map:
+            return {"status": "noop", "synced_count": 0, "updated": []}
+
+        client = OdooConnectorClient(cfg, transport=transport, xmlrpc_executor=xmlrpc_executor)
+        odoo_rows, protocol = await client.read_crm_leads(sorted(id_map.keys()))
+
+        updated: list[dict[str, Any]] = []
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            for item in odoo_rows:
+                ext_id = int(item.get("id") or 0)
+                lead_uuid = id_map.get(ext_id)
+                if lead_uuid is None:
+                    continue
+                rec = (await session.execute(select(SalesLead).where(SalesLead.id == lead_uuid))).scalar_one_or_none()
+                if rec is None:
+                    continue
+                prob = float(item.get("probability") or 0.0)
+                is_active = bool(item.get("active", True))
+                exp_rev = item.get("expected_revenue")
+                if exp_rev is not None and float(exp_rev) > 0:
+                    rec.expected_revenue = int(float(exp_rev))
+                new_stage = rec.stage
+                if prob >= 100.0:
+                    new_stage = "handed_off"
+                    rec.temperature = "hot"
+                elif not is_active and prob <= 0.0:
+                    new_stage = "disqualified"
+                    rec.temperature = "disqualified"
+                elif prob >= 50.0 and rec.stage in {"discovered", "enriched", "scored", "outreach_sent"}:
+                    new_stage = "interested"
+                rec.stage = new_stage
+                updated.append(
+                    {
+                        "lead_id": str(lead_uuid),
+                        "odoo_lead_id": str(ext_id),
+                        "stage": new_stage,
+                        "probability": prob,
+                        "expected_revenue": rec.expected_revenue,
+                    }
+                )
+
+        if self._chatter is not None:
+            for upd in updated:
+                await self._chatter.post_message(
+                    org_id=actor.org_id,
+                    model_name="ai_sales.lead",
+                    record_id=upd["lead_id"],
+                    author_id=actor.user_id,
+                    author_name="Odoo 19 Bidirectional Sync",
+                    body=f"Synced from Odoo 19 #{upd['odoo_lead_id']} ({protocol}): stage={upd['stage']}, prob={upd['probability']}%, rev={upd['expected_revenue']}",
+                    message_type="ai_note",
+                )
+        return {"status": "completed", "protocol": protocol, "synced_count": len(updated), "updated": updated}
+
+    async def push_lead_to_hubspot(
+        self,
+        *,
+        actor: OrgContext,
+        lead_id: UUID,
+        auth_service: AuthService | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> dict[str, Any]:
+        """Push an enriched B2B opportunity to HubSpot CRM Deals API using Vault token."""
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            lead = (await session.execute(select(SalesLead).where(SalesLead.id == lead_id))).scalar_one_or_none()
+            if lead is None:
+                raise AppError("ai_sales.lead_not_found", status_code=404)
+            deal_name = f"{lead.company_name} ({lead.code or lead.sector})"
+            description = (
+                f"AI Score: {lead.total_score}% | Sector: {lead.sector} | Domain: {lead.domain} | "
+                f"ERP: {lead.current_erp} | Expected Revenue: {lead.expected_revenue}"
+            )
+
+        secrets = await AISalesSettingsService(self._sf).load_provider_secrets(actor.org_id, auth_service)
+        adapter = HubSpotCRMAdapter(
+            access_token=str(secrets.get("hubspot_access_token") or ""),
+            transport=transport,
+        )
+        res = await adapter.create_deal(deal_name=deal_name, description=description)
+        ext_id = str(res.get("external_id") or "")
+        mode = str(res.get("mode") or "preview")
+
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            rec = (await session.execute(select(SalesLead).where(SalesLead.id == lead_id))).scalar_one()
+            tag = f"[HubSpot Deal #{ext_id}]"
+            if tag not in (rec.notes or ""):
+                rec.notes = f"{(rec.notes or '').strip()}\n{tag}".strip()
+
+        if self._chatter is not None:
+            await self._chatter.post_message(
+                org_id=actor.org_id,
+                model_name="ai_sales.lead",
+                record_id=str(lead_id),
+                author_id=actor.user_id,
+                author_name="HubSpot CRM Sync",
+                body=f"HubSpot deal sync ({mode}) -> #{ext_id}",
+                message_type="ai_note",
+            )
+        if self._bus is not None:
+            await self._bus.publish(
+                DomainEvent(
+                    name="ai_sales.lead.pushed_to_hubspot",
+                    org_id=actor.org_id,
+                    payload={"lead_id": str(lead_id), "hubspot_deal_id": ext_id, "mode": mode},
+                )
+            )
+        return {"lead_id": str(lead_id), "hubspot_deal_id": ext_id, "mode": mode}
 
     async def rescore_lead(self, *, actor: OrgContext, lead_id: UUID) -> dict[str, Any]:
         """Re-runs 12-signal detection and 3-Axis AI Scoring on an existing SalesLead."""

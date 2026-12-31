@@ -87,6 +87,7 @@ def _get_service(request: Request) -> AISalesService:
         llm_gateway=getattr(request.app.state, "llm_gateway", None),
         rag_service=getattr(request.app.state, "rag_service", None),
         smtp_factory=getattr(request.app.state, "ai_sales_test_smtp_factory", None),
+        http_transport=getattr(request.app.state, "ai_sales_test_transport", None),
     )
 
 

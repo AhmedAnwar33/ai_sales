@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, Request, Response
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi import APIRouter, Depends, Form, Query, Request, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from framework.i18n.catalogs import I18nService
@@ -31,6 +31,7 @@ from modules.ai_sales.workers import (
     AISalesCampaignSchedulerBridge,
     AISalesImapPollerWorker,
     AISalesSequenceDripWorker,
+    AISalesWhatsAppWebhookHandler,
 )
 
 studio_api_router = APIRouter(prefix="/api/v1/ai-sales", tags=["AI Sales Studio"])
@@ -129,6 +130,7 @@ def _get_base(request: Request) -> AISalesService:
         llm_gateway=getattr(request.app.state, "llm_gateway", None),
         rag_service=getattr(request.app.state, "rag_service", None),
         smtp_factory=getattr(request.app.state, "ai_sales_test_smtp_factory", None),
+        http_transport=getattr(request.app.state, "ai_sales_test_transport", None),
     )
 
 
@@ -302,6 +304,88 @@ async def push_lead_odoo_api(
         auth_service=request.app.state.auth_service,
         transport=getattr(request.app.state, "odoo_test_transport", None),
         xmlrpc_executor=getattr(request.app.state, "odoo_test_xmlrpc_executor", None),
+    )
+
+
+@studio_api_router.post("/odoo/sync-back")
+async def sync_leads_from_odoo_api(
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "write")),
+) -> dict[str, Any]:
+    return await _get_studio(request).sync_leads_from_odoo(
+        actor=ctx,
+        auth_service=request.app.state.auth_service,
+        transport=getattr(request.app.state, "odoo_test_transport", None),
+        xmlrpc_executor=getattr(request.app.state, "odoo_test_xmlrpc_executor", None),
+    )
+
+
+@studio_api_router.post("/leads/{lead_id}/push-hubspot")
+async def push_lead_hubspot_api(
+    lead_id: str,
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "handoff")),
+) -> dict[str, Any]:
+    return await _get_studio(request).push_lead_to_hubspot(
+        actor=ctx,
+        lead_id=_parse_uuid(lead_id),
+        auth_service=request.app.state.auth_service,
+        transport=getattr(request.app.state, "ai_sales_test_transport", None),
+    )
+
+
+@studio_api_router.get("/usage")
+async def tenant_usage_api(
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "read")),
+) -> dict[str, Any]:
+    brain = AISalesBrainService(
+        request.app.state.session_factory,
+        rag_service=getattr(request.app.state, "rag_service", None),
+        auth_service=request.app.state.auth_service,
+    )
+    return await brain.get_tenant_usage_summary(ctx.org_id, auth_service=request.app.state.auth_service)
+
+
+@studio_api_router.get("/webhooks/whatsapp/{org_slug}")
+async def whatsapp_webhook_verify_api(
+    org_slug: str,
+    request: Request,
+    hub_mode: str = Query(default="", alias="hub.mode"),
+    hub_verify_token: str = Query(default="", alias="hub.verify_token"),
+    hub_challenge: str = Query(default="", alias="hub.challenge"),
+) -> PlainTextResponse:
+    handler = AISalesWhatsAppWebhookHandler(
+        request.app.state.session_factory,
+        sales_service=_get_base(request),
+        auth_service=request.app.state.auth_service,
+    )
+    challenge = await handler.verify_challenge(
+        org_slug=org_slug, mode=hub_mode, verify_token=hub_verify_token, challenge=hub_challenge
+    )
+    return PlainTextResponse(content=challenge, status_code=200)
+
+
+@studio_api_router.post("/webhooks/whatsapp/{org_slug}")
+async def whatsapp_webhook_inbound_api(
+    org_slug: str,
+    request: Request,
+) -> dict[str, Any]:
+    raw_body = await request.body()
+    sig = request.headers.get("X-Hub-Signature-256", "")
+    alerts = AISalesAlertDispatcher(
+        request.app.state.session_factory,
+        auth_service=request.app.state.auth_service,
+        transport=getattr(request.app.state, "ai_sales_test_transport", None),
+    )
+    handler = AISalesWhatsAppWebhookHandler(
+        request.app.state.session_factory,
+        sales_service=_get_base(request),
+        auth_service=request.app.state.auth_service,
+        alert_dispatcher=alerts,
+    )
+    return await handler.handle_inbound_webhook(
+        org_slug=org_slug, raw_body=raw_body, signature_header=sig
     )
 
 
@@ -781,6 +865,20 @@ async def lead_push_odoo_web(lead_id: str, request: Request) -> Response:
         auth_service=request.app.state.auth_service,
         transport=getattr(request.app.state, "odoo_test_transport", None),
         xmlrpc_executor=getattr(request.app.state, "odoo_test_xmlrpc_executor", None),
+    )
+    return _web_redirect(request, f"/app/ai-sales/{lead_id}")
+
+
+@studio_web_router.post("/app/ai-sales/{lead_id}/push-hubspot")
+async def lead_push_hubspot_web(lead_id: str, request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    await _get_studio(request).push_lead_to_hubspot(
+        actor=ctx,
+        lead_id=_parse_uuid(lead_id),
+        auth_service=request.app.state.auth_service,
+        transport=getattr(request.app.state, "ai_sales_test_transport", None),
     )
     return _web_redirect(request, f"/app/ai-sales/{lead_id}")
 

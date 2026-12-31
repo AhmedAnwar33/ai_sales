@@ -62,6 +62,13 @@ def build_lead_form_view() -> FormView:
                 style="primary",
             ),
             ActionButton(
+                label="إرسال إلى HubSpot",
+                label_en="Push to HubSpot",
+                action_url_template="/app/ai-sales/{record_id}/push-hubspot",
+                icon="ti-brand-hubspot",
+                style="secondary",
+            ),
+            ActionButton(
                 label="تسليم للمندوب",
                 label_en="Handoff to Rep",
                 action_url_template="/app/ai-sales/{record_id}/handoff",

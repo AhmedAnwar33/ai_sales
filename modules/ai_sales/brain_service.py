@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -10,6 +11,7 @@ import httpx
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from framework.ai.models import AgentRun
 from framework.ai.rag import HybridRAGService
 from framework.kernel.context import OrgContext
 from framework.kernel.errors import AppError
@@ -441,3 +443,80 @@ class AISalesBrainService:
             rec = (await session.execute(select(SalesLead).where(SalesLead.id == lead_id))).scalar_one()
             rec.approval_status = "pending"
         return await base.get_lead(actor.org_id, lead_id)
+
+    # ------------------------------------------------------------------
+    # 8. Tenant Usage & Quota Metering (FORCE RLS SaaS Billing Foundation)
+    # ------------------------------------------------------------------
+    async def get_tenant_usage_summary(
+        self, org_id: UUID, auth_service: AuthService | None = None
+    ) -> dict[str, Any]:
+        now = datetime.now(UTC)
+        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+        cfg = await self._settings.get_settings(org_id, auth_service or self._auth)
+        docs = await self._rag.list_documents(org_id)
+
+        async with tenant_transaction(org_id, self._sf) as session:
+            total_leads = int((await session.execute(select(func.count(SalesLead.id)))).scalar_one() or 0)
+            monthly_leads = int(
+                (await session.execute(select(func.count(SalesLead.id)).where(SalesLead.created_at >= month_start))).scalar_one()
+                or 0
+            )
+            emails_today = int(
+                (
+                    await session.execute(
+                        select(func.count(OutreachMessage.id)).where(
+                            OutreachMessage.direction == "outbound",
+                            OutreachMessage.channel == "email",
+                            OutreachMessage.status.in_(("sent", "dry_run_logged")),
+                            OutreachMessage.created_at >= day_start,
+                        )
+                    )
+                ).scalar_one()
+                or 0
+            )
+            emails_month = int(
+                (
+                    await session.execute(
+                        select(func.count(OutreachMessage.id)).where(
+                            OutreachMessage.direction == "outbound",
+                            OutreachMessage.channel == "email",
+                            OutreachMessage.status.in_(("sent", "dry_run_logged")),
+                            OutreachMessage.created_at >= month_start,
+                        )
+                    )
+                ).scalar_one()
+                or 0
+            )
+            workflow_runs_month = int(
+                (
+                    await session.execute(
+                        select(func.count(SalesWorkflowRun.id)).where(SalesWorkflowRun.created_at >= month_start)
+                    )
+                ).scalar_one()
+                or 0
+            )
+            agent_runs_month = int(
+                (
+                    await session.execute(
+                        select(func.count(AgentRun.id)).where(AgentRun.created_at >= month_start)
+                    )
+                ).scalar_one()
+                or 0
+            )
+
+        daily_cap = int(cfg.get("daily_email_cap") or 20)
+        return {
+            "org_id": str(org_id),
+            "period_month": month_start.strftime("%Y-%m"),
+            "total_leads": total_leads,
+            "monthly_leads": monthly_leads,
+            "emails_today": emails_today,
+            "daily_email_cap": daily_cap,
+            "daily_email_remaining": max(0, daily_cap - emails_today),
+            "emails_month": emails_month,
+            "workflow_runs_month": workflow_runs_month,
+            "agent_runs_month": agent_runs_month,
+            "rag_documents_count": len(docs),
+        }

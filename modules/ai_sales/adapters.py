@@ -839,13 +839,50 @@ class LinkedInAssistedAdapter:
     feature_flag="feat_channel_whatsapp",
 )
 class WhatsAppOptInAdapter:
-    """PDPL strict Opt-In-only WhatsApp channel adapter."""
+    """PDPL strict Opt-In-only WhatsApp Business Cloud API v21.0 adapter."""
+
+    def __init__(
+        self,
+        *,
+        access_token: str = "",
+        phone_number_id: str = "",
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self.access_token = (access_token or os.environ.get("WHATSAPP_TOKEN", "")).strip()
+        self.phone_number_id = (phone_number_id or os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")).strip()
+        self._transport = transport
 
     async def send(self, *, phone: str, body_text: str, consent_verified: bool = False) -> dict[str, Any]:
-        _ = body_text
         if not consent_verified:
             return {"status": "blocked_pdpl_no_opt_in", "channel": "whatsapp", "to": phone}
-        return {"status": "dry_run_logged", "channel": "whatsapp", "to": phone}
+        if not self.access_token or not self.phone_number_id:
+            return {"status": "dry_run_logged", "channel": "whatsapp", "to": phone}
+        digits = re.sub(r"\D+", "", phone or "")
+        if not digits:
+            return {"status": "failed", "channel": "whatsapp", "to": phone, "detail": "invalid_phone"}
+        try:
+            async with httpx.AsyncClient(transport=self._transport, timeout=12.0) as client:
+                resp = await client.post(
+                    f"https://graph.facebook.com/v21.0/{self.phone_number_id}/messages",
+                    headers={
+                        "Authorization": f"Bearer {self.access_token}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "messaging_product": "whatsapp",
+                        "to": digits,
+                        "type": "text",
+                        "text": {"body": body_text[:4096]},
+                    },
+                )
+                if resp.status_code < 400:
+                    msgs = resp.json().get("messages") or []
+                    mid = str(msgs[0].get("id") or "") if msgs and isinstance(msgs[0], dict) else ""
+                    return {"status": "sent", "channel": "whatsapp", "to": phone, "provider_message_id": mid}
+                return {"status": "failed", "channel": "whatsapp", "to": phone, "http_status": resp.status_code}
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("whatsapp_cloud_send_failed", to=phone, error=str(exc))
+            return {"status": "failed", "channel": "whatsapp", "to": phone, "detail": str(exc)}
 
 
 def detect_bounce_or_ooo(subject: str, body: str, sender: str = "") -> str | None:
