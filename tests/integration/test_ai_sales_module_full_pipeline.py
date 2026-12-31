@@ -205,7 +205,7 @@ async def test_ai_sales_module_full_10_step_pipeline_rls_hitl_pdf_and_isolation(
             json={"channel": "email"},
         )
         assert email_ok.status_code == 201
-        assert email_ok.json()["status"] == "sent"
+        assert email_ok.json()["status"] == "dry_run_logged"
 
         # Step 8: Pricing reply triggers real LangGraph HITL; Positive reply moves to `interested`; Suppression disqualifies!
         hitl_reply = await client.post(

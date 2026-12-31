@@ -19,7 +19,11 @@
 | `SALES-001..005` | P0 | `VERIFIED` (النماذج والواجهات فقط) | بنية وحدة `modules/ai_sales` (8 جداول `FORCE RLS` + 6 شاشات + 20 محوّلاً في السجل + الخزنة + PDPL + PDF) — **ملاحظة:** المراحل 3–8 والإرسال الفعلي لم تُربط بعد وتُستكمل في `HONEST-*` و`NEXT-*` | `make test-cov` (`47 passed`, `76%`) | `60a59fa` + `20261231-phase0-hardening-make-check-cov.log` |
 | `FOUND-001` | P0 | `VERIFIED` | إزالة كلمة مرور PG المحلية المثبّتة من `tests/conftest.py` وقراءة `TEST_DATABASE_OWNER_URL` / `.env.test` وتوافق `.github/workflows/ci.yml` | `test_conftest_resolves_ci_env_vars_without_hardcoded_local_creds` + `make test-cov` | `20261231-phase0-hardening-make-check-cov.log` |
 | `FOUND-002` | P0 | `VERIFIED` | توحيد رقم الإصدار (`1.6.0a1`) في `pyproject.toml` و`framework/kernel/__init__.py` و`framework/__init__.py` و`framework/web/app.py` | `test_version_is_unified_across_pyproject_framework_and_fastapi_app` | `20261231-phase0-hardening-make-check-cov.log` |
-| `FOUND-003` | P0 | `VERIFIED` | إضافة `pytest-cov` (`make test-cov` — خط أساس `76%`) وتثبيت الاعتماديات في `requirements.lock` (`make lock` — 143 حزمة) | `make test-cov` exit 0 + `requirements.lock` | `20261231-phase0-hardening-make-check-cov.log` |
+| `FOUND-003` | P0 | `VERIFIED` | إضافة `pytest-cov` (`make test-cov` — خط أساس `76%`) وتثبيت الاعتماديات في `requirements.lock` (`make lock` — 143 حزمة) | `make test-cov` exit 0 + `requirements.lock` | `8267fd0` |
+| `HONEST-001` | P0 | `VERIFIED` | منع تعليم المراحل غير المنفّذة كـ `completed` في `execute_workflow_run()` وحساب زمن حقيقي لكل مرحلة | `test_stage1_honest_workflow_real_smtp_caps_llm_rag_and_security` | `20261231-stage1-honesty-security-make-check-cov.log` |
+| `HONEST-002` | P0 | `VERIFIED` | ربط `send_outreach()` بـ `Email1to1Dispatcher` (`dry_run_logged`/`sent`/`failed` + `daily_email_cap` + ساعات العمل) وصياغة `LiteLLMGateway + RAG` وقالب قطاعي عام | `test_stage1_honest_workflow_real_smtp_caps_llm_rag_and_security` | `20261231-stage1-honesty-security-make-check-cov.log` |
+| `HONEST-003` | P0 | `VERIFIED` | إزالة جميع فروع `PYTEST_CURRENT_TEST` الـ 16 من كود الإنتاج واستبدالها بحقن `httpx.AsyncBaseTransport` | `test_zero_pytest_current_test_branches_in_production_code` | `20261231-stage1-honesty-security-make-check-cov.log` |
+| `SEC-001` | P0 | `VERIFIED` | بناء `safe_fetch()` لمنع SSRF (DNS + redirects + `169.254.169.254`) + `LoginRateLimiter` (`429` + `Retry-After`) على API والويب | `test_security_ssrf_and_rate_limit.py` + `test_stage1_honesty_and_security.py` | `20261231-stage1-honesty-security-make-check-cov.log` |
 
 ---
 
@@ -33,16 +37,7 @@
 
 ## خارطة المرحلة القادمة لتشغيل حملات مبيعات حقيقية (`BACKLOG`)
 
-### المرحلة 1 — الصدق والأمان الحرج (`P0` — قبل أي إرسال حقيقي)
-
-| ID | الأولوية | الحالة | المهمة | النطاق / الملفات | بوابة القبول |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `HONEST-001` | P0 | `BACKLOG` | منع تعليم المراحل غير المنفّذة كـ `completed` في `execute_workflow_run()` وحساب زمن حقيقي لكل مرحلة (`completed` / `skipped` / `not_configured` / `waiting_human`) | `modules/ai_sales/studio_service.py` | اختبار تكامل يثبت عدم وجود مراحل مكتملة مصطنعة أو أزمنة مقسومة على 8 |
-| `HONEST-002` | P0 | `BACKLOG` | ربط `send_outreach()` فعلياً بـ `Email1to1Dispatcher` (حالة `dry_run_logged` / `sent` / `failed` + احترام `daily_email_cap` وساعات العمل) وصياغة عبر `LiteLLMGateway + RAG` بدلاً من القالب الثابت | `modules/ai_sales/service.py`, `modules/ai_sales/adapters.py`, `framework/ai/llm_gateway.py` | اختبار يثبت `dry_run_logged` عند `email_dry_run=True` وإرسال SMTP فعلي مع mock SMTP وحظر تجاوز الحد اليومي |
-| `HONEST-003` | P0 | `BACKLOG` | إزالة جميع فروع `PYTEST_CURRENT_TEST` (16 موضعاً) من كود الإنتاج واستبدالها بحقن `httpx.AsyncBaseTransport` | `modules/ai_sales/adapters.py`, `providers.py`, `settings_service.py` | `grep -rn PYTEST_CURRENT_TEST framework modules` = 0 + `make check` |
-| `SEC-001` | P0 | `BACKLOG` | بناء `safe_fetch()` لمنع SSRF (فحص DNS ومنع `127.0.0.1` والشبكات الخاصة و`169.254.169.254` عند كل redirect) + إضافة rate limiting وقفل مؤقت لمحاولات الدخول الفاشلة | `framework/security/`, `framework/web/routes_auth.py`, `modules/ai_sales/providers.py`, `adapters.py` | اختبارات وحدة وتكامل ترفض روابط `127.0.0.1`/`169.254.169.254` وتفرض `429` بعد محاولات دخول فاشلة |
-
-### المرحلة 2 — إغلاق مسار مبيعات واحد كامل بلا محاكاة (`P0`)
+### المرحلة 2 — إغلاق مسار مبيعات واحد كامل بلا محاكاة (`P0` — الأولوية التالية)
 
 | ID | الأولوية | الحالة | المهمة | النطاق / الملفات | بوابة القبول |
 | :--- | :--- | :--- | :--- | :--- | :--- |

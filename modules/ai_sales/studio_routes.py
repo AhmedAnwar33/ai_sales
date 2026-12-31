@@ -65,6 +65,9 @@ class UpdateSettingsReq(BaseModel):
     daily_email_cap: int = 20
     email_dry_run: bool = True
     timezone_name: str = "Africa/Cairo"
+    sending_start_hour: int | None = None
+    sending_end_hour: int | None = None
+    smtp_port: int | None = None
     provider_keys: dict[str, str] = Field(default_factory=dict)
     odoo: dict[str, str] = Field(default_factory=dict)
 
@@ -112,6 +115,10 @@ def _get_base(request: Request) -> AISalesService:
         chatter=getattr(request.app.state, "chatter_service", None),
         sequences=getattr(request.app.state, "sequence_service", None),
         agent_runtime=getattr(request.app.state, "agent_runtime", None),
+        auth_service=getattr(request.app.state, "auth_service", None),
+        llm_gateway=getattr(request.app.state, "llm_gateway", None),
+        rag_service=getattr(request.app.state, "rag_service", None),
+        smtp_factory=getattr(request.app.state, "ai_sales_test_smtp_factory", None),
     )
 
 
@@ -301,6 +308,9 @@ async def update_settings_api(
         daily_email_cap=req.daily_email_cap,
         email_dry_run=req.email_dry_run,
         timezone_name=req.timezone_name,
+        sending_start_hour=req.sending_start_hour,
+        sending_end_hour=req.sending_end_hour,
+        smtp_port=req.smtp_port,
         provider_keys=req.provider_keys,
         odoo_vals=req.odoo,
     )
@@ -312,11 +322,14 @@ async def test_adapter_api(
     request: Request,
     ctx: OrgContext = Depends(require_permission("ai_sales", "read")),
 ) -> dict[str, Any]:
+    transport = getattr(request.app.state, "ai_sales_test_transport", None) or getattr(
+        request.app.state, "odoo_test_transport", None
+    )
     return await _get_settings_service(request).test_adapter_live(
         org_id=ctx.org_id,
         adapter_id=adapter_id,
         auth_service=request.app.state.auth_service,
-        transport=getattr(request.app.state, "odoo_test_transport", None),
+        transport=transport,
     )
 
 

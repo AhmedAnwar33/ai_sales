@@ -88,7 +88,10 @@ async def login(
     response: Response,
     auth_service: AuthService = Depends(get_auth_service),
 ) -> dict[str, Any]:
-    result = await auth_service.login(email=req.email, password=req.password, org_slug=req.org_slug)
+    client_ip = request.client.host if request.client else "unknown"
+    result = await auth_service.login(
+        email=req.email, password=req.password, org_slug=req.org_slug, client_ip=client_ip
+    )
     _set_auth_cookies(response, refresh_token=result["refresh_token"], is_secure=request.app.state.settings.is_strict_env)
     return result
 

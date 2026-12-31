@@ -352,10 +352,15 @@ async def login_submit(
     templates: TemplateEngine = request.app.state.templates
     safe_next = sanitize_next_url(next, default="/app")
 
+    client_ip = request.client.host if request.client else "unknown"
     try:
-        tokens = await auth_service.login(email=email, password=password, org_slug=org_slug.strip() or None)
-    except AppError:
+        tokens = await auth_service.login(
+            email=email, password=password, org_slug=org_slug.strip() or None, client_ip=client_ip
+        )
+    except AppError as exc:
         locale = getattr(request.state, "locale", "ar")
+        status_code = 429 if exc.status_code == 429 else 401
+        err_key = "auth.rate_limited" if status_code == 429 else "auth.invalid_credentials"
         html = templates.render_ui(
             "auth/login.html",
             {
@@ -363,11 +368,12 @@ async def login_submit(
                 "dir": getattr(request.state, "dir", "rtl"),
                 "next_url": safe_next,
                 "login_return_url": f"/auth/login?next={quote(safe_next, safe='')}",
-                "error_message": i18n.gettext("auth.invalid_credentials", locale=locale),
+                "error_message": i18n.gettext(err_key, locale=locale),
                 "email_value": email,
             },
         )
-        return HTMLResponse(content=html, status_code=401)
+        headers = {"Retry-After": str(exc.params.get("retry_after", 300))} if status_code == 429 else None
+        return HTMLResponse(content=html, status_code=status_code, headers=headers)
 
     is_secure = request.app.state.settings.is_strict_env
     response = RedirectResponse(url=safe_next, status_code=303)

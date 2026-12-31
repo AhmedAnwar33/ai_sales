@@ -11,6 +11,7 @@ import asyncio
 import os
 import re
 import smtplib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.message import EmailMessage
@@ -20,6 +21,7 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
+from framework.security.ssrf import ResolveFn, SSRFBlockedError, safe_fetch
 from modules.ai_sales.providers import (
     BraveSearchProvider,
     LiveSearchResult,
@@ -192,7 +194,7 @@ class GooglePlacesProvider:
         language: str = "ar",
         limit: int = 8,
     ) -> list[LiveSearchResult]:
-        if not self.api_key or (os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None):
+        if not self.api_key:
             return []
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout) as client:
@@ -273,7 +275,7 @@ class ApifyActorProvider:
         language: str = "ar",
         limit: int = 8,
     ) -> list[LiveSearchResult]:
-        if not self.api_token or (os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None):
+        if not self.api_token:
             return []
         url = f"https://api.apify.com/v2/acts/{self.actor_id}/run-sync-get-dataset-items"
         try:
@@ -344,7 +346,7 @@ class MetaAdLibraryProvider:
         self._transport = transport
 
     async def search(self, query: str, *, country: str = "EG", limit: int = 8) -> list[LiveSearchResult]:
-        if not self.access_token or (os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None):
+        if not self.access_token:
             return []
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout) as client:
@@ -444,9 +446,16 @@ class IndexedSocialIntentProvider:
 class PoliteWebProfilerAdapter:
     """$0 multi-page polite web profiler (/about, /team, /contact, /careers) + ERP fingerprinting."""
 
-    def __init__(self, *, timeout: float = 8.0, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        timeout: float = 8.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+        resolve_fn: ResolveFn | None = None,
+    ) -> None:
         self.timeout = timeout
         self._transport = transport
+        self._resolve_fn = resolve_fn
 
     async def profile_company(self, base_url: str, *, max_subpages: int = 2) -> WebProfileResult:
         target = base_url if "://" in base_url else f"https://{base_url}"
@@ -454,51 +463,62 @@ class PoliteWebProfilerAdapter:
         result = WebProfileResult(base_url=target, domain=domain)
         if not domain or domain.endswith((".local", ".example.com")):
             return result
-        if os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None:
-            return result
 
         try:
-            async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout, follow_redirects=True) as client:
-                resp = await client.get(target, headers={"User-Agent": "AIFirstPlatform-Profiler/1.0"})
-                if resp.status_code >= 400:
-                    return result
-                home_html = resp.text[:60000]
-                result.pages_visited.append(target)
-                tech = detect_tech_from_html(target, home_html)
-                result.detected_erp = tech.detected_erp
-                result.technologies = tech.technologies
+            resp = await safe_fetch(
+                target,
+                headers={"User-Agent": "AIFirstPlatform-Profiler/1.0"},
+                timeout=self.timeout,
+                transport=self._transport,
+                resolve_fn=self._resolve_fn,
+            )
+            if resp.status_code >= 400:
+                return result
+            home_html = resp.text[:60000]
+            result.pages_visited.append(target)
+            tech = detect_tech_from_html(target, home_html)
+            result.detected_erp = tech.detected_erp
+            result.technologies = tech.technologies
 
-                chunks = [re.sub(r"<[^>]+>", " ", home_html)[:2500]]
-                found_emails: set[str] = {
-                    e.lower() for e in EMAIL_FIND_RE.findall(home_html) if e.lower().endswith(f"@{domain}")
-                }
-                hrefs = re.findall(r'href=["\']([^"\']+)["\']', home_html, re.I)
-                subpages: list[str] = []
-                for href in hrefs:
-                    full = urljoin(target, href)
-                    if urlparse(full).netloc.lower().removeprefix("www.") != domain:
-                        continue
-                    low_h = full.lower()
-                    if any(k in low_h for k in ("careers", "jobs", "وظائف")):
-                        result.careers_page_found = True
-                    if any(h in low_h for h in SUBPAGE_HINTS) and full not in subpages and full != target:
-                        subpages.append(full)
+            chunks = [re.sub(r"<[^>]+>", " ", home_html)[:2500]]
+            found_emails: set[str] = {
+                e.lower() for e in EMAIL_FIND_RE.findall(home_html) if e.lower().endswith(f"@{domain}")
+            }
+            hrefs = re.findall(r'href=["\']([^"\']+)["\']', home_html, re.I)
+            subpages: list[str] = []
+            for href in hrefs:
+                full = urljoin(target, href)
+                if urlparse(full).netloc.lower().removeprefix("www.") != domain:
+                    continue
+                low_h = full.lower()
+                if any(k in low_h for k in ("careers", "jobs", "وظائف")):
+                    result.careers_page_found = True
+                if any(h in low_h for h in SUBPAGE_HINTS) and full not in subpages and full != target:
+                    subpages.append(full)
 
-                for sub in subpages[:max_subpages]:
-                    try:
-                        sresp = await client.get(sub)
-                        if sresp.status_code < 400:
-                            result.pages_visited.append(sub)
-                            shtml = sresp.text[:30000]
-                            chunks.append(re.sub(r"<[^>]+>", " ", shtml)[:1500])
-                            for em in EMAIL_FIND_RE.findall(shtml):
-                                if em.lower().endswith(f"@{domain}"):
-                                    found_emails.add(em.lower())
-                    except Exception:
-                        continue
+            for sub in subpages[:max_subpages]:
+                try:
+                    sresp = await safe_fetch(
+                        sub,
+                        headers={"User-Agent": "AIFirstPlatform-Profiler/1.0"},
+                        timeout=self.timeout,
+                        transport=self._transport,
+                        resolve_fn=self._resolve_fn,
+                    )
+                    if sresp.status_code < 400:
+                        result.pages_visited.append(sub)
+                        shtml = sresp.text[:30000]
+                        chunks.append(re.sub(r"<[^>]+>", " ", shtml)[:1500])
+                        for em in EMAIL_FIND_RE.findall(shtml):
+                            if em.lower().endswith(f"@{domain}"):
+                                found_emails.add(em.lower())
+                except (SSRFBlockedError, Exception):
+                    continue
 
-                result.combined_text = "\n".join(chunks)[:4000]
-                result.discovered_emails = sorted(found_emails)
+            result.combined_text = "\n".join(chunks)[:4000]
+            result.discovered_emails = sorted(found_emails)
+        except SSRFBlockedError:
+            raise
         except Exception:
             pass
         return result
@@ -532,7 +552,7 @@ class FirecrawlJSProfilerAdapter:
         target = base_url if "://" in base_url else f"https://{base_url}"
         domain = urlparse(target).netloc.lower().removeprefix("www.")
         result = WebProfileResult(base_url=target, domain=domain)
-        if not self.api_key or (os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None):
+        if not self.api_key:
             return result
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout) as client:
@@ -587,7 +607,7 @@ class BYOKApolloProvider:
         target_roles: list[str] | None = None,
         limit: int = 3,
     ) -> list[dict[str, Any]]:
-        if not self.api_key or not domain or (os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None):
+        if not self.api_key or not domain:
             return []
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=12.0) as client:
@@ -636,7 +656,7 @@ class BYOKHunterProvider:
         self._transport = transport
 
     async def find_decision_makers(self, domain: str, *, limit: int = 3) -> list[dict[str, Any]]:
-        if not self.api_key or not domain or (os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None):
+        if not self.api_key or not domain:
             return []
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=12.0) as client:
@@ -698,7 +718,7 @@ class ReacherEmailVerifier:
             return {"email": cleaned, "status": "invalid", "deliverable": False}
         is_role = local in ROLE_PREFIXES
 
-        if self.base_url and (not os.environ.get("PYTEST_CURRENT_TEST") or self._transport is not None):
+        if self.base_url:
             try:
                 async with httpx.AsyncClient(transport=self._transport, timeout=4.0) as client:
                     resp = await client.post(f"{self.base_url}/v0/check_email", json={"to_email": cleaned})
@@ -739,6 +759,7 @@ class Email1to1Dispatcher:
         smtp_password: str = "",
         from_email: str = "sales@example.local",
         dry_run: bool = True,
+        smtp_factory: Callable[[str, int], Any] | None = None,
     ) -> None:
         self.smtp_host = smtp_host.strip()
         self.smtp_port = smtp_port
@@ -746,6 +767,7 @@ class Email1to1Dispatcher:
         self.smtp_password = smtp_password
         self.from_email = from_email.strip() or "sales@example.local"
         self.dry_run = dry_run
+        self._smtp_factory = smtp_factory or (lambda host, port: smtplib.SMTP(host, port, timeout=15))
 
     async def send(
         self,
@@ -771,7 +793,7 @@ class Email1to1Dispatcher:
         msg.set_content(body_text)
 
         def _sync_send() -> None:
-            with smtplib.SMTP(self.smtp_host, self.smtp_port, timeout=15) as server:
+            with self._smtp_factory(self.smtp_host, self.smtp_port) as server:
                 server.starttls()
                 if self.smtp_user and self.smtp_password:
                     server.login(self.smtp_user, self.smtp_password)
@@ -814,7 +836,7 @@ class WhatsAppOptInAdapter:
         _ = body_text
         if not consent_verified:
             return {"status": "blocked_pdpl_no_opt_in", "channel": "whatsapp", "to": phone}
-        return {"status": "sent", "channel": "whatsapp", "to": phone}
+        return {"status": "dry_run_logged", "channel": "whatsapp", "to": phone}
 
 
 def detect_bounce_or_ooo(subject: str, body: str, sender: str = "") -> str | None:
@@ -861,7 +883,7 @@ class HubSpotCRMAdapter:
         self._transport = transport
 
     async def create_deal(self, *, deal_name: str, description: str) -> dict[str, Any]:
-        if not self.access_token or (os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None):
+        if not self.access_token:
             return {"external_id": f"HS-PREVIEW-{abs(hash(deal_name)) % 99999}", "mode": "preview_no_token"}
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=15.0) as client:

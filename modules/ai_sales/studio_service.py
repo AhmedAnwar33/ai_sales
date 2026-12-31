@@ -471,6 +471,54 @@ class AISalesStudioService:
             _append_unique(await soc.search(query, country=country, limit=3), "social_indexed")
         return found, used
 
+    @staticmethod
+    def _build_honest_stage_steps(
+        *,
+        autonomy_mode: str,
+        queries_count: int,
+        discovered_count: int,
+        qualified_count: int,
+        providers_used: list[str],
+        stage1_ms: int,
+        stage2_ms: int,
+        stage5_ms: int,
+    ) -> list[dict[str, Any]]:
+        """Build forensic per-stage telemetry reflecting ONLY stages that actually executed."""
+        is_copilot = autonomy_mode == "copilot"
+        stage_specs: dict[int, tuple[str, int, int, list[str], int]] = {
+            1: ("completed", 1, queries_count, ["icp_query_engine"], stage1_ms),
+            2: ("completed", queries_count, discovered_count, providers_used, stage2_ms),
+            3: ("not_configured", discovered_count, 0, [], 0),
+            4: ("not_configured", discovered_count, 0, [], 0),
+            5: ("completed", discovered_count, qualified_count, ["3axis_scoring_engine"], stage5_ms),
+            6: (
+                "waiting_human" if is_copilot else "skipped",
+                qualified_count,
+                0 if is_copilot else qualified_count,
+                [],
+                0,
+            ),
+            7: ("pending" if is_copilot else "not_configured", qualified_count, 0, [], 0),
+            8: ("pending" if is_copilot else "not_configured", 0, 0, [], 0),
+        }
+        steps: list[dict[str, Any]] = []
+        for meta in WORKFLOW_STAGES_META:
+            num = int(meta["number"])
+            st, items_in, items_out, tools, dur_ms = stage_specs[num]
+            steps.append(
+                {
+                    "stage_number": num,
+                    "key": meta["key"],
+                    "icon": meta["icon"],
+                    "status": st,
+                    "items_in": items_in,
+                    "items_out": items_out,
+                    "tools_used": tools,
+                    "duration_ms": dur_ms,
+                }
+            )
+        return steps
+
     async def execute_workflow_run(
         self,
         *,
@@ -480,8 +528,7 @@ class AISalesStudioService:
         use_live_search: bool = True,
         http_transport: httpx.AsyncBaseTransport | None = None,
     ) -> dict[str, Any]:
-        """Executes the full 8-stage AI Sales workflow and persists forensic per-stage telemetry."""
-        t0 = time.monotonic()
+        """Executes the wired AI Sales workflow stages and persists honest per-stage telemetry."""
         async with tenant_transaction(actor.org_id, self._sf) as session:
             camp = (
                 await session.execute(select(SalesCampaign).where(SalesCampaign.id == campaign_id))
@@ -497,12 +544,16 @@ class AISalesStudioService:
             autonomy_mode = camp.autonomy_mode or "copilot"
             wf_cfg = {**DEFAULT_WORKFLOW_CONFIG, **dict(camp.workflow_config_json or {})}
 
+        t_s1 = time.monotonic()
         queries = generate_icp_queries(sector=sector, country=country, city=cities[0])
+        stage1_ms = max(1, int((time.monotonic() - t_s1) * 1000))
+
         tenant_cfg = await AISalesSettingsService(self._sf).get_settings(actor.org_id, auth_service)
         disabled_set = {a["id"] for a in tenant_cfg["adapters"] if not a["enabled"]}
         keys = await self._resolve_search_keys(actor.org_id, auth_service)
         primary_query = f"{keywords[0]} {cities[0]} {country}" if keywords else queries[0]["query"]
 
+        t_s2 = time.monotonic()
         live_results: list[LiveSearchResult] = []
         providers_used: list[str] = []
         if use_live_search:
@@ -538,37 +589,31 @@ class AISalesStudioService:
         else:
             providers_used.append("icp_discovery_pack")
             created_leads = await self._base.run_campaign_discovery(actor=actor, campaign_id=campaign_id)
+        stage2_ms = max(1, int((time.monotonic() - t_s2) * 1000))
 
+        t_s5 = time.monotonic()
         qualified = [lead for lead in created_leads if int(lead.get("total_score", 0)) >= 40]
-        duration_ms = max(1, int((time.monotonic() - t0) * 1000))
-        final_status = "waiting_human" if autonomy_mode == "copilot" else "completed"
-        final_stage = 6 if autonomy_mode == "copilot" else 8
+        stage5_ms = max(1, int((time.monotonic() - t_s5) * 1000))
 
-        steps_summary: list[dict[str, Any]] = []
-        for meta in WORKFLOW_STAGES_META:
-            num = int(meta["number"])
-            st = "completed"
-            if autonomy_mode == "copilot" and num == 6:
-                st = "waiting_human"
-            elif autonomy_mode == "copilot" and num > 6:
-                st = "pending"
-            steps_summary.append(
-                {
-                    "stage_number": num,
-                    "key": meta["key"],
-                    "icon": meta["icon"],
-                    "status": st,
-                    "items_in": len(queries) if num == 1 else len(created_leads),
-                    "items_out": len(qualified) if num >= 5 else len(created_leads),
-                    "tools_used": providers_used if num == 2 else [],
-                    "duration_ms": max(1, duration_ms // 8),
-                }
-            )
+        final_status = "waiting_human" if autonomy_mode == "copilot" else "partial"
+        final_stage = 6 if autonomy_mode == "copilot" else 5
+        steps_summary = self._build_honest_stage_steps(
+            autonomy_mode=autonomy_mode,
+            queries_count=len(queries),
+            discovered_count=len(created_leads),
+            qualified_count=len(qualified),
+            providers_used=providers_used,
+            stage1_ms=stage1_ms,
+            stage2_ms=stage2_ms,
+            stage5_ms=stage5_ms,
+        )
 
         events = [
-            {"stage": 1, "message": f"Generated {len(queries)} ICP queries for {sector} ({country})"},
-            {"stage": 2, "message": f"Discovered {len(created_leads)} companies via {', '.join(providers_used)}"},
-            {"stage": 5, "message": f"3-Axis AI Scoring qualified {len(qualified)}/{len(created_leads)} leads"},
+            {"stage": 1, "message": f"Generated {len(queries)} ICP queries for {sector} ({country}) in {stage1_ms}ms"},
+            {"stage": 2, "message": f"Discovered {len(created_leads)} companies via {', '.join(providers_used)} in {stage2_ms}ms"},
+            {"stage": 3, "message": "Web profiling not wired in runner yet (status: not_configured)"},
+            {"stage": 4, "message": "Decision-maker enrichment not wired in runner yet (status: not_configured)"},
+            {"stage": 5, "message": f"3-Axis AI Scoring qualified {len(qualified)}/{len(created_leads)} leads in {stage5_ms}ms"},
             {"stage": final_stage, "message": f"Autonomy mode '{autonomy_mode}' -> status '{final_status}'"},
         ]
 

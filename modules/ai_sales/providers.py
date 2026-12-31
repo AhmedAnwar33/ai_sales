@@ -21,6 +21,8 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from framework.security.ssrf import ResolveFn, SSRFBlockedError, safe_fetch
+
 OVERPASS_ENDPOINTS: tuple[str, ...] = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
@@ -324,8 +326,6 @@ class OpenStreetMapOverpassProvider:
         cities: list[str] | None = None,
         limit: int = 8,
     ) -> list[LiveSearchResult]:
-        if os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None:
-            return []
         ql = self.build_overpass_ql(country=country, sector=sector, limit=max(limit * 2, 20), cities=cities)
         endpoints = [self.endpoint] + [ep for ep in OVERPASS_ENDPOINTS if ep != self.endpoint]
         async with httpx.AsyncClient(
@@ -370,8 +370,6 @@ class BraveSearchProvider:
         limit: int = 8,
     ) -> list[LiveSearchResult]:
         if not self.api_key:
-            return []
-        if os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None:
             return []
         try:
             async with httpx.AsyncClient(
@@ -433,8 +431,6 @@ class SerperSearchProvider:
         limit: int = 8,
     ) -> list[LiveSearchResult]:
         if not self.api_key:
-            return []
-        if os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None:
             return []
         try:
             async with httpx.AsyncClient(
@@ -514,8 +510,6 @@ class MenaPortalsRssProvider:
         language: str = "ar",
         limit: int = 5,
     ) -> list[LiveSearchResult]:
-        if os.environ.get("PYTEST_CURRENT_TEST") and self._transport is None:
-            return []
         gl = country.upper() if country.upper() in ("EG", "SA", "AE") else "EG"
         ceid = f"{gl}:ar" if language == "ar" else f"{gl}:en"
         rss_url = f"https://news.google.com/rss/search?q={quote_plus(query)}&hl={language}&gl={gl}&ceid={ceid}"
@@ -561,12 +555,13 @@ async def import_icp_from_website(
     website_url: str,
     *,
     transport: httpx.AsyncBaseTransport | None = None,
+    resolve_fn: ResolveFn | None = None,
     timeout: float = 8.0,
 ) -> dict[str, Any]:
     """
     Website ICP Auto-Importer (`✨ استيراد من الموقع`):
-    Fetches a company website and extracts suggested campaign ICP (sector, keywords,
-    target roles, buying intent phrases, and tech stack).
+    Fetches a company website using SSRF-safe validation and extracts suggested campaign ICP
+    (sector, keywords, target roles, buying intent phrases, and tech stack).
     """
     clean_url = (website_url or "").strip()
     if not clean_url:
@@ -576,14 +571,20 @@ async def import_icp_from_website(
     domain = urlparse(clean_url).netloc.lower().removeprefix("www.")
 
     html = ""
-    if not (os.environ.get("PYTEST_CURRENT_TEST") and transport is None):
-        try:
-            async with httpx.AsyncClient(transport=transport, timeout=timeout, follow_redirects=True) as client:
-                resp = await client.get(clean_url, headers={"User-Agent": "AIFirstPlatform-ICPImporter/1.0"})
-                if resp.status_code < 400:
-                    html = resp.text[:40000]
-        except Exception:
-            html = ""
+    try:
+        resp = await safe_fetch(
+            clean_url,
+            headers={"User-Agent": "AIFirstPlatform-ICPImporter/1.0"},
+            timeout=timeout,
+            transport=transport,
+            resolve_fn=resolve_fn,
+        )
+        if resp.status_code < 400:
+            html = resp.text[:40000]
+    except SSRFBlockedError as exc:
+        return {"ok": False, "error": "ssrf_blocked", "reason": exc.reason}
+    except Exception:
+        html = ""
 
     title_match = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
     page_title = re.sub(r"\s+", " ", title_match.group(1)).strip() if title_match else domain
@@ -692,8 +693,6 @@ async def audit_domain_health(
     async def _lookup(qname: str, rdtype: str) -> list[str]:
         if dns_lookup_fn is not None:
             return list(dns_lookup_fn(qname, rdtype))
-        if os.environ.get("PYTEST_CURRENT_TEST"):
-            return []
         try:
             import dns.resolver  # type: ignore[import-not-found]
 

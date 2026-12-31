@@ -165,6 +165,31 @@ async def test_ai_sales_studio_workflow_sequences_inbox_odoo_push_and_rls(migrat
         return httpx.Response(200, json=[19088])
 
     app.state.odoo_test_transport = httpx.MockTransport(_odoo_handler)
+    app.state.ai_sales_test_transport = httpx.MockTransport(
+        lambda req: httpx.Response(
+            200,
+            json={
+                "elements": [
+                    {
+                        "type": "node",
+                        "id": 501,
+                        "tags": {
+                            "name:ar": "شركة المستقبل للمقاولات",
+                            "office": "construction",
+                            "website": "https://future-build.eg",
+                            "addr:city": "Cairo",
+                        },
+                    }
+                ]
+            },
+        )
+        if "overpass" in str(req.url)
+        else httpx.Response(
+            200,
+            text="<rss><channel><item><title>مناقصة مقاولات جديدة لشركة الوادي</title>"
+            "<link>https://wadi-contracting.eg/tender</link><description>مشروع توسع</description></item></channel></rss>",
+        )
+    )
 
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -226,7 +251,23 @@ async def test_ai_sales_studio_workflow_sequences_inbox_odoo_push_and_rls(migrat
             assert run_data["discovered_count"] >= 1
             assert len(run_data["steps"]) == 8
 
-            # 2. Generate Lookalike campaign from top-scored discovered leads
+            # 2. Enrich top discovered lead with anchored CFO so it qualifies as a high-score Lookalike seed
+            leads_discovered = (await client.get("/api/v1/ai-sales/leads", headers=headers_a)).json()["leads"]
+            assert len(leads_discovered) >= 1
+            seed_lead = leads_discovered[0]
+            dm_resp = await client.post(
+                f"/api/v1/ai-sales/leads/{seed_lead['id']}/decision-makers",
+                headers=headers_a,
+                json={
+                    "full_name": "م. خالد منصور",
+                    "job_title": "CFO",
+                    "official_email": f"cfo@{seed_lead['domain']}",
+                    "employer_domain": seed_lead["domain"],
+                },
+            )
+            assert dm_resp.status_code == 201
+
+            # Generate Lookalike campaign from top-scored discovered leads
             look_resp = await client.post("/api/v1/ai-sales/studio/lookalike", headers=headers_a)
             assert look_resp.status_code == 201
             assert look_resp.json()["seed_count"] >= 1
@@ -278,6 +319,7 @@ async def test_ai_sales_studio_workflow_sequences_inbox_odoo_push_and_rls(migrat
             assert summary_b["total_leads"] == 0
     finally:
         app.state.odoo_test_transport = None
+        app.state.ai_sales_test_transport = None
 
     # Double-check PG catalog enforces FORCE RLS on both new Studio tables
     async with tenant_transaction(org_a_id, app.state.session_factory) as session:

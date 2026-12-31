@@ -1,12 +1,12 @@
 # تقرير حالة المشروع وخارطة التشغيل الحقيقي — Project Status Report (`ai_first_platform` — `1.6.0a1`)
 
-- **تاريخ التدقيق | Audit Timestamp:** `2026-12-31T17:15:00+02:00`
+- **تاريخ التدقيق | Audit Timestamp:** `2026-12-31T17:47:00+02:00`
 - **الهدف القريب المعتمد | Target Goal:** **تشغيل حملات مبيعات B2B حقيقية** (Live Production Sales Campaigns)
-- **الفرع والالتزام الأساسي | Base Git HEAD:** `main` @ `60a59fa` (+ حزمة تثبيت الأساس `Phase 0 Hardening`)
-- **سجل دليل الاختبار والتغطية | Verification Evidence:** [`.sdm/evidence/20261231-phase0-hardening-make-check-cov.log`](./evidence/20261231-phase0-hardening-make-check-cov.log)
+- **الفرع والالتزام الأساسي | Base Git HEAD:** `main` @ `8267fd0` (+ إغلاق المرحلة 1: `HONEST-001..003` + `SEC-001`)
+- **سجل دليل الاختبار والتغطية | Verification Evidence:** [`.sdm/evidence/20261231-stage1-honesty-security-make-check-cov.log`](./evidence/20261231-stage1-honesty-security-make-check-cov.log)
 - **الحكم التنفيذي الصادق | Honest Executive Verdict:**
-  - **مستوى النضج الفعلي:** **Alpha متقدم / MVP تقني (`1.6.0a1`)** — النواة والمعمارية والأمان (`FORCE RLS` / `CSRF` / `RBAC` / `Vault` / `pluggy`) قوية وتعمل فعلياً (`VERIFIED_WORKING`).
-  - **وحدة المبيعات الذكية (`modules/ai_sales`):** الشاشات والنماذج وحواجز PDPL والخزنة موجودة ومختبرة جزئياً، لكن **الأتمتة الحقيقية ما تزال ناقصة أو محاكاة (`PARTIAL_OR_STUB`)**؛ لا يجوز إطلاق حملات حقيقية قبل إغلاق فجوات الصدق والأمان (`HONEST-001..003`, `SEC-001`) وربط مسار واحد كامل (`NEXT-001`, `NEXT-003`).
+  - **مستوى النضج الفعلي:** **Alpha متقدم (`1.6.0a1`)** — النواة والأمان (`FORCE RLS` / `CSRF` / `RBAC` / `Vault` / `SSRF safe_fetch` / `LoginRateLimiter`) والإرسال الصادق (`Email1to1Dispatcher` + `daily_email_cap` + ساعات العمل + `LiteLLM+RAG`) كلها **`VERIFIED_WORKING`**.
+  - **المتبقي قبل أول حملة حقيقية كاملة:** إغلاق **المرحلة 2** (`NEXT-001`: ربط المراحل 3 و4 داخل الـ pipeline + `NEXT-003`: عمّال الخلفية الأربعة `IMAP Poller` / `Sequence Drip` / `Scheduled Campaigns` / `Alerts`).
 
 ---
 
@@ -15,21 +15,21 @@
 | الفحص | الأمر المنفَّذ | النتيجة | المقياس / الدليل |
 | :--- | :--- | :--- | :--- |
 | Linting (`ruff`) | `make lint` | `PASS` (exit `0`) | `0` أخطاء عبر `framework modules cli tests migrations` |
-| Type Checking (`mypy`) | `make typecheck` | `PASS` (exit `0`) | `0` أخطاء عبر `82` ملفاً مصدرياً |
+| Type Checking (`mypy`) | `make typecheck` | `PASS` (exit `0`) | `0` أخطاء عبر `84` ملفاً مصدرياً |
 | Architecture Contracts (`import-linter`) | `make imports` | `PASS` (exit `0`) | `3/3` عقود محفوظة (`0` كسر) |
-| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`47 passed`**, `0 failed`, `0 skipped`, `1 warning` (HarfBuzz) خلال `69.53s` — **التغطية الإجمالية `76%`** (`7,261` سطراً، `1,737` غير مغطّى) |
+| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`69 passed`**, `0 failed`, `0 skipped`, `1 warning` (HarfBuzz) خلال `64.88s` — **التغطية الإجمالية `77%`** (`7,515` سطراً، `1,696` غير مغطّى) |
 | Dependency Lockfile | `make lock` | `PASS` | `requirements.lock` مثبّت بـ `143` حزمة |
 | Version Unification | `test_version_is_unified_...` | `PASS` | موحّد على `1.6.0a1` في `pyproject.toml` و`framework/kernel/__init__.py` و`framework/web/app.py` |
 | CI & Test DB Hygiene | `test_conftest_resolves_ci_env_vars_...` | `PASS` | إزالة كلمات المرور المثبّتة من `tests/conftest.py` وقراءة `TEST_DATABASE_OWNER_URL` / `.env.test` |
 | Git Remote & Live CI Run | `git remote -v` | `BLOCKED` | `0` remote مضبوط — لم يُشغَّل GitHub Actions فعلياً بعد |
 
 ### فجوات التغطية المقاسة (Coverage Hotspots — `pytest-cov`)
-- `modules/ai_sales/studio_routes.py`: **`48%`**
-- `framework/security/service.py`: **`49%`**
-- `modules/ai_sales/service.py`: **`54%`**
-- `modules/ai_sales/studio_service.py`: **`58%`**
+- `framework/security/service.py`: **`50%`** | `modules/ai_sales/studio_routes.py`: **`51%`**
+- `modules/ai_sales/studio_service.py`: **`61%`** (ارتفعت من 58%)
 - `modules/ai_sales/brain_routes.py`: **`63%`**
-- `framework/ai/automation.py`: **`65%`** | `framework/web/error_wizard.py`: **`65%`**
+- `modules/ai_sales/service.py`: **`65%`** (ارتفعت من 54%)
+- `framework/ai/automation.py`: **`65%`** | `framework/web/error_wizard.py`: **`66%`**
+- `framework/security/ssrf.py`: **`80%`** | `framework/security/rate_limit.py`: **`89%`** | `modules/ai_sales/settings_service.py`: **`84%`**
 
 ---
 
@@ -38,15 +38,15 @@
 | المكوّن | الحالة الحقيقية | الدليل / الملاحظة الدقيقة |
 | :--- | :--- | :--- |
 | **1. النواة ومحرك الوحدات وCLI (`framework/kernel/`, `cli/aifw.py`)** | `VERIFIED_WORKING` | تحميل DAG عبر `pluggy`، عزل كامل، `aifw new-module` و`db-upgrade`، تغطية `88–100%` |
-| **2. الأمان الأساسي (`FORCE RLS`, `RBAC`, `RecordScope`, `Vault`, `CSRF`, `Argon2id`)** | `VERIFIED_WORKING` | حارس CI يفرض `FORCE RLS` على كل جداول المستأجرين؛ **ينقصه rate-limiting لمحاولات الدخول** (`SEC-001`) |
+| **2. الأمان الأساسي (`FORCE RLS`, `RBAC`, `RecordScope`, `Vault`, `CSRF`, `Argon2id`, `SSRF`, `RateLimit`)** | `VERIFIED_WORKING` | حارس `FORCE RLS` + `safe_fetch()` يمنع SSRF وredirect إلى `169.254.169.254` + `LoginRateLimiter` يفرض `429` على API والويب (`SEC-001`) |
 | **3. الواجهات التصريحية، Babel i18n، والعمل بلا CDN** | `VERIFIED_WORKING` | `Form/List/Kanban` + 15 Widget + DnD + Group By + Favorites + 0 CDN خارجي |
 | **4. محرك التنفيذ (`Chatter`, `Automation Rules`, `SKIP LOCKED Cron`, `Sequences`, `WeasyPrint PDF`)** | `VERIFIED_WORKING` (محلياً) | يعمل محلياً؛ **توليد PDF سيفشل داخل Docker** لأن `infra/docker/Dockerfile` يفتقد مكتبات `pango/cairo` (`OPS-001`) |
 | **5. `LiteLLMGateway` + `LangGraph HITL` + `MCPServer`** | `VERIFIED_WORKING` (كوحدات) | مختبرة كوحدات مستقلة، لكن `modules/ai_sales` لم تربط الصياغة بـ `LiteLLMGateway` بعد |
 | **6. `HybridRAGService` (`framework/ai/rag.py:21`)** | `PARTIAL_OR_STUB` | البحث الهجين يعمل تقنياً لكن التضمين الافتراضي `compute_deterministic_embedding()` مبني على hashing وليس دلالياً حقيقياً (`NEXT-004`) |
-| **7. `ai_sales` — النماذج، الواجهات الـ 6، الخزنة، PDPL، التقييم الحتمي** | `STATICALLY_PRESENT` + مختبَر جزئياً | تغطية `studio_routes` (`48%`) و`service.py` (`54%`)؛ توجد 16 تفرّعاً لـ `PYTEST_CURRENT_TEST` داخل كود الإنتاج (`HONEST-003`) |
-| **8. `ai_sales` — البحث الحي (المرحلة 2) و`import_icp_from_website`** | `STATICALLY_PRESENT_UNVERIFIED` | الاختبارات تتجاوز الشبكة الحقيقية؛ **توجد ثغرة SSRF** لغياب منع عناوين `127.0.0.1` / `169.254.169.254` عند `follow_redirects=True` (`SEC-001`) |
-| **9. `ai_sales` — المراحل 3 و4 و6 و7 و8 داخل `execute_workflow_run()`** | `PARTIAL_OR_STUB` | `studio_service.py:542-575` **يعرض جميع المراحل كـ `completed` بمدة مصطنعة `duration_ms // 8`** بينما الفعلي المنفّذ هو 1 و2 و5 فقط (`HONEST-001`) |
-| **10. الإرسال الفعلي (`SMTP`/`WhatsApp`) وصندوق الوارد (`IMAP`) وعمّال الخلفية** | `NOT_STARTED` (الربط) | `service.py:641-657` يسجّل `status="sent"` بنص مقاولات ثابت **بدون استدعاء `Email1to1Dispatcher`**؛ ولا يوجد IMAP Poller أو Sequence Drip Worker بعد (`HONEST-002`, `NEXT-003`) |
+| **7. `ai_sales` — النماذج، الواجهات الـ 6، الخزنة، PDPL، التقييم، الإرسال عبر SMTP + `LiteLLM/RAG`** | `VERIFIED_WORKING` | `send_outreach()` موصول بـ `Email1to1Dispatcher` و`dry_run_logged`/`sent`/`failed` و`daily_email_cap` وساعات العمل و`LiteLLM+RAG` + 0 فروع `PYTEST_CURRENT_TEST` (`HONEST-002`, `HONEST-003`) |
+| **8. `ai_sales` — البحث الحي (المرحلة 2) و`import_icp_from_website` و`PoliteWebProfiler`** | `VERIFIED_WORKING` (مع transport) | محمية بالكامل بـ `safe_fetch()` ضد SSRF + 0 فروع `PYTEST_CURRENT_TEST`؛ تُختبر عبر `MockTransport` |
+| **9. `ai_sales` — تتبّع المراحل في `execute_workflow_run()`** | `VERIFIED_WORKING` (صادق) / المراحل 3–4 و7–8 `PARTIAL_OR_STUB` | `execute_workflow_run()` يعرض الآن حالة وزمن كل مرحلة بصدق (`completed` لـ 1 و2 و5، و`not_configured`/`pending`/`skipped` لغير المربوطة)؛ ربط المراحل 3 و4 هو هدف `NEXT-001` |
+| **10. صندوق الوارد (`IMAP`) وعمّال الخلفية (`Sequence Drip`, `Scheduled Campaigns`, `Alerts`)** | `NOT_STARTED` | الإرسال اليدوي `send_outreach()` يعمل الآن، لكن عمّال الخلفية الأربعة بانتظار التنفيذ في `NEXT-003` |
 | **11. `Odoo 19 Push` (`modules/odoo_connector/`)** | `STATICALLY_PRESENT` | مختبَر عبر transport محاكى ولم يُختبر ضد خادم Odoo 19 حيّ بعد |
 | **12. `Docker Compose` والنشر السحابي (`GCP`)** | `STATICALLY_PRESENT_UNVERIFIED` | لم يُشغَّل `docker compose up --build` فعلياً؛ `Dockerfile` ينقصه مكتبات WeasyPrint (`OPS-001`) |
 | **13. GitHub Actions CI (`.github/workflows/ci.yml`)** | `STATICALLY_PRESENT_UNVERIFIED` | تم إصلاح `tests/conftest.py` و`ci.yml` محلياً، لكنه بانتظار ضبط `git remote` وتشغيل أول Push على GitHub (`FOUND-004`) |
@@ -63,11 +63,11 @@
 - ✅ `FOUND-003`: إضافة `pytest-cov` (`make test-cov` — التغطية الحالية `76%`) وتوليد `requirements.lock` (`make lock`).
 - ⏳ `FOUND-004` (`BLOCKED` على المستخدم): إنشاء مستودع Git خاص (`git remote add origin`) + دفع `main` والوسوم للتحقق من نجاح CI + **تغيير كلمة مرور PostgreSQL المحلية** وتحديث `.env` و`.env.test`.
 
-### المرحلة 1 — الصدق والأمان الحرج (`P0` — إلزامي قبل أي حملة حقيقية)
-1. **`HONEST-001`:** تعديل `execute_workflow_run()` لعدم تعليم أي مرحلة `completed` إلا بعد تنفيذها فعلياً (`skipped` / `not_configured` / `waiting_human`) مع قياس زمني حقيقي لكل مرحلة.
-2. **`HONEST-002`:** ربط `send_outreach()` فعلياً بـ `Email1to1Dispatcher` (حالة `dry_run_logged` / `sent` / `failed` + احترام `daily_email_cap` وساعات العمل + منع النص الثابت لصالح `LiteLLMGateway + RAG`).
-3. **`HONEST-003`:** إزالة جميع فروع `PYTEST_CURRENT_TEST` (16 موضعاً) من `adapters.py` و`providers.py` و`settings_service.py` واستبدالها بحقن `httpx.AsyncBaseTransport`.
-4. **`SEC-001`:** بناء حارس `safe_fetch()` لمنع SSRF (فحص DNS ومنع `127.0.0.1` والشبكات الخاصة و`169.254.169.254` عند كل redirect) + إضافة rate limiting وقفل مؤقت لمحاولات تسجيل الدخول الفاشلة.
+### المرحلة 1 — الصدق والأمان الحرج (`DONE — VERIFIED`)
+1. ✅ **`HONEST-001`:** تصحيح `execute_workflow_run()` لعرض حالات وأزمنة حقيقية لكل مرحلة (`not_configured`/`skipped`/`waiting_human`/`partial`).
+2. ✅ **`HONEST-002`:** ربط `send_outreach()` بـ `Email1to1Dispatcher` (حالة `dry_run_logged`/`sent`/`failed` + `daily_email_cap` + ساعات العمل + `LiteLLMGateway + RAG` وقالب غير مقيد بقطاع).
+3. ✅ **`HONEST-003`:** إزالة جميع فروع `PYTEST_CURRENT_TEST` الـ 16 من كود الإنتاج مع اختبار حارس يمنع عودتها.
+4. ✅ **`SEC-001`:** بناء `framework/security/ssrf.py` (`safe_fetch` + فحص DNS وredirects) و`framework/security/rate_limit.py` (`LoginRateLimiter` على `/api/v1/auth/login` و`/auth/login`).
 
 ### المرحلة 2 — إغلاق مسار واحد حقيقي من البداية للنهاية (`P0` — أول حملة فعلية)
 5. **`NEXT-001`:** ربط المراحل 3 (`Crawl4AI`/`PoliteWebProfiler`) و4 (`Apollo`/`Hunter`/`Reacher`) داخل `execute_workflow_run()` مع تسجيل واضح للأخطاء (إزالة `except Exception` الصامتة).

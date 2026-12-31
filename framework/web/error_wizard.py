@@ -83,6 +83,8 @@ def make_app_error_response(request: Request, exc: AppError) -> JSONResponse:
         params=exc.params,
     )
     headers: dict[str, str] = {}
+    if exc.status_code == 429 and isinstance(exc.params, dict) and exc.params.get("retry_after") is not None:
+        headers["Retry-After"] = str(exc.params["retry_after"])
     if request.headers.get("HX-Request", "").lower() == "true":
         headers["HX-Trigger"] = json.dumps({"aifw:error-wizard": payload}, ensure_ascii=True)
         headers["HX-Reswap"] = "none"

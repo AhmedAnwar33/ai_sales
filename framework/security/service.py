@@ -21,6 +21,7 @@ from framework.security.models import (
     User,
 )
 from framework.security.passwords import hash_password, verify_password
+from framework.security.rate_limit import LoginRateLimiter
 from framework.security.rbac import CasbinRBACService
 from framework.security.tokens import (
     create_access_token,
@@ -47,11 +48,17 @@ class AuthService:
         cfg: Settings | None = None,
         rbac: CasbinRBACService | None = None,
         vault: SecretVault | None = None,
+        rate_limiter: LoginRateLimiter | None = None,
     ) -> None:
         self._sf = session_factory
         self._cfg = cfg or get_settings()
         self.rbac = rbac or CasbinRBACService()
         self.vault = vault or SecretVault(self._cfg)
+        self.rate_limiter = rate_limiter or LoginRateLimiter(
+            max_attempts=self._cfg.auth_login_max_attempts,
+            lockout_seconds=self._cfg.auth_login_lockout_seconds,
+            ip_max_attempts=self._cfg.auth_login_ip_max_attempts,
+        )
 
     async def record_audit(
         self,
@@ -157,17 +164,27 @@ class AuthService:
             raise AppError("auth.no_active_membership", status_code=403)
         return membership
 
-    async def login(self, *, email: str, password: str, org_slug: str | None = None) -> dict[str, Any]:
+    async def login(
+        self,
+        *,
+        email: str,
+        password: str,
+        org_slug: str | None = None,
+        client_ip: str = "unknown",
+    ) -> dict[str, Any]:
         norm_email = email.strip().lower()
+        self.rate_limiter.check_allowed(email=norm_email, client_ip=client_ip)
         async with unscoped_transaction(self._sf) as session:
             user = (await session.execute(select(User).where(User.email == norm_email))).scalar_one_or_none()
             if user is None or not user.is_active or not verify_password(password, user.password_hash):
+                self.rate_limiter.record_failure(email=norm_email, client_ip=client_ip)
                 raise AppError("auth.invalid_credentials", status_code=401)
             membership = await self._resolve_membership(session, user.id, org_slug)
             user.last_login_at = _utc_now()
             access_token, raw_refresh, _ = await self._issue_token_pair(session, user=user, membership=membership)
             org_id, user_id, role = membership.org_id, user.id, membership.role
 
+        self.rate_limiter.record_success(email=norm_email, client_ip=client_ip)
         async with tenant_transaction(org_id, self._sf) as session:
             await self.record_audit(
                 session, org_id=org_id, actor_user_id=user_id, action="auth.login", resource="user", resource_id=str(user_id)

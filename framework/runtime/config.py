@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     auth_enforce_jwt: bool = True
     jwt_secret: str = _DEV_JWT_DEFAULT
     fernet_master_key: str = ""
+    auth_login_max_attempts: int = 5
+    auth_login_lockout_seconds: int = 300
+    auth_login_ip_max_attempts: int = 25
 
     # AI Engine (Phase 4+)
     aegra_base_url: str = "http://127.0.0.1:2026"

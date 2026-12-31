@@ -78,6 +78,10 @@ def _get_service(request: Request) -> AISalesService:
         chatter=getattr(request.app.state, "chatter_service", None),
         sequences=getattr(request.app.state, "sequence_service", None),
         agent_runtime=getattr(request.app.state, "agent_runtime", None),
+        auth_service=getattr(request.app.state, "auth_service", None),
+        llm_gateway=getattr(request.app.state, "llm_gateway", None),
+        rag_service=getattr(request.app.state, "rag_service", None),
+        smtp_factory=getattr(request.app.state, "ai_sales_test_smtp_factory", None),
     )
 
 

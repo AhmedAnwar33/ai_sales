@@ -11,8 +11,10 @@ from framework.security.models import (
     User,
 )
 from framework.security.passwords import hash_password, verify_password
+from framework.security.rate_limit import LoginRateLimiter
 from framework.security.rbac import DEFAULT_ROLE_PERMISSIONS, CasbinRBACService, build_enforcer_from_policies
 from framework.security.service import AuthService
+from framework.security.ssrf import SSRFBlockedError, safe_fetch, validate_public_url
 from framework.security.tokens import (
     create_access_token,
     decode_access_token,
@@ -27,10 +29,12 @@ __all__ = [
     "AuditLog",
     "AuthService",
     "CasbinRBACService",
+    "LoginRateLimiter",
     "Membership",
     "Organization",
     "RefreshToken",
     "RolePermission",
+    "SSRFBlockedError",
     "SecretVault",
     "TenantSecret",
     "User",
@@ -40,5 +44,7 @@ __all__ = [
     "generate_opaque_token",
     "hash_opaque_token",
     "hash_password",
+    "safe_fetch",
+    "validate_public_url",
     "verify_password",
 ]

@@ -15,6 +15,7 @@ from framework.kernel.context import OrgContext
 from framework.kernel.errors import AppError
 from framework.runtime.db import tenant_transaction
 from framework.security.service import AuthService
+from framework.security.ssrf import ResolveFn, SSRFBlockedError, safe_fetch
 from modules.ai_sales.adapters import adapter_registry
 from modules.ai_sales.models import SalesTenantSettings
 
@@ -364,6 +365,7 @@ class AISalesSettingsService:
         adapter_id: str,
         auth_service: AuthService | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        resolve_fn: ResolveFn | None = None,
     ) -> dict[str, Any]:
         """Runs a fast, safe diagnostic probe for any registered adapter and returns structured Wizard results."""
         t0 = time.monotonic()
@@ -393,12 +395,12 @@ class AISalesSettingsService:
                 "detail": f"Missing encrypted secret in PostgreSQL Vault (field: {spec.secret_field}).",
             }
 
-        # Live probe for Odoo 19 or search/scraper HTTP adapters when not in offline pytest without transport
-        if not (os.environ.get("PYTEST_CURRENT_TEST") and transport is None):
-            secrets = await self.load_provider_secrets(org_id, auth_service)
-            live_probe = await self._probe_live_http(adapter_id, cfg=cfg, secrets=secrets, transport=transport, t0=t0)
-            if live_probe is not None:
-                return live_probe
+        secrets = await self.load_provider_secrets(org_id, auth_service)
+        live_probe = await self._probe_live_http(
+            adapter_id, cfg=cfg, secrets=secrets, transport=transport, resolve_fn=resolve_fn, t0=t0
+        )
+        if live_probe is not None:
+            return live_probe
 
         ms = max(1, int((time.monotonic() - t0) * 1000))
         vault_note = "Free open source ($0)" if spec.tier == "free" else f"Encrypted key verified in DB Vault ({spec.secret_field})"
@@ -417,18 +419,24 @@ class AISalesSettingsService:
         cfg: dict[str, Any],
         secrets: dict[str, str],
         transport: httpx.AsyncBaseTransport | None,
+        resolve_fn: ResolveFn | None = None,
         t0: float,
     ) -> dict[str, Any] | None:
         async def _ms() -> int:
             return max(1, int((time.monotonic() - t0) * 1000))
 
         try:
+            if adapter_id == "odoo19_enterprise":
+                base = str(cfg["odoo"]["base_url"]).rstrip("/")
+                resp = await safe_fetch(
+                    f"{base}/web/health",
+                    timeout=7.0,
+                    transport=transport,
+                    resolve_fn=resolve_fn,
+                )
+                ok = resp.status_code < 500
+                return {"ok": ok, "adapter_id": adapter_id, "status": "connected" if ok else "unreachable", "latency_ms": await _ms(), "detail": f"Odoo 19 ({base}) HTTP {resp.status_code} (DB: {cfg['odoo']['database']})."}
             async with httpx.AsyncClient(transport=transport, timeout=7.0) as client:
-                if adapter_id == "odoo19_enterprise":
-                    base = str(cfg["odoo"]["base_url"]).rstrip("/")
-                    resp = await client.get(f"{base}/web/health")
-                    ok = resp.status_code < 500
-                    return {"ok": ok, "adapter_id": adapter_id, "status": "connected" if ok else "unreachable", "latency_ms": await _ms(), "detail": f"Odoo 19 ({base}) HTTP {resp.status_code} (DB: {cfg['odoo']['database']})."}
                 if adapter_id == "serper":
                     resp = await client.post(
                         "https://google.serper.dev/search",
@@ -462,6 +470,8 @@ class AISalesSettingsService:
                     )
                     ok = resp.status_code == 200
                     return {"ok": ok, "adapter_id": adapter_id, "status": "connected" if ok else f"http_{resp.status_code}", "latency_ms": await _ms(), "detail": f"Firecrawl API v2 HTTP {resp.status_code}."}
+        except SSRFBlockedError as exc:
+            return {"ok": False, "adapter_id": adapter_id, "status": "ssrf_blocked", "latency_ms": await _ms(), "detail": f"Blocked by SSRF guard: {exc.reason}"}
         except Exception as exc:
             return {"ok": False, "adapter_id": adapter_id, "status": "unreachable", "latency_ms": await _ms(), "detail": f"Live probe failed: {exc}"}
         return None
