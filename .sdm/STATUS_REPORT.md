@@ -1,33 +1,91 @@
-# تقرير حالة المشروع — Project Status Report (`ai_first_platform` v1.6.0)
+# تقرير حالة المشروع وخارطة التشغيل الحقيقي — Project Status Report (`ai_first_platform` — `1.6.0a1`)
 
-- **تاريخ التدقيق | Audit Timestamp:** `2026-12-29T23:00:00+02:00`
-- **الإصدار المرجعي | Release:** **`v1.6.0` — AI-First Platform Core + Full Autonomous AI Sales Module (`modules/ai_sales`)**
-- **الحكم النهائي | Verdict:** **جاهز ومُتحقَّق منه بالكامل من البداية إلى النهاية (`VERIFIED_WORKING`)** — جميع اختبارات الجودة والعزل (`45 passed`) وفحوصات الأدوات الحية (`Serper`, `Google Places`, `Firecrawl`, `OSM Overpass`, `Gemini Vault`) والدورة الحية ذات الـ 8 مراحل نجحت بالأدلة.
+- **تاريخ التدقيق | Audit Timestamp:** `2026-12-31T17:15:00+02:00`
+- **الهدف القريب المعتمد | Target Goal:** **تشغيل حملات مبيعات B2B حقيقية** (Live Production Sales Campaigns)
+- **الفرع والالتزام الأساسي | Base Git HEAD:** `main` @ `60a59fa` (+ حزمة تثبيت الأساس `Phase 0 Hardening`)
+- **سجل دليل الاختبار والتغطية | Verification Evidence:** [`.sdm/evidence/20261231-phase0-hardening-make-check-cov.log`](./evidence/20261231-phase0-hardening-make-check-cov.log)
+- **الحكم التنفيذي الصادق | Honest Executive Verdict:**
+  - **مستوى النضج الفعلي:** **Alpha متقدم / MVP تقني (`1.6.0a1`)** — النواة والمعمارية والأمان (`FORCE RLS` / `CSRF` / `RBAC` / `Vault` / `pluggy`) قوية وتعمل فعلياً (`VERIFIED_WORKING`).
+  - **وحدة المبيعات الذكية (`modules/ai_sales`):** الشاشات والنماذج وحواجز PDPL والخزنة موجودة ومختبرة جزئياً، لكن **الأتمتة الحقيقية ما تزال ناقصة أو محاكاة (`PARTIAL_OR_STUB`)**؛ لا يجوز إطلاق حملات حقيقية قبل إغلاق فجوات الصدق والأمان (`HONEST-001..003`, `SEC-001`) وربط مسار واحد كامل (`NEXT-001`, `NEXT-003`).
 
 ---
 
-## 1) أين وصلنا؟ (الملخص التنفيذي)
-- **0 أخطاء `ruff`** · **0 أخطاء `mypy`** (82 ملفاً) · **0 كسر في `import-linter`** (3 عقود، 134 ملفاً، 0 دورات اعتمادية).
-- **45 اختبار `pytest` ناجح 100%** تشمل حارس `FORCE RLS` على كل الجداول (بما فيها الجداول الـ 8 لوحدة `ai_sales`)، وحارس خلو القوالب من النصوص الثابتة والـ CDN، وحماية `Double-Submit CSRF`، واختبار `Pre-Retrieval ACL` لمكتبة مستندات الشركة.
-- **تطبيق المبيعات الذكية (`modules/ai_sales`) مكتمل بجميع الشاشات:**
-  - مقصورة القيادة التنفيذية (`/app/ai-sales-dashboard`)
-  - استوديو الحملات والورك فلو ذو الـ 8 مراحل (`/app/ai-sales-studio` بوضعَي Kanban وList)
-  - العملاء والصفقات 360° مع زر **إرسال إلى Odoo 19** و**PDF** (`/app/ai-sales`)
-  - مركز الموافقات الموحّد (`/app/ai-sales-approvals`)
-  - صندوق الوارد الذكي (`/app/ai-sales-inbox`)
-  - عقل الوكيل، مكتبة المستندات في DB (`pgvector` + ACL)، سجل PDPL، Feature Flags، وخزنة المفاتيح المشفّرة مع نوافذ Wizard للإدخال والفحص الحي (`/app/ai-sales-settings`).
+## 1) أين وصلنا؟ — بوابة الجودة والتغطية المنفَّذة اليوم (`2026-12-31`)
 
-## 2) نتائج الدورة الحية المتكاملة (Live E2E Verification — `2026-12-29`)
+| الفحص | الأمر المنفَّذ | النتيجة | المقياس / الدليل |
+| :--- | :--- | :--- | :--- |
+| Linting (`ruff`) | `make lint` | `PASS` (exit `0`) | `0` أخطاء عبر `framework modules cli tests migrations` |
+| Type Checking (`mypy`) | `make typecheck` | `PASS` (exit `0`) | `0` أخطاء عبر `82` ملفاً مصدرياً |
+| Architecture Contracts (`import-linter`) | `make imports` | `PASS` (exit `0`) | `3/3` عقود محفوظة (`0` كسر) |
+| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`47 passed`**, `0 failed`, `0 skipped`, `1 warning` (HarfBuzz) خلال `69.53s` — **التغطية الإجمالية `76%`** (`7,261` سطراً، `1,737` غير مغطّى) |
+| Dependency Lockfile | `make lock` | `PASS` | `requirements.lock` مثبّت بـ `143` حزمة |
+| Version Unification | `test_version_is_unified_...` | `PASS` | موحّد على `1.6.0a1` في `pyproject.toml` و`framework/kernel/__init__.py` و`framework/web/app.py` |
+| CI & Test DB Hygiene | `test_conftest_resolves_ci_env_vars_...` | `PASS` | إزالة كلمات المرور المثبّتة من `tests/conftest.py` وقراءة `TEST_DATABASE_OWNER_URL` / `.env.test` |
+| Git Remote & Live CI Run | `git remote -v` | `BLOCKED` | `0` remote مضبوط — لم يُشغَّل GitHub Actions فعلياً بعد |
 
-| الفحص الحي | النتيجة | الدليل المُقاس |
+### فجوات التغطية المقاسة (Coverage Hotspots — `pytest-cov`)
+- `modules/ai_sales/studio_routes.py`: **`48%`**
+- `framework/security/service.py`: **`49%`**
+- `modules/ai_sales/service.py`: **`54%`**
+- `modules/ai_sales/studio_service.py`: **`58%`**
+- `modules/ai_sales/brain_routes.py`: **`63%`**
+- `framework/ai/automation.py`: **`65%`** | `framework/web/error_wizard.py`: **`65%`**
+
+---
+
+## 2) مصفوفة الحالة الحقيقية للمكوّنات (Zero-Assumption Evidence Matrix)
+
+| المكوّن | الحالة الحقيقية | الدليل / الملاحظة الدقيقة |
 | :--- | :--- | :--- |
-| استيراد المفاتيح المشفّرة إلى `tenant_secrets` (PostgreSQL) | `PASS` | 13 أداة جاهزة في الخزنة المشفّرة بدون أي مفتاح هارد كود |
-| `Serper Google API` (Live HTTP Probe) | `PASS` | `HTTP 200 OK` — نتائج بحث حية |
-| `Google Places API (New)` (Live HTTP Probe) | `PASS` | `HTTP 200 OK` — شركات مقاولات حقيقية في القاهرة |
-| `Firecrawl API v2` (Live HTTP Probe) | `PASS` | `HTTP 200 OK` |
-| `OpenStreetMap Overpass` (Live HTTP Probe) | `PASS` | `HTTP 200 OK` (بعد إضافة `User-Agent` و`Accept` القياسيين) |
-| `Gemini / LiteLLM` (DB Vault Check) | `PASS` | مفتاح مشفّر موثّق في `tenant_secrets` |
-| تشغيل حملة 8 مراحل حية (`google_places` + `serper`) | `PASS` | اكتشاف 4 شركات حقيقية وتأهيل 4/4 |
-| التحقق من صاحب القرار + الاعتماد + PDPL Outreach + تصنيف الرد + Handoff | `PASS` | `anchored=True (95%)` → `approved` → `sent` → `positive_interest` → `handed_off` |
-| عزل `Pre-Retrieval ACL` في مكتبة المستندات (`pgvector`) | `PASS` | `sales_sees_secret=False`, `admin_sees_secret=True` |
-| اتصال `Odoo 19 Enterprise` (`http://127.0.0.1:8026`) | `ENV_STOPPED` | بيانات الاتصال مشفّرة ومحفوظة بنجاح في Vault؛ خادم Odoo المحلي على المنفذ `8026` متوقف حالياً ويعمل تلقائياً فور تشغيله |
+| **1. النواة ومحرك الوحدات وCLI (`framework/kernel/`, `cli/aifw.py`)** | `VERIFIED_WORKING` | تحميل DAG عبر `pluggy`، عزل كامل، `aifw new-module` و`db-upgrade`، تغطية `88–100%` |
+| **2. الأمان الأساسي (`FORCE RLS`, `RBAC`, `RecordScope`, `Vault`, `CSRF`, `Argon2id`)** | `VERIFIED_WORKING` | حارس CI يفرض `FORCE RLS` على كل جداول المستأجرين؛ **ينقصه rate-limiting لمحاولات الدخول** (`SEC-001`) |
+| **3. الواجهات التصريحية، Babel i18n، والعمل بلا CDN** | `VERIFIED_WORKING` | `Form/List/Kanban` + 15 Widget + DnD + Group By + Favorites + 0 CDN خارجي |
+| **4. محرك التنفيذ (`Chatter`, `Automation Rules`, `SKIP LOCKED Cron`, `Sequences`, `WeasyPrint PDF`)** | `VERIFIED_WORKING` (محلياً) | يعمل محلياً؛ **توليد PDF سيفشل داخل Docker** لأن `infra/docker/Dockerfile` يفتقد مكتبات `pango/cairo` (`OPS-001`) |
+| **5. `LiteLLMGateway` + `LangGraph HITL` + `MCPServer`** | `VERIFIED_WORKING` (كوحدات) | مختبرة كوحدات مستقلة، لكن `modules/ai_sales` لم تربط الصياغة بـ `LiteLLMGateway` بعد |
+| **6. `HybridRAGService` (`framework/ai/rag.py:21`)** | `PARTIAL_OR_STUB` | البحث الهجين يعمل تقنياً لكن التضمين الافتراضي `compute_deterministic_embedding()` مبني على hashing وليس دلالياً حقيقياً (`NEXT-004`) |
+| **7. `ai_sales` — النماذج، الواجهات الـ 6، الخزنة، PDPL، التقييم الحتمي** | `STATICALLY_PRESENT` + مختبَر جزئياً | تغطية `studio_routes` (`48%`) و`service.py` (`54%`)؛ توجد 16 تفرّعاً لـ `PYTEST_CURRENT_TEST` داخل كود الإنتاج (`HONEST-003`) |
+| **8. `ai_sales` — البحث الحي (المرحلة 2) و`import_icp_from_website`** | `STATICALLY_PRESENT_UNVERIFIED` | الاختبارات تتجاوز الشبكة الحقيقية؛ **توجد ثغرة SSRF** لغياب منع عناوين `127.0.0.1` / `169.254.169.254` عند `follow_redirects=True` (`SEC-001`) |
+| **9. `ai_sales` — المراحل 3 و4 و6 و7 و8 داخل `execute_workflow_run()`** | `PARTIAL_OR_STUB` | `studio_service.py:542-575` **يعرض جميع المراحل كـ `completed` بمدة مصطنعة `duration_ms // 8`** بينما الفعلي المنفّذ هو 1 و2 و5 فقط (`HONEST-001`) |
+| **10. الإرسال الفعلي (`SMTP`/`WhatsApp`) وصندوق الوارد (`IMAP`) وعمّال الخلفية** | `NOT_STARTED` (الربط) | `service.py:641-657` يسجّل `status="sent"` بنص مقاولات ثابت **بدون استدعاء `Email1to1Dispatcher`**؛ ولا يوجد IMAP Poller أو Sequence Drip Worker بعد (`HONEST-002`, `NEXT-003`) |
+| **11. `Odoo 19 Push` (`modules/odoo_connector/`)** | `STATICALLY_PRESENT` | مختبَر عبر transport محاكى ولم يُختبر ضد خادم Odoo 19 حيّ بعد |
+| **12. `Docker Compose` والنشر السحابي (`GCP`)** | `STATICALLY_PRESENT_UNVERIFIED` | لم يُشغَّل `docker compose up --build` فعلياً؛ `Dockerfile` ينقصه مكتبات WeasyPrint (`OPS-001`) |
+| **13. GitHub Actions CI (`.github/workflows/ci.yml`)** | `STATICALLY_PRESENT_UNVERIFIED` | تم إصلاح `tests/conftest.py` و`ci.yml` محلياً، لكنه بانتظار ضبط `git remote` وتشغيل أول Push على GitHub (`FOUND-004`) |
+
+---
+
+## 3) خارطة الطريق المعدّلة لهدف: **تشغيل حملات مبيعات حقيقية**
+
+> الترتيب هنا مُصمَّم لمنع أي إرسال خاطئ أو ثغرة أمنية أو مخالفة PDPL قبل إطلاق أول حملة مبيعات حقيقية، مع التركيز على **مسار واحد كامل يعمل 100% بلا محاكاة** قبل تفعيل المحوّلات العشرين.
+
+### المرحلة 0 — تثبيت الأساس (`DONE` محلياً؛ بانتظار خطوة المستخدم في `FOUND-004`)
+- ✅ `FOUND-001`: إزالة كلمة المرور المثبّتة من `tests/conftest.py` وتوافق كامل مع `.github/workflows/ci.yml` و`.env.test`.
+- ✅ `FOUND-002`: توحيد الإصدار (`1.6.0a1`) في `pyproject.toml` و`framework/kernel/__init__.py` و`framework/web/app.py`.
+- ✅ `FOUND-003`: إضافة `pytest-cov` (`make test-cov` — التغطية الحالية `76%`) وتوليد `requirements.lock` (`make lock`).
+- ⏳ `FOUND-004` (`BLOCKED` على المستخدم): إنشاء مستودع Git خاص (`git remote add origin`) + دفع `main` والوسوم للتحقق من نجاح CI + **تغيير كلمة مرور PostgreSQL المحلية** وتحديث `.env` و`.env.test`.
+
+### المرحلة 1 — الصدق والأمان الحرج (`P0` — إلزامي قبل أي حملة حقيقية)
+1. **`HONEST-001`:** تعديل `execute_workflow_run()` لعدم تعليم أي مرحلة `completed` إلا بعد تنفيذها فعلياً (`skipped` / `not_configured` / `waiting_human`) مع قياس زمني حقيقي لكل مرحلة.
+2. **`HONEST-002`:** ربط `send_outreach()` فعلياً بـ `Email1to1Dispatcher` (حالة `dry_run_logged` / `sent` / `failed` + احترام `daily_email_cap` وساعات العمل + منع النص الثابت لصالح `LiteLLMGateway + RAG`).
+3. **`HONEST-003`:** إزالة جميع فروع `PYTEST_CURRENT_TEST` (16 موضعاً) من `adapters.py` و`providers.py` و`settings_service.py` واستبدالها بحقن `httpx.AsyncBaseTransport`.
+4. **`SEC-001`:** بناء حارس `safe_fetch()` لمنع SSRF (فحص DNS ومنع `127.0.0.1` والشبكات الخاصة و`169.254.169.254` عند كل redirect) + إضافة rate limiting وقفل مؤقت لمحاولات تسجيل الدخول الفاشلة.
+
+### المرحلة 2 — إغلاق مسار واحد حقيقي من البداية للنهاية (`P0` — أول حملة فعلية)
+5. **`NEXT-001`:** ربط المراحل 3 (`Crawl4AI`/`PoliteWebProfiler`) و4 (`Apollo`/`Hunter`/`Reacher`) داخل `execute_workflow_run()` مع تسجيل واضح للأخطاء (إزالة `except Exception` الصامتة).
+6. **`NEXT-003`:** بناء عمّال الخلفية الأربعة فوق `SchedulerService` (`SKIP LOCKED` + `FORCE RLS`): `IMAP Poller` (ردود + ارتداد + إيقاف تلقائي)، `Sequence Drip (Day 0/3/7)`، `Scheduled Campaigns`، وتنبيهات `Telegram/Webhook`.
+7. **`NEXT-004`:** تفعيل تضمينات دلالية حقيقية (`Gemini / LiteLLM Embeddings`) في `HybridRAGService` مع إبقاء التضمين المحلي كبديل احتياطي.
+
+### المرحلة 3 — جاهزية التشغيل الإنتاجي (`P1`)
+8. **`OPS-001`:** إضافة مكتبات WeasyPrint (`pango`/`cairo`) إلى `infra/docker/Dockerfile` وتشغيل `docker compose up --build` والتحقق الحي من `/health` وتوليد PDF داخل الحاوية.
+9. **`OPS-002`:** رفع تغطية `ai_sales` و`security/service.py` فوق `75%`، استبدال مواضع `except Exception` الصامتة (`27` موضعاً) بـ `structlog`، وتفعيل `Langfuse` واختبار نشر وفق `docs/GCP_LEAN_DEPLOY_RUNBOOK.md`.
+10. **`NEXT-005` & `NEXT-006`:** أزرار التحكم المباشر في `/app/api-keys` و`/app/approvals` + استيراد CSV + أمر `aifw bootstrap`.
+
+### المرحلة 4 — التوسّع التجاري (`P2`)
+11. **`NEXT-007`:** `WhatsApp Business Cloud` (بموافقة Opt-In موثّقة)، مزامنة ثنائية مع Odoo 19، زر HubSpot Push، وفوترة/حصص المستأجرين، ثم بناء وحدات أعمال أخرى فوق نفس النواة.
+
+---
+
+## 4) الروابط المرجعية
+- **سجل المهام ببوابات القبول:** [`.sdm/TASKS.md`](./TASKS.md)
+- **دليل التشغيل الموثّق:** [`.sdm/RUNBOOK.md`](./RUNBOOK.md)
+- **خرائط Archify التفاعلية:** [`.sdm/DIAGRAMS.md`](./DIAGRAMS.md)
+- **سجل دليل الاختبار والتغطية:** [`.sdm/evidence/20261231-phase0-hardening-make-check-cov.log`](./evidence/20261231-phase0-hardening-make-check-cov.log)

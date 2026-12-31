@@ -15,8 +15,11 @@ from framework.kernel.ports import (
 )
 from framework.kernel.registry import ProviderRegistry
 
+PLATFORM_VERSION = "1.6.0a1"
+
 __all__ = [
     "HOOK_NAMESPACE",
+    "PLATFORM_VERSION",
     "ActionDefinition",
     "ActionRegistry",
     "AgentRuntimePort",

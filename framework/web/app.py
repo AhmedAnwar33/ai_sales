@@ -17,6 +17,7 @@ from framework.ai.mcp_server import PlatformMCPServer
 from framework.ai.rag import HybridRAGService
 from framework.ai.runtime import DurableAgentRuntime
 from framework.i18n.catalogs import I18nService
+from framework.kernel import PLATFORM_VERSION
 from framework.kernel.errors import AppError
 from framework.kernel.events import EventBus
 from framework.kernel.loader import ModuleLoader
@@ -144,7 +145,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="AI-First Application Platform",
-        version="0.5.0",
+        version=PLATFORM_VERSION,
         lifespan=lifespan,
     )
     app.state.settings = cfg

@@ -1,4 +1,4 @@
-.PHONY: check lint typecheck imports test test-unit test-int migrate
+.PHONY: check lint typecheck imports test test-unit test-int test-cov lock migrate
 
 PY := .venv/bin/python
 RUFF := .venv/bin/ruff
@@ -24,6 +24,12 @@ test-int:
 
 test:
 	$(PYTEST) -v
+
+test-cov:
+	$(PYTEST) --cov=framework --cov=modules --cov=cli --cov-report=term-missing -v
+
+lock:
+	.venv/bin/pip freeze --exclude-editable | LC_ALL=C sort > requirements.lock
 
 migrate:
 	.venv/bin/aifw db-upgrade

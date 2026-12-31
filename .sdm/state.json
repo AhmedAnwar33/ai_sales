@@ -1,54 +1,71 @@
 {
   "project": "ai_first_platform",
-  "version": "1.5.0",
-  "last_audit_commit": "09b43bb",
-  "last_audit_at": "2026-12-29T19:48:00+02:00",
+  "version": "1.6.0a1",
+  "target_goal": "live_b2b_sales_campaigns",
+  "last_audit_commit": "60a59fa",
+  "last_audit_at": "2026-12-31T17:15:00+02:00",
+  "verification_baseline": {
+    "command": "make lint && make typecheck && make imports && make test-cov",
+    "tests_passed": 47,
+    "tests_failed": 0,
+    "tests_skipped": 0,
+    "coverage_percent": 76,
+    "evidence_log": ".sdm/evidence/20261231-phase0-hardening-make-check-cov.log"
+  },
   "components": {
     "kernel_and_modules": "VERIFIED_WORKING",
-    "security_rls_rbac_scope": "VERIFIED_WORKING",
-    "declarative_views_widgets_dnd": "VERIFIED_WORKING",
+    "security_rls_rbac_scope_csrf": "VERIFIED_WORKING",
+    "declarative_views_widgets_dnd_offline": "VERIFIED_WORKING",
     "p1_chatter_automation_scheduler": "VERIFIED_WORKING",
     "p2_sequences_pdf_search_menus": "VERIFIED_WORKING",
-    "ai_engine_langgraph_rag_mcp": "VERIFIED_WORKING",
-    "odoo19_connector": "VERIFIED_WORKING"
+    "ai_engine_gateway_hitl_mcp": "VERIFIED_WORKING",
+    "hybrid_rag_semantic_embeddings": "PARTIAL_OR_STUB",
+    "odoo19_connector": "STATICALLY_PRESENT_UNVERIFIED",
+    "ai_sales_ui_vault_pdpl_scoring": "PARTIAL_OR_STUB",
+    "ai_sales_live_discovery_and_ssrf_guard": "STATICALLY_PRESENT_UNVERIFIED",
+    "ai_sales_stages_3_to_8_workflow_wiring": "PARTIAL_OR_STUB",
+    "ai_sales_real_outreach_imap_and_bg_workers": "NOT_STARTED",
+    "docker_compose_and_pdf_in_container": "STATICALLY_PRESENT_UNVERIFIED",
+    "github_actions_ci": "STATICALLY_PRESENT_UNVERIFIED"
   },
   "diagrams": [
     {
-      "id": "platform-architecture-v15",
+      "id": "platform-architecture-v16",
       "type": "architecture",
-      "html_path": ".archify/architecture-platform-v15-20261229-194500/platform-v15.html",
-      "candidate_path": ".archify/architecture-platform-v15-20261229-194500/candidate.json",
+      "html_path": ".archify/architecture-platform-v16-20261231-142500/platform-v16.html",
+      "candidate_path": ".archify/architecture-platform-v16-20261231-142500/candidate.json",
       "watched_paths": ["framework/", "modules/", "cli/", "themes/", "pyproject.toml"],
-      "commit_sha": "09b43bb",
-      "updated_at": "2026-12-29T19:48:00+02:00",
-      "verification": "validate/deliver/check/browser-check passed (showcase)"
+      "commit_sha": "60a59fa",
+      "updated_at": "2026-12-31T14:25:00+02:00",
+      "verification": "automated-finalize-passed (showcase: validate/deliver/check/browser-check pass)"
     },
     {
-      "id": "platform-erd-v15",
+      "id": "platform-erd-v16",
       "type": "erd",
-      "html_path": ".archify/erd-platform-v15-20261229-194500/platform-v15-schema.html",
-      "candidate_path": ".archify/erd-platform-v15-20261229-194500/candidate.json",
+      "html_path": ".archify/erd-platform-v16-20261231-142500/platform-v16-schema.html",
+      "candidate_path": ".archify/erd-platform-v16-20261231-142500/candidate.json",
       "watched_paths": [
         "framework/security/models.py",
         "framework/ai/models.py",
         "framework/runtime/automation_models.py",
         "framework/runtime/p2_models.py",
+        "modules/ai_sales/models.py",
         "modules/contacts_demo/models.py",
         "migrations/"
       ],
-      "commit_sha": "09b43bb",
-      "updated_at": "2026-12-29T19:48:00+02:00",
-      "verification": "validate/deliver/check/browser-check passed (0 diagnostics)"
+      "commit_sha": "60a59fa",
+      "updated_at": "2026-12-31T14:25:00+02:00",
+      "verification": "automated-finalize-passed (standard, 0 diagnostics, browser-check pass)"
     },
     {
-      "id": "platform-code-analysis-v15",
+      "id": "platform-code-analysis-v16",
       "type": "code-analysis",
-      "html_path": ".archify/code-analysis-v15-20261229-194500/analysis/repo.analysis.html",
-      "candidate_path": ".archify/code-analysis-v15-20261229-194500/analysis/overview.json",
+      "html_path": ".archify/code-analysis-v16-20261231-142500/analysis/repo.analysis.html",
+      "candidate_path": ".archify/code-analysis-v16-20261231-142500/analysis/overview.json",
       "watched_paths": ["framework/", "modules/", "cli/"],
-      "commit_sha": "09b43bb",
-      "updated_at": "2026-12-29T19:48:00+02:00",
-      "verification": "77 Python files, 0 errors, 1 warning, 0 circular dependencies"
+      "commit_sha": "60a59fa",
+      "updated_at": "2026-12-31T14:25:00+02:00",
+      "verification": "automated-prepare-passed (97 Python files, 0 errors, 0 circular dependencies)"
     }
   ]
 }

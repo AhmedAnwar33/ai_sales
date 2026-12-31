@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import tomllib
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from cryptography.fernet import Fernet
 
+from framework import __version__ as framework_version
+from framework.kernel import PLATFORM_VERSION
 from framework.kernel.errors import AppError
 from framework.kernel.events import DomainEvent, EventBus
 from framework.kernel.manifest import ActionDefinition, ActionRegistry
@@ -119,3 +123,42 @@ def test_validate_runtime_security_fails_fast_in_production() -> None:
             _env_file=None,
         )
     )
+
+
+@pytest.mark.unit
+def test_version_is_unified_across_pyproject_framework_and_fastapi_app() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    pyproject = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
+    project_version = pyproject["project"]["version"]
+    assert project_version == PLATFORM_VERSION
+    assert framework_version == PLATFORM_VERSION
+    app_src = (repo_root / "framework" / "web" / "app.py").read_text(encoding="utf-8")
+    assert "version=PLATFORM_VERSION" in app_src
+
+
+@pytest.mark.unit
+def test_conftest_resolves_ci_env_vars_without_hardcoded_local_creds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from tests import conftest as test_conftest
+
+    conftest_src = (Path(__file__).resolve().parents[1] / "conftest.py").read_text(encoding="utf-8")
+    assert "odoo17" not in conftest_src
+
+    monkeypatch.setenv(
+        "TEST_DATABASE_OWNER_URL",
+        "postgresql+psycopg://postgres:ci_pass@127.0.0.1:5432/custom_ci_db",
+    )
+    monkeypatch.setenv(
+        "TEST_DATABASE_URL",
+        "postgresql+psycopg://ci_app_user:ci_app_pw@127.0.0.1:5432/custom_ci_db",
+    )
+    monkeypatch.delenv("TEST_ADMIN_DB_BASE", raising=False)
+
+    db_name, app_role, app_pass, admin_base, owner_url, app_url = test_conftest._build_test_db_urls()
+    assert db_name == "custom_ci_db"
+    assert app_role == "ci_app_user"
+    assert app_pass == "ci_app_pw"
+    assert admin_base == "postgresql://postgres:ci_pass@127.0.0.1:5432"
+    assert owner_url == "postgresql+psycopg://postgres:ci_pass@127.0.0.1:5432/custom_ci_db"
+    assert app_url == "postgresql+psycopg://ci_app_user:ci_app_pw@127.0.0.1:5432/custom_ci_db"
