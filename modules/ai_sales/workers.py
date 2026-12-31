@@ -795,7 +795,9 @@ class AISalesWhatsAppWebhookHandler:
         org_id = await self._resolve_org_id(org_slug)
         secrets = await AISalesSettingsService(self._sf).load_provider_secrets(org_id, self._auth)
         app_secret = str(secrets.get("whatsapp_app_secret") or "").strip()
-        if app_secret and not self.verify_signature(raw_body, signature_header, app_secret):
+        if not app_secret:
+            raise AppError("ai_sales.whatsapp_secret_not_configured", status_code=403)
+        if not self.verify_signature(raw_body, signature_header, app_secret):
             raise AppError("ai_sales.whatsapp_invalid_signature", status_code=403)
 
         try:

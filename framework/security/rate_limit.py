@@ -10,6 +10,31 @@ from collections.abc import Callable
 from framework.kernel.errors import AppError
 
 
+def parse_trusted_proxies(raw: str) -> frozenset[str]:
+    return frozenset(part.strip() for part in (raw or "").split(",") if part.strip())
+
+
+def resolve_client_ip(
+    remote_host: str | None,
+    *,
+    forwarded_for: str | None = None,
+    trusted_proxies: frozenset[str] | set[str] = frozenset({"127.0.0.1", "::1"}),
+) -> str:
+    """
+    Resolve the real client IP safely behind reverse proxies (Nginx / Cloud Run).
+    Only trusts `X-Forwarded-For` when the direct peer (`remote_host`) is in `trusted_proxies`,
+    walking right-to-left past any trusted proxy hops to resist header spoofing.
+    """
+    peer = (remote_host or "").strip() or "unknown"
+    if not forwarded_for or peer not in trusted_proxies:
+        return peer
+    hops = [h.strip() for h in forwarded_for.split(",") if h.strip()]
+    for hop in reversed(hops):
+        if hop not in trusted_proxies:
+            return hop
+    return hops[0] if hops else peer
+
+
 class LoginRateLimiter:
     """
     Tracks failed authentication attempts per account (email) and per client IP.

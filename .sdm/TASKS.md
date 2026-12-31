@@ -30,7 +30,10 @@
 | `OPS-002` | P1 | `VERIFIED` | استبدال الاستثناءات الصامتة في `adapters.py`/`providers.py`/`service.py`/`llm_gateway.py` بـ `structlog` + تفعيل ربط `Langfuse` الاختياري في `LiteLLMGateway` | `test_langfuse_observability_config_and_zero_silent_except_pass` | `20261231-stage3-ops-ui-cli-make-check-cov.log` |
 | `NEXT-005` | P1 | `VERIFIED` | شاشات التحكم المباشر `/app/api-keys` (إنشاء/إلغاء + عرض المفتاح مرة واحدة) و`/app/approvals` (اعتماد/رفض HITL) + `DELETE /api/v1/org/api-keys/{id}` + `POST /api/v1/ai-sales/leads/import-csv` | `test_stage3_cli_bootstrap_api_keys_approvals_ui_and_csv_import` | `20261231-stage3-ops-ui-cli-make-check-cov.log` |
 | `NEXT-006` | P1 | `VERIFIED` | إضافة أمر CLI `aifw bootstrap` لتأسيس أول شركة ومدير من الطرفية مباشرة | `test_stage3_cli_bootstrap_api_keys_approvals_ui_and_csv_import` | `2231b26` |
-| `NEXT-007` | P2 | `VERIFIED` | `WhatsApp Business Cloud API + HMAC Webhook` (PDPL Opt-In) + مزامنة Odoo 19 ثنائية الاتجاه (`ai_sales.odoo_sync`) + زر `HubSpot Push` في الواجهة + قياس حصص واستهلاك المستأجر (`/api/v1/ai-sales/usage`) | `test_stage4_whatsapp_webhook_bidirectional_odoo_hubspot_and_usage` | `20261231-stage4-commercial-make-check-cov.log` |
+| `NEXT-007` | P2 | `VERIFIED` | `WhatsApp Business Cloud API + HMAC Webhook` (PDPL Opt-In) + مزامنة Odoo 19 ثنائية الاتجاه (`ai_sales.odoo_sync`) + زر `HubSpot Push` في الواجهة + قياس حصص واستهلاك المستأجر (`/api/v1/ai-sales/usage`) | `test_stage4_whatsapp_webhook_bidirectional_odoo_hubspot_and_usage` | `6adb7af` |
+| `SEC-002` | P0 | `VERIFIED` | فرض PyCasbin RBAC (`_require_web_perm`) على جميع مسارات POST بالويب في `studio_routes.py` و`brain_routes.py` | `test_stage5_web_rbac_whatsapp_fail_closed_and_honest_status_badges` | `20261231-stage5-prelaunch-make-check-cov.log` |
+| `SEC-003` | P0 | `VERIFIED` | إغلاق WhatsApp Webhook بوضع Fail-Closed عند غياب `whatsapp_app_secret` + دعم `TRUSTED_PROXY_IPS` في `LoginRateLimiter` | `test_resolve_client_ip_...` + `test_stage5_web_rbac_...` | `20261231-stage5-prelaunch-make-check-cov.log` |
+| `UI-001` | P1 | `VERIFIED` | مزامنة خيارات `models.py` وشارات الحالات الصادقة (`partial`, `not_configured`, `dry_run_logged`, `bounced`, `ooo`, `failed`) في قوالب `ai_sales` وترجمات Babel + تحديث `README.md` وخرائط Archify `v1.7` وتوحيد الإصدار `1.7.0rc1` | `make test-cov` (`77 passed`, `80%`) + Archify `v1.7` pass | `20261231-stage5-prelaunch-make-check-cov.log` |
 
 ---
 
@@ -45,4 +48,4 @@
 
 ## خارطة المرحلة القادمة (`BACKLOG`)
 
-> تم إغلاق جميع المهام البرمجية للمراحل 0–4 (`FOUND-001..003`, `HONEST-001..003`, `SEC-001`, `NEXT-001..007`, `OPS-002`). المتبقي فقط الخطوتان اليدويتان في قسم `BLOCKED` أعلاه (`FOUND-004` و`OPS-001` الحي)، ثم إطلاق أول حملة مبيعات حقيقية وبناء وحدات أعمال جديدة على نفس النواة عبر `aifw new-module`.
+> تم إغلاق جميع المهام البرمجية للمراحل 0–5 (`FOUND-001..003`, `HONEST-001..003`, `SEC-001..003`, `NEXT-001..007`, `OPS-002`, `UI-001`) مع وسم **`v1.7.0-rc1`**. المتبقي فقط الخطوتان اليدويتان في قسم `BLOCKED` أعلاه (`FOUND-004` و`OPS-001` الحي)، ثم إطلاق التجربة الحية المضبوطة (المرحلة 6).

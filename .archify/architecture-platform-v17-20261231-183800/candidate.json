@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AI-First Application Platform v1.7.0-rc1 Architecture (Core + AI Sales E2E)",
+    "locale": "en",
+    "output": ".archify/architecture-platform-v17-20261231-183800/platform-v17.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4
+  },
+  "components": [
+    {
+      "id": "web_ui",
+      "type": "frontend",
+      "icon": "globe",
+      "label": "Tabler RTL & HTMX UI",
+      "sublabel": "Offline JS (0 CDN), API Keys, HITL",
+      "row": 0,
+      "col": 0,
+      "detail": "Source: themes/tabler_rtl/templates/base.html:1-120, themes/tabler_rtl/templates/views/api_keys.html:1-90, themes/tabler_rtl/templates/views/approvals.html:1-60"
+    },
+    {
+      "id": "web_gateway",
+      "type": "backend",
+      "icon": "gateway",
+      "label": "FastAPI Web, CSRF & PDF",
+      "sublabel": "Odoo URLs, CSRF, Web RBAC, PDF",
+      "row": 0,
+      "col": 1,
+      "detail": "Source: framework/web/app.py:55-225, framework/web/csrf.py:1-95, framework/web/routes_web.py:450-585"
+    },
+    {
+      "id": "auth_rbac",
+      "type": "security",
+      "icon": "lock",
+      "label": "Auth, RBAC, SSRF & Limits",
+      "sublabel": "Argon2id, Vault, safe_fetch, 429",
+      "row": 0,
+      "col": 2,
+      "detail": "Source: framework/security/service.py:39-240, framework/security/ssrf.py:1-180, framework/security/rate_limit.py:1-110"
+    },
+    {
+      "id": "postgres_rls",
+      "type": "database",
+      "icon": "database",
+      "label": "PostgreSQL 16 + pgvector",
+      "sublabel": "3-Role FORCE RLS (26+ Tables)",
+      "row": 0,
+      "col": 3,
+      "detail": "Source: framework/runtime/db.py:18-93, infra/postgres/init-roles.sql:1-32"
+    },
+    {
+      "id": "admin_panel",
+      "type": "security",
+      "icon": "key",
+      "label": "Starlette-Admin (/admin)",
+      "sublabel": "Superadmin + DATABASE_ADMIN_URL",
+      "row": 1,
+      "col": 0,
+      "detail": "Source: framework/web/admin.py:18-235"
+    },
+    {
+      "id": "module_kernel",
+      "type": "backend",
+      "icon": "sync",
+      "label": "Pure Kernel & Registries",
+      "sublabel": "pluggy DAG, Views, Menus, Bus",
+      "row": 1,
+      "col": 1,
+      "detail": "Source: framework/kernel/loader.py:1-185, framework/kernel/views.py:1-451"
+    },
+    {
+      "id": "automation_cron",
+      "type": "backend",
+      "icon": "messagebus",
+      "label": "Automation & SKIP LOCKED",
+      "sublabel": "Custom Workers, Cron, Chatter",
+      "row": 1,
+      "col": 2,
+      "detail": "Source: framework/ai/automation.py:1-750, framework/runtime/chatter.py:1-125"
+    },
+    {
+      "id": "ai_engine",
+      "type": "cloud",
+      "icon": "ai",
+      "label": "LangGraph, Semantic RAG",
+      "sublabel": "Gemini Embed, Langfuse, MCP",
+      "row": 1,
+      "col": 3,
+      "detail": "Source: framework/ai/runtime.py:133-277, framework/ai/rag.py:1-260, framework/ai/llm_gateway.py:30-165"
+    },
+    {
+      "id": "aifw_cli",
+      "type": "backend",
+      "icon": "terminal",
+      "tone": "amber",
+      "label": "aifw CLI & Docker Build",
+      "sublabel": "bootstrap, new-module, db-upgrade",
+      "row": 2,
+      "col": 0,
+      "detail": "Source: cli/aifw.py:15-350, infra/docker/Dockerfile:1-60"
+    },
+    {
+      "id": "ai_sales_mod",
+      "type": "backend",
+      "icon": "server",
+      "label": "AI Sales E2E & Workers",
+      "sublabel": "Stages 1-5, IMAP, Drip, Alerts",
+      "row": 2,
+      "col": 1,
+      "detail": "Source: modules/ai_sales/studio_service.py:480-950, modules/ai_sales/workers.py:1-950, modules/ai_sales/service.py:640-960"
+    },
+    {
+      "id": "adapter_reg",
+      "type": "backend",
+      "icon": "tool",
+      "label": "20 Adapters & Safe Fetch",
+      "sublabel": "SMTP, WhatsApp, Apollo, HubSpot",
+      "row": 2,
+      "col": 2,
+      "detail": "Source: modules/ai_sales/adapters.py:55-950, modules/ai_sales/settings_service.py:140-480"
+    },
+    {
+      "id": "ext_services",
+      "type": "external",
+      "icon": "webhook",
+      "label": "Odoo 19, Meta, SMTP, CRM",
+      "sublabel": "Odoo Sync, WA HMAC, HubSpot",
+      "row": 2,
+      "col": 3,
+      "detail": "Source: modules/odoo_connector/client.py:25-135, modules/ai_sales/workers.py:740-860"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "core_runtime",
+      "kind": "region",
+      "label": "Composable FastAPI Core v1.7 (7-Layer Clean Contract)",
+      "wraps": [
+        "web_gateway",
+        "auth_rbac",
+        "module_kernel",
+        "automation_cron"
+      ]
+    },
+    {
+      "id": "ai_sales_boundary",
+      "kind": "region",
+      "label": "Autonomous B2B AI Sales Engine (FORCE RLS + Background Workers)",
+      "wraps": [
+        "ai_sales_mod",
+        "adapter_reg"
+      ]
+    },
+    {
+      "id": "data_boundary",
+      "kind": "security-group",
+      "label": "3-Role PostgreSQL Isolation (NOBYPASSRLS)",
+      "wraps": [
+        "postgres_rls"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "ui_to_web",
+      "from": "web_ui",
+      "to": "web_gateway",
+      "label": "SSR / HTMX / CSRF",
+      "variant": "emphasis",
+      "detail": "Verified at framework/web/app.py:165-175"
+    },
+    {
+      "id": "web_to_auth",
+      "from": "web_gateway",
+      "to": "auth_rbac",
+      "label": "JWT + RBAC + 429",
+      "variant": "security",
+      "detail": "Verified at framework/web/auth_deps.py:21-71, framework/web/routes_web.py:450-470"
+    },
+    {
+      "id": "auth_to_pg",
+      "from": "auth_rbac",
+      "to": "postgres_rls",
+      "label": "set_config app.org_id",
+      "variant": "security",
+      "detail": "Verified at framework/runtime/db.py:56-71"
+    },
+    {
+      "id": "admin_to_pg",
+      "from": "admin_panel",
+      "to": "postgres_rls",
+      "label": "Isolated admin pool",
+      "variant": "security",
+      "detail": "Verified at framework/web/admin.py:195-235"
+    },
+    {
+      "id": "web_to_kernel",
+      "from": "web_gateway",
+      "to": "module_kernel",
+      "label": "Views, Menus, Hooks",
+      "variant": "emphasis",
+      "detail": "Verified at framework/web/app.py:72-130"
+    },
+    {
+      "id": "kernel_to_sales",
+      "from": "module_kernel",
+      "to": "ai_sales_mod",
+      "label": "pluggy DAG + workers",
+      "variant": "dashed",
+      "detail": "Verified at modules/ai_sales/plugin.py:85-115"
+    },
+    {
+      "id": "kernel_to_auto",
+      "from": "module_kernel",
+      "to": "automation_cron",
+      "label": "EventBus + Handlers",
+      "variant": "emphasis",
+      "detail": "Verified at framework/ai/automation.py:218-240"
+    },
+    {
+      "id": "auto_to_ai",
+      "from": "automation_cron",
+      "to": "ai_engine",
+      "label": "LangGraph HITL",
+      "variant": "emphasis",
+      "detail": "Verified at framework/ai/automation.py:345-380"
+    },
+    {
+      "id": "ai_to_pg",
+      "from": "ai_engine",
+      "to": "postgres_rls",
+      "label": "Semantic pgvector ACL",
+      "variant": "emphasis",
+      "detail": "Verified at framework/ai/rag.py:115-215"
+    },
+    {
+      "id": "sales_to_adapters",
+      "from": "ai_sales_mod",
+      "to": "adapter_reg",
+      "label": "SMTP, WA, Enrich, Vault",
+      "variant": "emphasis",
+      "detail": "Verified at modules/ai_sales/studio_service.py:480-750"
+    },
+    {
+      "id": "adapters_to_ext",
+      "from": "adapter_reg",
+      "to": "ext_services",
+      "label": "safe_fetch, HMAC, Sync",
+      "variant": "security",
+      "detail": "Verified at framework/security/ssrf.py:125-180, modules/ai_sales/workers.py:780-860"
+    },
+    {
+      "id": "cli_to_pg",
+      "from": "aifw_cli",
+      "to": "postgres_rls",
+      "label": "Alembic + bootstrap",
+      "variant": "dashed",
+      "detail": "Verified at cli/aifw.py:245-345"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Pre-Launch Security Hardening (v1.7.0-rc1)",
+      "items": [
+        "All Core + AI Sales tables enforce PostgreSQL FORCE RLS; all Web POST routes enforce PyCasbin RBAC + Double-Submit CSRF.",
+        "SSRF safe_fetch blocks private/metadata IPs on every redirect; WhatsApp Webhook fails closed on missing HMAC secret; LoginRateLimiter is proxy-aware."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Verified E2E Pipeline & Clean Contracts",
+      "items": [
+        "77/77 pytest passing (80% coverage), 0 ruff, 0 mypy in 85 files, 3/3 import-linter contracts kept, 0 circular dependencies across 100 analyzed Python files.",
+        "Stages 1-5 E2E, real SMTP + daily cap + business hours + LiteLLM/Semantic RAG, IMAP/Drip/Cron/Alerts workers, Odoo 19 2-way sync, HubSpot Push & usage metering."
+      ]
+    }
+  ]
+}

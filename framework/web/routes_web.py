@@ -16,6 +16,7 @@ from framework.kernel.manifest import ActionDefinition, ActionRegistry
 from framework.kernel.menus import MenuItem, MenuRegistry
 from framework.runtime.db import tenant_transaction
 from framework.security.models import ApiKey
+from framework.security.rate_limit import parse_trusted_proxies, resolve_client_ip
 from framework.security.service import AuthService
 from framework.templates.engine import TemplateEngine
 from framework.web.auth_deps import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
@@ -353,7 +354,12 @@ async def login_submit(
     templates: TemplateEngine = request.app.state.templates
     safe_next = sanitize_next_url(next, default="/app")
 
-    client_ip = request.client.host if request.client else "unknown"
+    trusted = parse_trusted_proxies(request.app.state.settings.trusted_proxy_ips)
+    client_ip = resolve_client_ip(
+        request.client.host if request.client else None,
+        forwarded_for=request.headers.get("X-Forwarded-For"),
+        trusted_proxies=trusted,
+    )
     try:
         tokens = await auth_service.login(
             email=email, password=password, org_slug=org_slug.strip() or None, client_ip=client_ip

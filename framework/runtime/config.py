@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     auth_login_max_attempts: int = 5
     auth_login_lockout_seconds: int = 300
     auth_login_ip_max_attempts: int = 25
+    trusted_proxy_ips: str = "127.0.0.1,::1"
 
     # AI Engine (Phase 4+)
     aegra_base_url: str = "http://127.0.0.1:2026"

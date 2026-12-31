@@ -1,12 +1,12 @@
-# تقرير حالة المشروع وخارطة التشغيل الحقيقي — Project Status Report (`ai_first_platform` — `1.6.0a1`)
+# تقرير حالة المشروع وخارطة التشغيل الحقيقي — Project Status Report (`ai_first_platform` — `1.7.0rc1`)
 
-- **تاريخ التدقيق | Audit Timestamp:** `2026-12-31T18:18:00+02:00`
+- **تاريخ التدقيق | Audit Timestamp:** `2026-12-31T18:40:00+02:00`
 - **الهدف القريب المعتمد | Target Goal:** **تشغيل حملات مبيعات B2B حقيقية** (Live Production Sales Campaigns)
-- **الفرع والالتزام الأساسي | Base Git HEAD:** `main` @ `2231b26` (+ إغلاق المرحلة 4: `NEXT-007`)
-- **سجل دليل الاختبار والتغطية | Verification Evidence:** [`.sdm/evidence/20261231-stage4-commercial-make-check-cov.log`](./evidence/20261231-stage4-commercial-make-check-cov.log)
+- **الوسم والمرجع | Release Candidate:** `v1.7.0-rc1` (`1.7.0rc1` — إغلاق المراحل 0–5 بالكامل)
+- **سجل دليل الاختبار والتغطية | Verification Evidence:** [`.sdm/evidence/20261231-stage5-prelaunch-make-check-cov.log`](./evidence/20261231-stage5-prelaunch-make-check-cov.log)
 - **الحكم التنفيذي الصادق | Honest Executive Verdict:**
-  - **مستوى النضج الفعلي:** **Release Candidate مكتمل المراحل 0–4 (`1.6.0a1`)** — جميع المهام البرمجية في خارطة الطريق (الأساس + الصدق والأمان + المسار الكامل وعمّال الخلفية الأربعة + التضمينات الدلالية + Langfuse وواجهات `/app/api-keys` و`/app/approvals` وCSV و`aifw bootstrap` + WhatsApp Cloud Webhook وOdoo 19 ثنائي الاتجاه وHubSpot Push وقياس الاستهلاك) أصبحت **`VERIFIED_WORKING`** (`75 passed`، تغطية `79%`).
-  - **المتبقي فقط خطوتان يدويتان على بيئة المستخدم:** (1) `FOUND-004` ضبط `git remote` ودفع `main` لتشغيل GitHub CI + تغيير كلمة مرور PG المحلية، و(2) `OPS-001` تشغيل `sudo docker compose up --build` للتثبّت الحي من الحاوية وتوليد PDF داخلها.
+  - **مستوى النضج الفعلي:** **Release Candidate جاهز للتجربة الحية (`v1.7.0-rc1`)** — تم إغلاق جميع الثغرات الأمنية قبل الإطلاق (فرض PyCasbin RBAC على كل مسارات POST بالويب في `ai_sales`، وإغلاق WhatsApp Webhook بوضع Fail-Closed عند غياب السر، ودعم البروكسي الموثوق `TRUSTED_PROXY_IPS` في `LoginRateLimiter`، وتحديث شارات الحالات الصادقة في القوالب وخرائط Archify `v1.7`) مع اجتياز **`77/77` اختباراً** وتغطية **`80%`**.
+  - **المتبقي فقط خطوتان يدويتان على بيئة المستخدم قبل الحملة الحية الأولى:** (1) `FOUND-004` تغيير كلمة مرور PG المحلية وربط `git remote` وتشغيل CI، و(2) `OPS-001` تشغيل `sudo docker compose up --build` للتثبّت الحي من الحاوية وتوليد PDF داخلها.
 
 ---
 
@@ -17,17 +17,17 @@
 | Linting (`ruff`) | `make lint` | `PASS` (exit `0`) | `0` أخطاء عبر `framework modules cli tests migrations` |
 | Type Checking (`mypy`) | `make typecheck` | `PASS` (exit `0`) | `0` أخطاء عبر `85` ملفاً مصدرياً |
 | Architecture Contracts (`import-linter`) | `make imports` | `PASS` (exit `0`) | `3/3` عقود محفوظة (`0` كسر) |
-| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`75 passed`**, `0 failed`, `0 skipped`, `1 warning` (HarfBuzz) خلال `81.01s` — **التغطية الإجمالية `79%`** (`8,517` سطراً، `1,806` غير مغطّى) |
+| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`77 passed`**, `0 failed`, `0 skipped`, `1 warning` (HarfBuzz) خلال `90.68s` — **التغطية الإجمالية `80%`** (`8,556` سطراً، `1,752` غير مغطّى) |
 | Dependency Lockfile | `make lock` | `PASS` | `requirements.lock` مثبّت بـ `143` حزمة |
-| Version Unification | `test_version_is_unified_...` | `PASS` | موحّد على `1.6.0a1` في `pyproject.toml` و`framework/kernel/__init__.py` و`framework/web/app.py` |
+| Version Unification | `test_version_is_unified_...` | `PASS` | موحّد على `1.7.0rc1` في `pyproject.toml` و`framework/kernel/__init__.py` و`framework/web/app.py` |
 | CI & Test DB Hygiene | `test_conftest_resolves_ci_env_vars_...` | `PASS` | إزالة كلمات المرور المثبّتة من `tests/conftest.py` وقراءة `TEST_DATABASE_OWNER_URL` / `.env.test` |
 | Git Remote & Live CI Run | `git remote -v` | `BLOCKED` | `0` remote مضبوط — لم يُشغَّل GitHub Actions فعلياً بعد |
 
 ### فجوات التغطية المقاسة (Coverage Hotspots — `pytest-cov`)
-- `framework/security/service.py`: **`54%`** | `modules/ai_sales/studio_routes.py`: **`55%`**
-- `modules/ai_sales/brain_routes.py`: **`63%`** | `framework/ai/automation.py`: **`65%`**
-- `modules/ai_sales/studio_service.py`: **`69%`** | `modules/ai_sales/service.py`: **`76%`** (ارتفعت من 54%)
-- `framework/web/routes_web.py`: **`80%`** | `modules/ai_sales/workers.py`: **`83%`** | `modules/ai_sales/settings_service.py`: **`85%`** | `framework/web/routes_auth.py`: **`91%`** | `framework/web/routes_ai.py`: **`100%`**
+- `framework/security/service.py`: **`54%`** | `framework/ai/automation.py`: **`65%`**
+- `modules/ai_sales/brain_routes.py`: **`67%`** | `modules/ai_sales/studio_routes.py`: **`67%`** (ارتفعت من 48%)
+- `modules/ai_sales/studio_service.py`: **`73%`** (ارتفعت من 58%) | `modules/ai_sales/service.py`: **`77%`** (ارتفعت من 54%)
+- `framework/web/routes_web.py`: **`81%`** | `modules/ai_sales/workers.py`: **`85%`** | `modules/ai_sales/settings_service.py`: **`85%`** | `framework/web/routes_auth.py`: **`91%`** | `framework/web/routes_ai.py`: **`100%`**
 
 ---
 
@@ -79,6 +79,11 @@
 
 ### المرحلة 4 — التوسّع التجاري (`DONE — VERIFIED`)
 11. ✅ **`NEXT-007`:** `WhatsApp Business Cloud API v21.0` وWebhook موثّق بـ `HMAC-SHA256` مع التزام PDPL Opt-In، ومزامنة ثنائية الاتجاه مع Odoo 19 (`/odoo/sync-back` + عامل `ai_sales.odoo_sync`)، وزر `HubSpot Push` على بطاقة الفرصة، وقياس حصص واستهلاك المستأجر (`/api/v1/ai-sales/usage`).
+
+### المرحلة 5 — إغلاق ثغرات ما قبل الإطلاق ومزامنة الواجهة والخرائط (`DONE — VERIFIED @ v1.7.0-rc1`)
+12. ✅ **`SEC-002`:** فرض PyCasbin RBAC (`_require_web_perm`) على جميع مسارات POST بالويب في `studio_routes.py` و`brain_routes.py` (إثبات `403` لدور `viewer` على 10 مسارات حساسة).
+13. ✅ **`SEC-003`:** إغلاق WhatsApp Webhook بوضع **Fail-Closed** (`403` عند غياب `whatsapp_app_secret`) + دعم `TRUSTED_PROXY_IPS` / `X-Forwarded-For` المقاوم للتزوير في `LoginRateLimiter`.
+14. ✅ **`UI-001` & `DOCS-002`:** مزامنة خيارات `models.py` وشارات الحالات الجديدة بـ Babel في `ai_sales_studio.html` و`ai_sales_inbox.html`، وتحديث `README.md` وخرائط Archify `v1.7` وتوحيد الإصدار على `1.7.0rc1`.
 
 ---
 

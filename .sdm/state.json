@@ -1,20 +1,20 @@
 {
   "project": "ai_first_platform",
-  "version": "1.6.0a1",
+  "version": "1.7.0rc1",
   "target_goal": "live_b2b_sales_campaigns",
-  "last_audit_commit": "2231b26",
-  "last_audit_at": "2026-12-31T18:18:00+02:00",
+  "last_audit_commit": "6adb7af",
+  "last_audit_at": "2026-12-31T18:40:00+02:00",
   "verification_baseline": {
     "command": "make lint && make typecheck && make imports && make test-cov",
-    "tests_passed": 75,
+    "tests_passed": 77,
     "tests_failed": 0,
     "tests_skipped": 0,
-    "coverage_percent": 79,
-    "evidence_log": ".sdm/evidence/20261231-stage4-commercial-make-check-cov.log"
+    "coverage_percent": 80,
+    "evidence_log": ".sdm/evidence/20261231-stage5-prelaunch-make-check-cov.log"
   },
   "components": {
     "kernel_and_modules": "VERIFIED_WORKING",
-    "security_rls_rbac_scope_csrf_ssrf_ratelimit": "VERIFIED_WORKING",
+    "security_rls_rbac_web_csrf_ssrf_ratelimit_proxy": "VERIFIED_WORKING",
     "declarative_views_widgets_dnd_offline": "VERIFIED_WORKING",
     "core_web_api_keys_and_approvals_ui": "VERIFIED_WORKING",
     "cli_bootstrap_and_scaffold": "VERIFIED_WORKING",
@@ -23,7 +23,7 @@
     "ai_engine_gateway_langfuse_hitl_mcp": "VERIFIED_WORKING",
     "hybrid_rag_semantic_embeddings": "VERIFIED_WORKING",
     "odoo19_bidirectional_sync": "VERIFIED_WORKING",
-    "whatsapp_cloud_api_and_hmac_webhook": "VERIFIED_WORKING",
+    "whatsapp_cloud_api_and_fail_closed_hmac_webhook": "VERIFIED_WORKING",
     "hubspot_push_api_and_ui": "VERIFIED_WORKING",
     "tenant_usage_quota_metering": "VERIFIED_WORKING",
     "ai_sales_outreach_smtp_caps_llm_rag": "VERIFIED_WORKING",
@@ -31,18 +31,19 @@
     "ai_sales_stages_1_to_5_e2e_pipeline": "VERIFIED_WORKING",
     "ai_sales_background_workers_imap_drip_cron_alerts": "VERIFIED_WORKING",
     "ai_sales_csv_bulk_import": "VERIFIED_WORKING",
+    "ai_sales_honest_status_badges_i18n": "VERIFIED_WORKING",
     "docker_compose_and_pdf_in_container": "STATICALLY_PRESENT_UNVERIFIED",
     "github_actions_ci": "STATICALLY_PRESENT_UNVERIFIED"
   },
   "diagrams": [
     {
-      "id": "platform-architecture-v16",
+      "id": "platform-architecture-v17",
       "type": "architecture",
-      "html_path": ".archify/architecture-platform-v16-20261231-142500/platform-v16.html",
-      "candidate_path": ".archify/architecture-platform-v16-20261231-142500/candidate.json",
+      "html_path": ".archify/architecture-platform-v17-20261231-183800/platform-v17.html",
+      "candidate_path": ".archify/architecture-platform-v17-20261231-183800/candidate.json",
       "watched_paths": ["framework/", "modules/", "cli/", "themes/", "pyproject.toml"],
-      "commit_sha": "60a59fa",
-      "updated_at": "2026-12-31T14:25:00+02:00",
+      "commit_sha": "6adb7af",
+      "updated_at": "2026-12-31T18:40:00+02:00",
       "verification": "automated-finalize-passed (showcase: validate/deliver/check/browser-check pass)"
     },
     {
@@ -59,19 +60,19 @@
         "modules/contacts_demo/models.py",
         "migrations/"
       ],
-      "commit_sha": "60a59fa",
-      "updated_at": "2026-12-31T14:25:00+02:00",
+      "commit_sha": "6adb7af",
+      "updated_at": "2026-12-31T18:40:00+02:00",
       "verification": "automated-finalize-passed (standard, 0 diagnostics, browser-check pass)"
     },
     {
-      "id": "platform-code-analysis-v16",
+      "id": "platform-code-analysis-v17",
       "type": "code-analysis",
-      "html_path": ".archify/code-analysis-v16-20261231-142500/analysis/repo.analysis.html",
-      "candidate_path": ".archify/code-analysis-v16-20261231-142500/analysis/overview.json",
+      "html_path": ".archify/code-analysis-v17-20261231-183800/analysis/repo.analysis.html",
+      "candidate_path": ".archify/code-analysis-v17-20261231-183800/analysis/overview.json",
       "watched_paths": ["framework/", "modules/", "cli/"],
-      "commit_sha": "60a59fa",
-      "updated_at": "2026-12-31T14:25:00+02:00",
-      "verification": "automated-prepare-passed (97 Python files, 0 errors, 0 circular dependencies)"
+      "commit_sha": "6adb7af",
+      "updated_at": "2026-12-31T18:40:00+02:00",
+      "verification": "automated-prepare-passed (100 Python files, 0 errors, 0 circular dependencies)"
     }
   ]
 }

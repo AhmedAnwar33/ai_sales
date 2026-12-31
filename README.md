@@ -1,4 +1,4 @@
-# منصة تطبيقات الذكاء الاصطناعي — AI-First Application Platform (`v1.6.0`)
+# منصة تطبيقات الذكاء الاصطناعي — AI-First Application Platform (`v1.7.0-rc1`)
 
 إطار عمل **Python-First** سريع، متعدد المستأجرين (**Multi-Tenant**)، ومصمّم خصيصاً لبناء تطبيقات ووكلاء الذكاء الاصطناعي فوق **FastAPI + SQLAlchemy 2.0 + PostgreSQL 16 `FORCE RLS` + LangGraph + LiteLLM + MCP + HTMX/Tabler RTL**.
 
@@ -6,22 +6,22 @@ A fast, **Python-First**, **Multi-Tenant**, **AI-Native Application Framework** 
 
 ---
 
-## القدرات الرئيسية | Key Capabilities (`v1.6.0`)
+## القدرات الرئيسية | Key Capabilities (`v1.7.0-rc1`)
 
 - **أمان وعزل شركات صفري الثقة | Zero-Trust Multi-Tenancy & Security:**
   - نموذج 3 أدوار في PostgreSQL 16 (`app_owner` / `app_user NOBYPASSRLS` / `app_admin`) مع حارس `FORCE RLS` آلي في الـ CI.
-  - كلمات مرور Argon2id، توكنات JWT + Rotating Refresh Cookies، مفاتيح API، خزنة MultiFernet، حماية **Double-Submit CSRF** للنماذج، وصلاحيات PyCasbin متعددة الشركات + **`RecordScopePolicy`** لعزل سجلات المندوبين.
+  - كلمات مرور Argon2id، توكنات JWT + Rotating Refresh Cookies، إدارة مفاتيح API من الواجهة (`/app/api-keys`)، خزنة MultiFernet، حماية **Double-Submit CSRF**، حارس **SSRF (`safe_fetch`)** على جميع القفزات، حدّ محاولات الدخول (`LoginRateLimiter` الداعم للـ Reverse Proxy)، وصلاحيات PyCasbin على REST وWeb POST + **`RecordScopePolicy`**.
 - **محرك واجهات Python تصريحي 100% بدون CDN | Declarative Python UI (Offline-Ready):**
   - روابط Odoo 18+ نظيفة (`/app/<path>[/<id>|/new]`)، واجهة Tabler RTL/LTR مع **HTMX + Alpine.js + SortableJS مستضافة محلياً (صفر CDN خارجي)**، ودرج تخصيص المظهر.
-  - عروض `FormView` و`ListView` و`KanbanView` (سحب وإفلات)، **15 Widget جاهزة**، ترجمة **Babel `.po`/`.mo` صافية 100%** (صفر نصوص مضمّنة داخل القوالب)، شريط بحث (`Filter` + `Group By` + `★ المفضلة`)، وقوائم هرمية (`MenuRegistry`).
+  - عروض `FormView` و`ListView` و`KanbanView` (سحب وإفلات)، **15 Widget جاهزة**، ترجمة **Babel `.po`/`.mo` صافية 100%**، شريط بحث (`Filter` + `Group By` + `★ المفضلة`)، مركز موافقات مباشر (`/app/approvals`)، وقوائم هرمية (`MenuRegistry`).
 - **محرك الذكاء والأتمتة والجدولة | AI Engineering, Automation & Scheduling Core:**
-  - **Event Automation Rules:** ربط أي `DomainEvent` بوكلاء LangGraph HITL أو Webhooks أو ملاحظات Chatter مع قياس زمن التنفيذ بالمللي ثانية.
+  - **Event Automation Rules & Custom Worker Actions:** ربط أي `DomainEvent` أو مهمة مجدولة بوكلاء LangGraph HITL أو عمّال وحدات مخصصة مع تتبّع `Langfuse` الاختياري.
   - **Scheduled Jobs / Cron:** مهام دورية بـ `PostgreSQL FOR UPDATE SKIP LOCKED` لكل شركة — بدون Redis أو Celery.
-  - **Unified Chatter + Field Tracking**، **Smart Atomic Sequences** (`CNT/2026/0001`)، **WeasyPrint RTL PDF & Email Generator**، **Hybrid `pgvector` + FTS RAG** بـ Pre-Retrieval ACL، **MCPServer**، ورابط **Odoo 19 (`/json/2` + XML-RPC)**.
+  - **Unified Chatter + Field Tracking**، **Smart Atomic Sequences**، **WeasyPrint RTL PDF & Email**، **Hybrid Semantic `pgvector` + FTS RAG** (`Gemini text-embedding-004` + fallback محلي) بـ `Pre-Retrieval ACL`، **MCPServer**، ومزامنة ثنائية الاتجاه مع **Odoo 19 (`/json/2` + XML-RPC)**.
 - **تطبيق المبيعات الذكية المتكامل (`modules/ai_sales`) | Autonomous B2B AI Sales Module:**
-  - **مقصورة قيادة تنفيذية** (`/app/ai-sales-dashboard`) + **استوديو حملات بـ 8 مراحل** (`/app/ai-sales-studio` بوضعَي Kanban وList وقوالب عربية وLookalike واستيراد من الموقع) + **تسلسلات متابعة (اليوم 0/3/7)** + **مركز موافقات موحّد** (`/app/ai-sales-approvals`) + **صندوق وارد ذكي** (`/app/ai-sales-inbox`).
-  - **20 محوّلاً قابلاً للتبديل والتعطيل (`AISalesAdapterRegistry`)** تشمل `OSM Overpass`, `MENA RSS`, `Google Places`, `Serper`, `Brave`, `Apify`, `Meta Ads`, `Crawl4AI`, `Firecrawl`, `Apollo/Hunter BYOK`, `Reacher/MX`, `Gemini LLM`, `SMTP/IMAP`, `Odoo 19`, `HubSpot`.
-  - **صفر Hardcoding:** جميع المفاتيح مشفّرة في قاعدة البيانات (`tenant_secrets` / `MultiFernet`) مع Wizard للإدخال والفحص الحي، ومكتبة مستندات الشركة مخزّنة بالكامل في `pgvector` مع `Pre-Retrieval ACL` وسجل `PDPL`.
+  - **مسار 1–5 حقيقي بتتبّع صادق:** توليد استعلامات ICP → شلّال البحث الحي → تصفّح ويب بـ SSRF guard (`PoliteWebProfiler`/`Firecrawl`) → إثراء صانعي القرار (`website_published`/`Apollo`/`Hunter`/`Reacher`) → إعادة التقييم الثلاثي، بالإضافة إلى استيراد CSV مجمع (`/api/v1/ai-sales/leads/import-csv`).
+  - **إرسال وعمّال خلفية إنتاجية:** إرسال SMTP فعلي مع `email_dry_run` و`daily_email_cap` وساعات العمل وصياغة `LiteLLM + Semantic RAG`، و4 عمّال خلفية (`IMAP Poller` مع كشف الارتداد والإيقاف التلقائي، `Sequence Drip Day 0/3/7` مع الإيقاف عند الرد/PDPL، `Campaign Scheduler Bridge`، وتنبيهات `Telegram/Webhook`).
+  - **تكاملات تجارية وقياس استهلاك:** `WhatsApp Business Cloud API v21.0` + Webhook موثّق بـ `HMAC-SHA256` (Fail-Closed + PDPL Opt-In)، مزامنة ثنائية مع Odoo 19 (`ai_sales.odoo_sync`)، زر دفع مباشر إلى `HubSpot CRM`، وقياس حصص واستهلاك المستأجر (`/api/v1/ai-sales/usage`).
 
 ---
 
@@ -38,7 +38,9 @@ cp .env.example .env
 python3 -m venv .venv
 .venv/bin/pip install -e ".[ai,admin,dev]"
 .venv/bin/aifw db-upgrade
+.venv/bin/aifw bootstrap --org-slug demo --org-name "Demo Corp" --admin-email admin@demo.local --admin-name "Admin" --admin-password "ChangeMe#2026"
 make check
+make test-cov
 .venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090
 ```
 

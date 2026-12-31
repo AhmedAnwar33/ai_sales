@@ -72,7 +72,25 @@
               <div style="font-size:0.84rem;color:var(--text-muted)">{{ msg.body[:220] }}</div>
             </td>
             <td>
+              {% if msg.status == 'sent' %}
+              <span class="badge badge-soft-success">{{ _('ai_sales.msg_status_sent') }}</span>
+              {% elif msg.status == 'dry_run_logged' %}
+              <span class="badge badge-soft-info">{{ _('ai_sales.msg_status_dry_run') }}</span>
+              {% elif msg.status == 'queued_for_human_send' %}
+              <span class="badge badge-soft-warning">{{ _('ai_sales.msg_status_queued_human') }}</span>
+              {% elif msg.status == 'replied' %}
+              <span class="badge badge-soft-success">{{ _('ai_sales.msg_status_replied') }}</span>
+              {% elif msg.status == 'ooo' %}
+              <span class="badge badge-soft-info">{{ _('ai_sales.msg_status_ooo') }}</span>
+              {% elif msg.status == 'bounced' %}
+              <span class="badge badge-soft-danger">{{ _('ai_sales.msg_status_bounced') }}</span>
+              {% elif msg.status == 'failed' %}
+              <span class="badge badge-soft-danger">{{ _('ai_sales.status_failed') }}</span>
+              {% elif msg.status in ('blocked', 'suppressed') %}
+              <span class="badge badge-soft-danger">{{ msg.status }}</span>
+              {% else %}
               <span class="badge">{{ msg.status }}</span>
+              {% endif %}
               {% if msg.hitl_thread_id %}
               <a class="badge" href="/app/approvals" style="color:var(--danger)">HITL</a>
               {% endif %}

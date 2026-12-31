@@ -13,7 +13,12 @@ from framework.i18n.catalogs import I18nService
 from framework.kernel.context import OrgContext
 from framework.kernel.errors import AppError
 from framework.web.auth_deps import require_permission
-from framework.web.routes_web import _redirect_to_login, _render_dual_mode, _try_resolve_web_ctx
+from framework.web.routes_web import (
+    _redirect_to_login,
+    _render_dual_mode,
+    _require_web_perm,
+    _try_resolve_web_ctx,
+)
 from modules.ai_sales.brain_service import AISalesBrainService
 
 brain_api_router = APIRouter(prefix="/api/v1/ai-sales", tags=["AI Sales Brain & Cockpit"])
@@ -241,6 +246,7 @@ async def approvals_decide_web(
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "handoff")
     await _get_brain(request).decide_approval(
         actor=ctx, lead_id=_parse_uuid(lead_id), decision=decision, note=note
     )
@@ -252,6 +258,7 @@ async def settings_company_profile_web(request: Request, website_url: str = Form
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_brain(request).analyze_and_save_company_website(
         actor=ctx,
         auth_service=request.app.state.auth_service,
@@ -272,6 +279,7 @@ async def settings_add_doc_web(
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_brain(request).add_company_doc(
         actor=ctx, title=title, content=content, sector=sector, visibility=visibility
     )
@@ -283,6 +291,7 @@ async def settings_delete_doc_web(document_id: str, request: Request) -> Respons
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_brain(request).delete_company_doc(actor=ctx, document_id=_parse_uuid(document_id))
     return _web_redirect(request, "/app/ai-sales-settings?tab=brain")
 
@@ -298,6 +307,7 @@ async def settings_add_pdpl_web(
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_brain(request).upsert_pdpl_entry(
         actor=ctx, contact_identifier=contact_identifier, channel=channel, status=status, reason=reason
     )
@@ -309,5 +319,6 @@ async def settings_delete_pdpl_web(entry_id: str, request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_brain(request).delete_pdpl_entry(actor=ctx, entry_id=_parse_uuid(entry_id))
     return _web_redirect(request, "/app/ai-sales-settings?tab=brain")

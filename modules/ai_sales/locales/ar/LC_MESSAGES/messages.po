@@ -867,3 +867,36 @@ msgstr "محرك الذكاء Gemini / LiteLLM"
 
 msgid "ai_sales.desc_gemini_llm"
 msgstr "مفتاح Gemini API لتشغيل التقييم الثلاثي وصياغة الرسائل الذكية"
+
+msgid "ai_sales.status_completed"
+msgstr "مكتمل"
+
+msgid "ai_sales.status_partial"
+msgstr "جزئي (بانتظار إكمال الربط)"
+
+msgid "ai_sales.status_not_configured"
+msgstr "غير مفعّل"
+
+msgid "ai_sales.status_skipped"
+msgstr "تم التجاوز"
+
+msgid "ai_sales.status_failed"
+msgstr "فشل"
+
+msgid "ai_sales.msg_status_sent"
+msgstr "تم الإرسال"
+
+msgid "ai_sales.msg_status_dry_run"
+msgstr "محاكاة آمنة (Dry-Run)"
+
+msgid "ai_sales.msg_status_queued_human"
+msgstr "مُجدول للإرسال البشري"
+
+msgid "ai_sales.msg_status_replied"
+msgstr "تم الرد"
+
+msgid "ai_sales.msg_status_ooo"
+msgstr "خارج المكتب (OOO)"
+
+msgid "ai_sales.msg_status_bounced"
+msgstr "مرتد (Hard Bounce)"

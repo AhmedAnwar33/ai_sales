@@ -13,7 +13,12 @@ from framework.i18n.catalogs import I18nService
 from framework.kernel.context import OrgContext
 from framework.kernel.errors import AppError
 from framework.web.auth_deps import require_permission
-from framework.web.routes_web import _redirect_to_login, _render_dual_mode, _try_resolve_web_ctx
+from framework.web.routes_web import (
+    _redirect_to_login,
+    _render_dual_mode,
+    _require_web_perm,
+    _try_resolve_web_ctx,
+)
 from modules.ai_sales.adapters import adapter_registry
 from modules.ai_sales.brain_service import AISalesBrainService
 from modules.ai_sales.engine import SIGNAL_CATALOG
@@ -557,6 +562,7 @@ async def studio_import_website_web(request: Request, website_url: str = Form(""
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return JSONResponse({"ok": False}, status_code=401)
+    await _require_web_perm(request, ctx, "ai_sales", "read")
     result = await AISalesStudioService.import_website_icp(
         website_url,
         transport=getattr(request.app.state, "ai_sales_test_transport", None),
@@ -569,6 +575,7 @@ async def studio_create_campaign_web(request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     form = await request.form()
     studio = _get_studio(request)
     edit_id = str(form.get("campaign_id") or "").strip()
@@ -666,6 +673,7 @@ async def ai_sales_settings_save_web(request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     form = await request.form()
     return_tab = str(form.get("return_tab") or "features")
     flags: dict[str, Any] = {fkey: (str(form.get(f"flag_{fkey}") or "") == "1") for fkey in BOOL_FEATURE_FLAG_KEYS}
@@ -712,6 +720,7 @@ async def ai_sales_vault_key_save_web(request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     form = await request.form()
     secret_field = str(form.get("secret_field") or "").strip()
     if secret_field == "odoo_connection":
@@ -739,6 +748,7 @@ async def ai_sales_test_adapter_web(adapter_id: str, request: Request) -> Respon
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return JSONResponse({"ok": False, "detail": "Unauthorized"}, status_code=401)
+    await _require_web_perm(request, ctx, "ai_sales", "read")
     result = await _get_settings_service(request).test_adapter_live(
         org_id=ctx.org_id,
         adapter_id=adapter_id,
@@ -753,6 +763,7 @@ async def studio_template_web(template_id: str, request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     studio = _get_studio(request)
     created = await studio.create_campaign_from_template(actor=ctx, template_id=template_id)
     await studio.execute_workflow_run(
@@ -769,6 +780,7 @@ async def studio_lookalike_web(request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_studio(request).create_lookalike_campaign(actor=ctx)
     return _web_redirect(request, "/app/ai-sales-studio?tab=campaigns")
 
@@ -778,6 +790,7 @@ async def studio_run_campaign_web(campaign_id: str, request: Request) -> Respons
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_studio(request).execute_workflow_run(
         actor=ctx,
         campaign_id=_parse_uuid(campaign_id),
@@ -796,6 +809,7 @@ async def studio_create_sequence_web(
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_studio(request).create_sequence(actor=ctx, name=name, channel=channel)
     return _web_redirect(request, "/app/ai-sales-studio?tab=sequences")
 
@@ -805,6 +819,7 @@ async def studio_enroll_sequence_web(sequence_id: str, request: Request) -> Resp
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_studio(request).enroll_qualified_in_sequence(actor=ctx, sequence_id=_parse_uuid(sequence_id))
     return _web_redirect(request, "/app/ai-sales-studio?tab=sequences")
 
@@ -845,6 +860,7 @@ async def inbox_process_reply_web(
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_base(request).process_inbound_reply(
         actor=ctx,
         lead_id=_parse_uuid(lead_id),
@@ -859,6 +875,7 @@ async def lead_push_odoo_web(lead_id: str, request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "handoff")
     await _get_studio(request).push_lead_to_odoo(
         actor=ctx,
         lead_id=_parse_uuid(lead_id),
@@ -874,6 +891,7 @@ async def lead_push_hubspot_web(lead_id: str, request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "handoff")
     await _get_studio(request).push_lead_to_hubspot(
         actor=ctx,
         lead_id=_parse_uuid(lead_id),
@@ -888,6 +906,7 @@ async def lead_handoff_web(lead_id: str, request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "handoff")
     await _get_base(request).handoff_to_human(actor=ctx, lead_id=_parse_uuid(lead_id))
     return _web_redirect(request, f"/app/ai-sales/{lead_id}")
 
@@ -897,5 +916,6 @@ async def lead_rescore_web(lead_id: str, request: Request) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "write")
     await _get_studio(request).rescore_lead(actor=ctx, lead_id=_parse_uuid(lead_id))
     return _web_redirect(request, f"/app/ai-sales/{lead_id}")

@@ -15,7 +15,7 @@ from framework.kernel.ports import (
 )
 from framework.kernel.registry import ProviderRegistry
 
-PLATFORM_VERSION = "1.6.0a1"
+PLATFORM_VERSION = "1.7.0rc1"
 
 __all__ = [
     "HOOK_NAMESPACE",

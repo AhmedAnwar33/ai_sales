@@ -1,0 +1,1987 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "6adb7af0f5791614ce782aac1713358546331df3",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": null,
+    "language": "py",
+    "adapter": "pyright-parser@1.1.414/python-3.14",
+    "adapterRevision": 18,
+    "snapshotId": "18224d613ecc993387a5e4aca8a09f248cd219499a28ab66b54d3325fa7ce0e8"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": []
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 26
+  },
+  "modules": [
+    {
+      "id": "cli",
+      "label": "cli",
+      "path": "cli",
+      "files": 2,
+      "loc": 349,
+      "fanIn": 0,
+      "fanOut": 3,
+      "instability": 1,
+      "entry": [
+        "cli/__init__.py",
+        "cli/aifw.py"
+      ]
+    },
+    {
+      "id": "framework",
+      "label": "framework",
+      "path": "framework",
+      "files": 1,
+      "loc": 6,
+      "fanIn": 6,
+      "fanOut": 1,
+      "instability": 0.143,
+      "entry": [
+        "framework/__init__.py"
+      ]
+    },
+    {
+      "id": "framework-ai",
+      "label": "framework/ai",
+      "path": "framework/ai",
+      "files": 7,
+      "loc": 1690,
+      "fanIn": 4,
+      "fanOut": 3,
+      "instability": 0.429,
+      "entry": [
+        "framework/ai/__init__.py",
+        "framework/ai/runtime.py",
+        "framework/ai/rag.py"
+      ]
+    },
+    {
+      "id": "framework-i18n",
+      "label": "framework/i18n",
+      "path": "framework/i18n",
+      "files": 3,
+      "loc": 189,
+      "fanIn": 4,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "framework/i18n/__init__.py",
+        "framework/i18n/catalogs.py",
+        "framework/i18n/context.py"
+      ]
+    },
+    {
+      "id": "framework-kernel",
+      "label": "framework/kernel",
+      "path": "framework/kernel",
+      "files": 11,
+      "loc": 1199,
+      "fanIn": 9,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "framework/kernel/__init__.py",
+        "framework/kernel/errors.py",
+        "framework/kernel/context.py"
+      ]
+    },
+    {
+      "id": "framework-runtime",
+      "label": "framework/runtime",
+      "path": "framework/runtime",
+      "files": 10,
+      "loc": 886,
+      "fanIn": 8,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "framework/runtime/__init__.py",
+        "framework/runtime/db.py",
+        "framework/runtime/config.py"
+      ]
+    },
+    {
+      "id": "framework-security",
+      "label": "framework/security",
+      "path": "framework/security",
+      "files": 10,
+      "loc": 1810,
+      "fanIn": 8,
+      "fanOut": 2,
+      "instability": 0.2,
+      "entry": [
+        "framework/security/__init__.py",
+        "framework/security/service.py",
+        "framework/security/models.py"
+      ]
+    },
+    {
+      "id": "framework-templates",
+      "label": "framework/templates",
+      "path": "framework/templates",
+      "files": 3,
+      "loc": 179,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "framework/templates/__init__.py",
+        "framework/templates/engine.py",
+        "framework/templates/documents.py"
+      ]
+    },
+    {
+      "id": "framework-web",
+      "label": "framework/web",
+      "path": "framework/web",
+      "files": 12,
+      "loc": 2823,
+      "fanIn": 3,
+      "fanOut": 6,
+      "instability": 0.667,
+      "entry": [
+        "framework/web/__init__.py",
+        "framework/web/routes_web.py",
+        "framework/web/auth_deps.py"
+      ]
+    },
+    {
+      "id": "migrations",
+      "label": "migrations",
+      "path": "migrations",
+      "files": 1,
+      "loc": 61,
+      "fanIn": 0,
+      "fanOut": 4,
+      "instability": 1,
+      "entry": [
+        "migrations/env.py"
+      ]
+    },
+    {
+      "id": "migrations-core",
+      "label": "migrations/core",
+      "path": "migrations/core",
+      "files": 6,
+      "loc": 574,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "migrations/core/versions/0001_phase0_foundation.py",
+        "migrations/core/versions/0002_phase1_auth_rbac_rls.py",
+        "migrations/core/versions/0003_phase4_ai_engine.py"
+      ]
+    },
+    {
+      "id": "modules",
+      "label": "modules",
+      "path": "modules",
+      "files": 1,
+      "loc": 1,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "modules/__init__.py"
+      ]
+    },
+    {
+      "id": "modules-ai_sales",
+      "label": "modules/ai_sales",
+      "path": "modules/ai_sales",
+      "files": 19,
+      "loc": 9561,
+      "fanIn": 1,
+      "fanOut": 8,
+      "instability": 0.889,
+      "entry": [
+        "modules/ai_sales/__init__.py",
+        "modules/ai_sales/models.py",
+        "modules/ai_sales/service.py"
+      ]
+    },
+    {
+      "id": "modules-contacts_demo",
+      "label": "modules/contacts_demo",
+      "path": "modules/contacts_demo",
+      "files": 9,
+      "loc": 1418,
+      "fanIn": 0,
+      "fanOut": 6,
+      "instability": 1,
+      "entry": [
+        "modules/contacts_demo/__init__.py",
+        "modules/contacts_demo/migrations/versions/contacts_0001_init.py",
+        "modules/contacts_demo/migrations/versions/contacts_0002_relations.py"
+      ]
+    },
+    {
+      "id": "modules-odoo_connector",
+      "label": "modules/odoo_connector",
+      "path": "modules/odoo_connector",
+      "files": 4,
+      "loc": 242,
+      "fanIn": 1,
+      "fanOut": 4,
+      "instability": 0.8,
+      "entry": [
+        "modules/odoo_connector/__init__.py",
+        "modules/odoo_connector/client.py",
+        "modules/odoo_connector/plugin.py"
+      ]
+    },
+    {
+      "id": "scripts",
+      "label": "scripts",
+      "path": "scripts",
+      "files": 1,
+      "loc": 374,
+      "fanIn": 0,
+      "fanOut": 7,
+      "instability": 1,
+      "entry": [
+        "scripts/seed_ai_sales_demo.py"
+      ]
+    }
+  ],
+  "fileModules": {
+    "cli/__init__.py": "cli",
+    "cli/aifw.py": "cli",
+    "framework/__init__.py": "framework",
+    "framework/ai/__init__.py": "framework-ai",
+    "framework/ai/automation.py": "framework-ai",
+    "framework/ai/llm_gateway.py": "framework-ai",
+    "framework/ai/mcp_server.py": "framework-ai",
+    "framework/ai/models.py": "framework-ai",
+    "framework/ai/rag.py": "framework-ai",
+    "framework/ai/runtime.py": "framework-ai",
+    "framework/i18n/__init__.py": "framework-i18n",
+    "framework/i18n/catalogs.py": "framework-i18n",
+    "framework/i18n/context.py": "framework-i18n",
+    "framework/kernel/__init__.py": "framework-kernel",
+    "framework/kernel/context.py": "framework-kernel",
+    "framework/kernel/errors.py": "framework-kernel",
+    "framework/kernel/events.py": "framework-kernel",
+    "framework/kernel/hooks.py": "framework-kernel",
+    "framework/kernel/loader.py": "framework-kernel",
+    "framework/kernel/manifest.py": "framework-kernel",
+    "framework/kernel/menus.py": "framework-kernel",
+    "framework/kernel/ports.py": "framework-kernel",
+    "framework/kernel/registry.py": "framework-kernel",
+    "framework/kernel/views.py": "framework-kernel",
+    "framework/runtime/__init__.py": "framework-runtime",
+    "framework/runtime/automation_models.py": "framework-runtime",
+    "framework/runtime/chatter.py": "framework-runtime",
+    "framework/runtime/config.py": "framework-runtime",
+    "framework/runtime/db.py": "framework-runtime",
+    "framework/runtime/fields.py": "framework-runtime",
+    "framework/runtime/migrations.py": "framework-runtime",
+    "framework/runtime/p2_models.py": "framework-runtime",
+    "framework/runtime/saved_filters.py": "framework-runtime",
+    "framework/runtime/sequences.py": "framework-runtime",
+    "framework/security/__init__.py": "framework-security",
+    "framework/security/models.py": "framework-security",
+    "framework/security/passwords.py": "framework-security",
+    "framework/security/rate_limit.py": "framework-security",
+    "framework/security/rbac.py": "framework-security",
+    "framework/security/record_scope.py": "framework-security",
+    "framework/security/service.py": "framework-security",
+    "framework/security/ssrf.py": "framework-security",
+    "framework/security/tokens.py": "framework-security",
+    "framework/security/vault.py": "framework-security",
+    "framework/templates/__init__.py": "framework-templates",
+    "framework/templates/documents.py": "framework-templates",
+    "framework/templates/engine.py": "framework-templates",
+    "framework/web/__init__.py": "framework-web",
+    "framework/web/admin.py": "framework-web",
+    "framework/web/app.py": "framework-web",
+    "framework/web/auth_deps.py": "framework-web",
+    "framework/web/csrf.py": "framework-web",
+    "framework/web/error_wizard.py": "framework-web",
+    "framework/web/middleware.py": "framework-web",
+    "framework/web/routes_ai.py": "framework-web",
+    "framework/web/routes_auth.py": "framework-web",
+    "framework/web/routes_automation.py": "framework-web",
+    "framework/web/routes_users_web.py": "framework-web",
+    "framework/web/routes_web.py": "framework-web",
+    "migrations/core/versions/0001_phase0_foundation.py": "migrations-core",
+    "migrations/core/versions/0002_phase1_auth_rbac_rls.py": "migrations-core",
+    "migrations/core/versions/0003_phase4_ai_engine.py": "migrations-core",
+    "migrations/core/versions/0004_enterprise_identity_fields.py": "migrations-core",
+    "migrations/core/versions/0005_p1_chatter_automation_scheduler.py": "migrations-core",
+    "migrations/core/versions/0006_p2_sequences_and_filters.py": "migrations-core",
+    "migrations/env.py": "migrations",
+    "modules/__init__.py": "modules",
+    "modules/ai_sales/__init__.py": "modules-ai_sales",
+    "modules/ai_sales/adapters.py": "modules-ai_sales",
+    "modules/ai_sales/brain_routes.py": "modules-ai_sales",
+    "modules/ai_sales/brain_service.py": "modules-ai_sales",
+    "modules/ai_sales/engine.py": "modules-ai_sales",
+    "modules/ai_sales/migrations/versions/ai_sales_0001_init.py": "modules-ai_sales",
+    "modules/ai_sales/migrations/versions/ai_sales_0002_studio.py": "modules-ai_sales",
+    "modules/ai_sales/migrations/versions/ai_sales_0003_settings.py": "modules-ai_sales",
+    "modules/ai_sales/migrations/versions/ai_sales_0004_brain_pdpl.py": "modules-ai_sales",
+    "modules/ai_sales/models.py": "modules-ai_sales",
+    "modules/ai_sales/plugin.py": "modules-ai_sales",
+    "modules/ai_sales/providers.py": "modules-ai_sales",
+    "modules/ai_sales/routes.py": "modules-ai_sales",
+    "modules/ai_sales/service.py": "modules-ai_sales",
+    "modules/ai_sales/settings_service.py": "modules-ai_sales",
+    "modules/ai_sales/studio_routes.py": "modules-ai_sales",
+    "modules/ai_sales/studio_service.py": "modules-ai_sales",
+    "modules/ai_sales/views.py": "modules-ai_sales",
+    "modules/ai_sales/workers.py": "modules-ai_sales",
+    "modules/contacts_demo/__init__.py": "modules-contacts_demo",
+    "modules/contacts_demo/migrations/versions/contacts_0001_init.py": "modules-contacts_demo",
+    "modules/contacts_demo/migrations/versions/contacts_0002_relations.py": "modules-contacts_demo",
+    "modules/contacts_demo/migrations/versions/contacts_0003_code.py": "modules-contacts_demo",
+    "modules/contacts_demo/models.py": "modules-contacts_demo",
+    "modules/contacts_demo/plugin.py": "modules-contacts_demo",
+    "modules/contacts_demo/routes.py": "modules-contacts_demo",
+    "modules/contacts_demo/service.py": "modules-contacts_demo",
+    "modules/contacts_demo/views.py": "modules-contacts_demo",
+    "modules/odoo_connector/__init__.py": "modules-odoo_connector",
+    "modules/odoo_connector/client.py": "modules-odoo_connector",
+    "modules/odoo_connector/plugin.py": "modules-odoo_connector",
+    "modules/odoo_connector/routes.py": "modules-odoo_connector",
+    "scripts/seed_ai_sales_demo.py": "scripts"
+  },
+  "edges": [
+    {
+      "from": "cli",
+      "to": "framework",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "cli/aifw.py",
+          "line": 11,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "cli/aifw.py",
+          "line": 12,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "cli/aifw.py",
+          "line": 13,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "cli/aifw.py",
+          "line": 14,
+          "to": "framework/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "cli",
+      "to": "framework-runtime",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "implicit": 3,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "cli/aifw.py",
+          "line": 11,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "cli/aifw.py",
+          "line": 11,
+          "to": "framework/runtime/config.py"
+        },
+        {
+          "file": "cli/aifw.py",
+          "line": 12,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "cli/aifw.py",
+          "line": 12,
+          "to": "framework/runtime/db.py"
+        },
+        {
+          "file": "cli/aifw.py",
+          "line": 13,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "cli",
+      "to": "framework-security",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cli/aifw.py",
+          "line": 14,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "cli/aifw.py",
+          "line": 14,
+          "to": "framework/security/service.py"
+        }
+      ]
+    },
+    {
+      "from": "framework",
+      "to": "framework-kernel",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "framework/__init__.py",
+          "line": 3,
+          "to": "framework/kernel/__init__.py"
+        }
+      ]
+    },
+    {
+      "from": "framework-ai",
+      "to": "framework-kernel",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "implicit": 5,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "framework/ai/automation.py",
+          "line": 18,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/ai/automation.py",
+          "line": 18,
+          "to": "framework/kernel/errors.py"
+        },
+        {
+          "file": "framework/ai/automation.py",
+          "line": 19,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/ai/automation.py",
+          "line": 19,
+          "to": "framework/kernel/events.py"
+        },
+        {
+          "file": "framework/ai/llm_gateway.py",
+          "line": 13,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-ai",
+      "to": "framework-runtime",
+      "weight": 18,
+      "kinds": {
+        "eager": 18,
+        "implicit": 9,
+        "static": 18
+      },
+      "evidence": [
+        {
+          "file": "framework/ai/automation.py",
+          "line": 20,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/ai/automation.py",
+          "line": 20,
+          "to": "framework/runtime/automation_models.py"
+        },
+        {
+          "file": "framework/ai/automation.py",
+          "line": 21,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/ai/automation.py",
+          "line": 21,
+          "to": "framework/runtime/chatter.py"
+        },
+        {
+          "file": "framework/ai/automation.py",
+          "line": 22,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-ai",
+      "to": "framework-security",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "framework/ai/automation.py",
+          "line": 23,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/ai/automation.py",
+          "line": 23,
+          "to": "framework/security/models.py"
+        }
+      ]
+    },
+    {
+      "from": "framework-security",
+      "to": "framework-kernel",
+      "weight": 14,
+      "kinds": {
+        "eager": 14,
+        "implicit": 7,
+        "static": 14
+      },
+      "evidence": [
+        {
+          "file": "framework/security/rate_limit.py",
+          "line": 10,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/security/rate_limit.py",
+          "line": 10,
+          "to": "framework/kernel/errors.py"
+        },
+        {
+          "file": "framework/security/record_scope.py",
+          "line": 7,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/security/record_scope.py",
+          "line": 7,
+          "to": "framework/kernel/context.py"
+        },
+        {
+          "file": "framework/security/service.py",
+          "line": 10,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-security",
+      "to": "framework-runtime",
+      "weight": 12,
+      "kinds": {
+        "eager": 12,
+        "implicit": 6,
+        "static": 12
+      },
+      "evidence": [
+        {
+          "file": "framework/security/models.py",
+          "line": 23,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/security/models.py",
+          "line": 23,
+          "to": "framework/runtime/fields.py"
+        },
+        {
+          "file": "framework/security/models.py",
+          "line": 24,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/security/models.py",
+          "line": 24,
+          "to": "framework/runtime/db.py"
+        },
+        {
+          "file": "framework/security/service.py",
+          "line": 12,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-templates",
+      "to": "framework-i18n",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 2,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "framework/templates/engine.py",
+          "line": 8,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/templates/engine.py",
+          "line": 8,
+          "to": "framework/i18n/catalogs.py"
+        },
+        {
+          "file": "framework/templates/engine.py",
+          "line": 9,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/templates/engine.py",
+          "line": 9,
+          "to": "framework/i18n/context.py"
+        }
+      ]
+    },
+    {
+      "from": "framework-templates",
+      "to": "framework-kernel",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "implicit": 3,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "framework/templates/documents.py",
+          "line": 6,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/templates/documents.py",
+          "line": 6,
+          "to": "framework/kernel/errors.py"
+        },
+        {
+          "file": "framework/templates/engine.py",
+          "line": 10,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/templates/engine.py",
+          "line": 10,
+          "to": "framework/kernel/manifest.py"
+        },
+        {
+          "file": "framework/templates/engine.py",
+          "line": 11,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-ai",
+      "weight": 18,
+      "kinds": {
+        "eager": 18,
+        "implicit": 9,
+        "static": 18
+      },
+      "evidence": [
+        {
+          "file": "framework/web/app.py",
+          "line": 14,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 14,
+          "to": "framework/ai/automation.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 15,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 15,
+          "to": "framework/ai/llm_gateway.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 16,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-i18n",
+      "weight": 14,
+      "kinds": {
+        "eager": 14,
+        "implicit": 7,
+        "static": 14
+      },
+      "evidence": [
+        {
+          "file": "framework/web/app.py",
+          "line": 19,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 19,
+          "to": "framework/i18n/catalogs.py"
+        },
+        {
+          "file": "framework/web/error_wizard.py",
+          "line": 10,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/error_wizard.py",
+          "line": 10,
+          "to": "framework/i18n/catalogs.py"
+        },
+        {
+          "file": "framework/web/middleware.py",
+          "line": 7,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-kernel",
+      "weight": 47,
+      "kinds": {
+        "eager": 45,
+        "implicit": 23,
+        "lazy": 2,
+        "static": 47
+      },
+      "evidence": [
+        {
+          "file": "framework/web/app.py",
+          "line": 20,
+          "to": "framework/kernel/__init__.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 21,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 21,
+          "to": "framework/kernel/errors.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 22,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 22,
+          "to": "framework/kernel/events.py"
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-runtime",
+      "weight": 20,
+      "kinds": {
+        "eager": 20,
+        "implicit": 10,
+        "static": 20
+      },
+      "evidence": [
+        {
+          "file": "framework/web/admin.py",
+          "line": 18,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 18,
+          "to": "framework/runtime/config.py"
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 19,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 19,
+          "to": "framework/runtime/db.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 28,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-security",
+      "weight": 20,
+      "kinds": {
+        "eager": 20,
+        "implicit": 10,
+        "static": 20
+      },
+      "evidence": [
+        {
+          "file": "framework/web/admin.py",
+          "line": 20,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 20,
+          "to": "framework/security/models.py"
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 21,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/admin.py",
+          "line": 21,
+          "to": "framework/security/passwords.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 33,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "framework-web",
+      "to": "framework-templates",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "implicit": 3,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "framework/web/app.py",
+          "line": 34,
+          "to": "framework/templates/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 34,
+          "to": "framework/templates/documents.py"
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 35,
+          "to": "framework/templates/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "framework/web/app.py",
+          "line": 35,
+          "to": "framework/templates/engine.py"
+        },
+        {
+          "file": "framework/web/routes_web.py",
+          "line": 21,
+          "to": "framework/templates/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "migrations",
+      "to": "framework",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "migrations/env.py",
+          "line": 10,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 11,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 12,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 13,
+          "to": "framework/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "migrations",
+      "to": "framework-ai",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "migrations/env.py",
+          "line": 10,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 10,
+          "to": "framework/ai/models.py"
+        }
+      ]
+    },
+    {
+      "from": "migrations",
+      "to": "framework-runtime",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 2,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "migrations/env.py",
+          "line": 11,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 11,
+          "to": "framework/runtime/config.py"
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 12,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 12,
+          "to": "framework/runtime/db.py"
+        }
+      ]
+    },
+    {
+      "from": "migrations",
+      "to": "framework-security",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "migrations/env.py",
+          "line": 13,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "migrations/env.py",
+          "line": 13,
+          "to": "framework/security/models.py"
+        }
+      ]
+    },
+    {
+      "from": "modules-ai_sales",
+      "to": "framework",
+      "weight": 73,
+      "kinds": {
+        "eager": 73,
+        "implicit": 73,
+        "static": 73
+      },
+      "evidence": [
+        {
+          "file": "modules/ai_sales/adapters.py",
+          "line": 25,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 12,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 13,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 14,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 15,
+          "to": "framework/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-ai_sales",
+      "to": "framework-ai",
+      "weight": 20,
+      "kinds": {
+        "eager": 20,
+        "implicit": 10,
+        "static": 20
+      },
+      "evidence": [
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 14,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 14,
+          "to": "framework/ai/models.py"
+        },
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 15,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 15,
+          "to": "framework/ai/rag.py"
+        },
+        {
+          "file": "modules/ai_sales/service.py",
+          "line": 15,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-ai_sales",
+      "to": "framework-i18n",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "implicit": 3,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 12,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 12,
+          "to": "framework/i18n/catalogs.py"
+        },
+        {
+          "file": "modules/ai_sales/routes.py",
+          "line": 11,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/routes.py",
+          "line": 11,
+          "to": "framework/i18n/catalogs.py"
+        },
+        {
+          "file": "modules/ai_sales/studio_routes.py",
+          "line": 12,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-ai_sales",
+      "to": "framework-kernel",
+      "weight": 48,
+      "kinds": {
+        "eager": 48,
+        "implicit": 24,
+        "static": 48
+      },
+      "evidence": [
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 13,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 13,
+          "to": "framework/kernel/context.py"
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 14,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 14,
+          "to": "framework/kernel/errors.py"
+        },
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 16,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-ai_sales",
+      "to": "framework-runtime",
+      "weight": 32,
+      "kinds": {
+        "eager": 32,
+        "implicit": 16,
+        "static": 32
+      },
+      "evidence": [
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 19,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 19,
+          "to": "framework/runtime/chatter.py"
+        },
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 20,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 20,
+          "to": "framework/runtime/db.py"
+        },
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 21,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-ai_sales",
+      "to": "framework-security",
+      "weight": 26,
+      "kinds": {
+        "eager": 26,
+        "implicit": 13,
+        "static": 26
+      },
+      "evidence": [
+        {
+          "file": "modules/ai_sales/adapters.py",
+          "line": 25,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/adapters.py",
+          "line": 25,
+          "to": "framework/security/ssrf.py"
+        },
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 22,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_service.py",
+          "line": 22,
+          "to": "framework/security/service.py"
+        },
+        {
+          "file": "modules/ai_sales/providers.py",
+          "line": 25,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-ai_sales",
+      "to": "framework-web",
+      "weight": 14,
+      "kinds": {
+        "eager": 14,
+        "implicit": 7,
+        "static": 14
+      },
+      "evidence": [
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 15,
+          "to": "framework/web/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 15,
+          "to": "framework/web/auth_deps.py"
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 16,
+          "to": "framework/web/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/brain_routes.py",
+          "line": 16,
+          "to": "framework/web/routes_web.py"
+        },
+        {
+          "file": "modules/ai_sales/plugin.py",
+          "line": 10,
+          "to": "framework/web/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-ai_sales",
+      "to": "modules-odoo_connector",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "modules/ai_sales/studio_service.py",
+          "line": 64,
+          "to": "modules/odoo_connector/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/ai_sales/studio_service.py",
+          "line": 64,
+          "to": "modules/odoo_connector/client.py"
+        }
+      ]
+    },
+    {
+      "from": "modules-contacts_demo",
+      "to": "framework",
+      "weight": 21,
+      "kinds": {
+        "eager": 21,
+        "implicit": 21,
+        "static": 21
+      },
+      "evidence": [
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 8,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 9,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 10,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 7,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 8,
+          "to": "framework/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-contacts_demo",
+      "to": "framework-i18n",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 10,
+          "to": "framework/i18n/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 10,
+          "to": "framework/i18n/catalogs.py"
+        }
+      ]
+    },
+    {
+      "from": "modules-contacts_demo",
+      "to": "framework-kernel",
+      "weight": 18,
+      "kinds": {
+        "eager": 18,
+        "implicit": 9,
+        "static": 18
+      },
+      "evidence": [
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 7,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 7,
+          "to": "framework/kernel/context.py"
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 8,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 8,
+          "to": "framework/kernel/hooks.py"
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 9,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-contacts_demo",
+      "to": "framework-runtime",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "implicit": 5,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 8,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 8,
+          "to": "framework/runtime/fields.py"
+        },
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 9,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 9,
+          "to": "framework/runtime/db.py"
+        },
+        {
+          "file": "modules/contacts_demo/service.py",
+          "line": 12,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-contacts_demo",
+      "to": "framework-security",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "implicit": 3,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 10,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/models.py",
+          "line": 10,
+          "to": "framework/security/models.py"
+        },
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 13,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 13,
+          "to": "framework/security/service.py"
+        },
+        {
+          "file": "modules/contacts_demo/service.py",
+          "line": 15,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-contacts_demo",
+      "to": "framework-web",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "implicit": 3,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 10,
+          "to": "framework/web/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/plugin.py",
+          "line": 10,
+          "to": "framework/web/routes_web.py"
+        },
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 14,
+          "to": "framework/web/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 14,
+          "to": "framework/web/auth_deps.py"
+        },
+        {
+          "file": "modules/contacts_demo/routes.py",
+          "line": 15,
+          "to": "framework/web/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-odoo_connector",
+      "to": "framework",
+      "weight": 7,
+      "kinds": {
+        "eager": 7,
+        "implicit": 7,
+        "static": 7
+      },
+      "evidence": [
+        {
+          "file": "modules/odoo_connector/client.py",
+          "line": 11,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/plugin.py",
+          "line": 5,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/plugin.py",
+          "line": 6,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 8,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 9,
+          "to": "framework/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-odoo_connector",
+      "to": "framework-kernel",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "implicit": 5,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "modules/odoo_connector/client.py",
+          "line": 11,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/client.py",
+          "line": 11,
+          "to": "framework/kernel/errors.py"
+        },
+        {
+          "file": "modules/odoo_connector/plugin.py",
+          "line": 5,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/plugin.py",
+          "line": 5,
+          "to": "framework/kernel/hooks.py"
+        },
+        {
+          "file": "modules/odoo_connector/plugin.py",
+          "line": 6,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "modules-odoo_connector",
+      "to": "framework-security",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 10,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 10,
+          "to": "framework/security/service.py"
+        }
+      ]
+    },
+    {
+      "from": "modules-odoo_connector",
+      "to": "framework-web",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 11,
+          "to": "framework/web/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "modules/odoo_connector/routes.py",
+          "line": 11,
+          "to": "framework/web/auth_deps.py"
+        }
+      ]
+    },
+    {
+      "from": "scripts",
+      "to": "framework",
+      "weight": 8,
+      "kinds": {
+        "eager": 8,
+        "implicit": 8,
+        "static": 8
+      },
+      "evidence": [
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 11,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 12,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 13,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 14,
+          "to": "framework/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 15,
+          "to": "framework/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "scripts",
+      "to": "framework-ai",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 11,
+          "to": "framework/ai/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 11,
+          "to": "framework/ai/runtime.py"
+        }
+      ]
+    },
+    {
+      "from": "scripts",
+      "to": "framework-kernel",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "implicit": 2,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 12,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 12,
+          "to": "framework/kernel/context.py"
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 13,
+          "to": "framework/kernel/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 13,
+          "to": "framework/kernel/events.py"
+        }
+      ]
+    },
+    {
+      "from": "scripts",
+      "to": "framework-runtime",
+      "weight": 8,
+      "kinds": {
+        "eager": 8,
+        "implicit": 4,
+        "static": 8
+      },
+      "evidence": [
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 14,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 14,
+          "to": "framework/runtime/chatter.py"
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 15,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 15,
+          "to": "framework/runtime/config.py"
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 16,
+          "to": "framework/runtime/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "scripts",
+      "to": "framework-security",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "implicit": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 17,
+          "to": "framework/security/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 17,
+          "to": "framework/security/models.py"
+        }
+      ]
+    },
+    {
+      "from": "scripts",
+      "to": "modules",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "implicit": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 19,
+          "to": "modules/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 20,
+          "to": "modules/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 21,
+          "to": "modules/__init__.py",
+          "implicit": true
+        }
+      ]
+    },
+    {
+      "from": "scripts",
+      "to": "modules-ai_sales",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "implicit": 3,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 19,
+          "to": "modules/ai_sales/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 19,
+          "to": "modules/ai_sales/models.py"
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 20,
+          "to": "modules/ai_sales/__init__.py",
+          "implicit": true
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 20,
+          "to": "modules/ai_sales/service.py"
+        },
+        {
+          "file": "scripts/seed_ai_sales_demo.py",
+          "line": 21,
+          "to": "modules/ai_sales/__init__.py",
+          "implicit": true
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 673,
+    "outside": 0,
+    "unknown": 0,
+    "opaque": 0
+  }
+}

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from framework.kernel.context import OrgContext
+from framework.security.rate_limit import parse_trusted_proxies, resolve_client_ip
 from framework.security.service import AuthService
 from framework.web.auth_deps import (
     ACCESS_COOKIE_NAME,
@@ -88,7 +89,12 @@ async def login(
     response: Response,
     auth_service: AuthService = Depends(get_auth_service),
 ) -> dict[str, Any]:
-    client_ip = request.client.host if request.client else "unknown"
+    trusted = parse_trusted_proxies(request.app.state.settings.trusted_proxy_ips)
+    client_ip = resolve_client_ip(
+        request.client.host if request.client else None,
+        forwarded_for=request.headers.get("X-Forwarded-For"),
+        trusted_proxies=trusted,
+    )
     result = await auth_service.login(
         email=req.email, password=req.password, org_slug=req.org_slug, client_ip=client_ip
     )

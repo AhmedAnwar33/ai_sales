@@ -132,7 +132,19 @@ class OutreachMessage(CoreBase, TenantMixin):
     subject: Mapped[str] = fields.Char(220, default="")
     body: Mapped[str] = fields.Text(default="")
     status: Mapped[str] = fields.Selection(
-        ("draft", "approved", "sent", "replied", "blocked", "suppressed"),
+        (
+            "draft",
+            "approved",
+            "dry_run_logged",
+            "queued_for_human_send",
+            "sent",
+            "failed",
+            "replied",
+            "bounced",
+            "ooo",
+            "blocked",
+            "suppressed",
+        ),
         default="draft",
     )
     evidence_refs_json: Mapped[list[str]] = fields.Json(default_factory=list)
@@ -153,7 +165,7 @@ class SalesWorkflowRun(CoreBase, TenantMixin):
     trigger_type: Mapped[str] = fields.Char(32, default="manual")
     autonomy_mode: Mapped[str] = fields.Selection(("copilot", "hybrid", "sandbox"), default="copilot")
     status: Mapped[str] = fields.Selection(
-        ("queued", "running", "waiting_human", "completed", "failed"),
+        ("queued", "running", "waiting_human", "partial", "completed", "failed"),
         default="completed",
     )
     current_stage: Mapped[int] = fields.Integer(default=1)

@@ -867,3 +867,36 @@ msgstr "Gemini / LiteLLM AI Engine"
 
 msgid "ai_sales.desc_gemini_llm"
 msgstr "Gemini API key powering 3-Axis AI scoring and evidence-backed drafting"
+
+msgid "ai_sales.status_completed"
+msgstr "Completed"
+
+msgid "ai_sales.status_partial"
+msgstr "Partial"
+
+msgid "ai_sales.status_not_configured"
+msgstr "Not Configured"
+
+msgid "ai_sales.status_skipped"
+msgstr "Skipped"
+
+msgid "ai_sales.status_failed"
+msgstr "Failed"
+
+msgid "ai_sales.msg_status_sent"
+msgstr "Sent"
+
+msgid "ai_sales.msg_status_dry_run"
+msgstr "Dry-Run Logged"
+
+msgid "ai_sales.msg_status_queued_human"
+msgstr "Queued for Human"
+
+msgid "ai_sales.msg_status_replied"
+msgstr "Replied"
+
+msgid "ai_sales.msg_status_ooo"
+msgstr "Out of Office"
+
+msgid "ai_sales.msg_status_bounced"
+msgstr "Hard Bounce"
