@@ -1,23 +1,25 @@
 {
   "project": "ai_first_platform",
-  "version": "1.7.0rc1",
-  "target_goal": "live_b2b_sales_campaigns",
-  "last_audit_commit": "6adb7af",
-  "last_audit_at": "2026-12-31T18:40:00+02:00",
+  "version": "1.7.0",
+  "target_goal": "live_b2b_sales_campaigns_local_odoo_style",
+  "last_audit_commit": "89630d9",
+  "last_audit_at": "2026-12-31T19:00:00+02:00",
   "verification_baseline": {
     "command": "make lint && make typecheck && make imports && make test-cov",
-    "tests_passed": 77,
+    "tests_passed": 80,
     "tests_failed": 0,
     "tests_skipped": 0,
-    "coverage_percent": 80,
-    "evidence_log": ".sdm/evidence/20261231-stage5-prelaunch-make-check-cov.log"
+    "coverage_percent": 79,
+    "evidence_log": ".sdm/evidence/20261231-stage6-v170-make-check-cov.log"
   },
   "components": {
+    "odoo_style_config_and_multi_addons_path": "VERIFIED_WORKING",
+    "cli_server_seed_demo_pilot_check_bootstrap": "VERIFIED_WORKING",
+    "live_local_pilot_http_pdf_rbac_chrome_beta": "VERIFIED_WORKING",
     "kernel_and_modules": "VERIFIED_WORKING",
     "security_rls_rbac_web_csrf_ssrf_ratelimit_proxy": "VERIFIED_WORKING",
     "declarative_views_widgets_dnd_offline": "VERIFIED_WORKING",
     "core_web_api_keys_and_approvals_ui": "VERIFIED_WORKING",
-    "cli_bootstrap_and_scaffold": "VERIFIED_WORKING",
     "p1_chatter_automation_scheduler": "VERIFIED_WORKING",
     "p2_sequences_pdf_search_menus": "VERIFIED_WORKING",
     "ai_engine_gateway_langfuse_hitl_mcp": "VERIFIED_WORKING",
@@ -32,8 +34,9 @@
     "ai_sales_background_workers_imap_drip_cron_alerts": "VERIFIED_WORKING",
     "ai_sales_csv_bulk_import": "VERIFIED_WORKING",
     "ai_sales_honest_status_badges_i18n": "VERIFIED_WORKING",
+    "documentation_and_interactive_user_guide": "VERIFIED_WORKING",
     "docker_compose_and_pdf_in_container": "STATICALLY_PRESENT_UNVERIFIED",
-    "github_actions_ci": "STATICALLY_PRESENT_UNVERIFIED"
+    "github_actions_ci": "LOCAL_ONLY_BY_USER_CHOICE"
   },
   "diagrams": [
     {
@@ -42,7 +45,7 @@
       "html_path": ".archify/architecture-platform-v17-20261231-183800/platform-v17.html",
       "candidate_path": ".archify/architecture-platform-v17-20261231-183800/candidate.json",
       "watched_paths": ["framework/", "modules/", "cli/", "themes/", "pyproject.toml"],
-      "commit_sha": "6adb7af",
+      "commit_sha": "89630d9",
       "updated_at": "2026-12-31T18:40:00+02:00",
       "verification": "automated-finalize-passed (showcase: validate/deliver/check/browser-check pass)"
     },
@@ -60,7 +63,7 @@
         "modules/contacts_demo/models.py",
         "migrations/"
       ],
-      "commit_sha": "6adb7af",
+      "commit_sha": "89630d9",
       "updated_at": "2026-12-31T18:40:00+02:00",
       "verification": "automated-finalize-passed (standard, 0 diagnostics, browser-check pass)"
     },
@@ -70,7 +73,7 @@
       "html_path": ".archify/code-analysis-v17-20261231-183800/analysis/repo.analysis.html",
       "candidate_path": ".archify/code-analysis-v17-20261231-183800/analysis/overview.json",
       "watched_paths": ["framework/", "modules/", "cli/"],
-      "commit_sha": "6adb7af",
+      "commit_sha": "89630d9",
       "updated_at": "2026-12-31T18:40:00+02:00",
       "verification": "automated-prepare-passed (100 Python files, 0 errors, 0 circular dependencies)"
     }

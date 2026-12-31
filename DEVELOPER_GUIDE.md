@@ -1,4 +1,4 @@
-# دليل المطور والمرجع الرسمي — AI-First Application Platform (`v1.5.0`)
+# دليل المطور والمرجع الرسمي — AI-First Application Platform (`v1.7.0`)
 # Official Developer & Architecture Handbook
 
 هذا الدليل هو المرجع الهندسي الشامل لفريق التطوير (ولأي مطور ينضم للمشروع أو يستخدمه كمصدر مفتوح) لفهم البنية الأساسية، قواعد الأمان، وطريقة بناء الوحدات والوكلاء والأتمتة فوق الإطار.
@@ -38,8 +38,23 @@ framework.kernel     ← نواة Python نقية 100% (Manifests، ActionRegist
 2. **العزل على مستوى قاعدة البيانات (`FORCE RLS`):**
    - كل معاملة مستأجر تُفتح عبر `async with tenant_transaction(org_id, session_factory) as session:` الذي ينفّذ `SELECT set_config('app.org_id', ..., true)`.
    - اختبار الحارس `test_ci_rls_coverage_guard_enforces_force_rls_on_all_tenant_tables` يفشل تلقائياً إذا أُنشئ أي جدول جديد في `public` بدون `ENABLE + FORCE ROW LEVEL SECURITY`.
-3. **العزل على مستوى السجل (`RecordScopePolicy`):**
+3. **العزل على مستوى السجل وصلاحيات الويب (`RecordScopePolicy` + PyCasbin Web RBAC):**
    - في `framework/security/record_scope.py`: يرى `tenant_admin` و`manager` كل سجلات الشركة، بينما يرى `member` و`viewer` سجلاتهم المسندة إليهم (`owner_id == ctx.user_id`) أو غير المسندة فقط.
+   - جميع مسارات التعديل `POST` في الويب والـ API محمية بـ **Double-Submit CSRF** وفحص **PyCasbin RBAC** (`403 Forbidden` لغير المخوّلين).
+4. **حماية الشبكة والدخول (`SSRF Guard` + `LoginRateLimiter`):**
+   - `framework/security/ssrf.py` (`safe_fetch()` / `validate_public_url()`): يمنع استهداف عناوين الشبكة الداخلية (`127.0.0.0/8`, `10.0.0.0/8`, `169.254.169.254`) مع إعادة فحص DNS على كل قفزة Redirect.
+   - `framework/security/rate_limit.py` (`LoginRateLimiter` + `resolve_client_ip()`): يحدّ محاولات الدخول (`429` + `Retry-After`) مع احترام `TRUSTED_PROXY_IPS` فقط لمنع تزوير ترويسة `X-Forwarded-For`.
+
+---
+
+## 2.5 الإعداد بأسلوب Odoo (`aifw.conf`) وتعدّد `addons_path` (`v1.7.0`)
+
+يدعم `framework/runtime/config.py` ملف إعدادات INI بأسلوب Odoo (`[options]`) مع أولوية واضحة:
+`kwargs > Environment Variables > aifw.conf (AIFW_CONFIG / ./aifw.conf) > .env`.
+- `db_host = False` ← `127.0.0.1`، `db_port = False` ← `5432`.
+- `db_user` / `db_password` مع خيار فصل `db_owner_user` و`db_admin_user` للحفاظ على دور `NOBYPASSRLS` في التشغيل اليومي.
+- `addons_path = modules,/path/to/custom_addons`: يكتشف `ModuleLoader` و`discover_migration_locations()` جميع الوحدات وفروع Alembic تلقائياً عبر كل المسارات المفصولة بفاصلة.
+- أوامر الـ CLI (`cli/aifw.py`): `aifw -c aifw.conf server | db-upgrade | seed-demo | pilot-check | bootstrap | new-module`.
 
 ---
 
@@ -133,11 +148,12 @@ def register_menus(self, registry: Any) -> None:
 
 ## 5. محرك الذكاء الاصطناعي وربط Odoo 19
 
-- **Structured LLM Calls:** `framework/ai/llm_gateway.py` (`LiteLLMGateway`) مع إعادة محاولة تلقائية والتحقق بـ Pydantic v2 وحساب التكلفة.
-- **Restart-Resilient HITL Agents:** `framework/ai/runtime.py` (`DurableAgentRuntime`) باستخدام `LangGraph` + `AsyncPostgresSaver` في Schema معزول `langgraph_state` وبوابات `interrupt()` نقية.
-- **Hybrid RAG + Pre-Retrieval ACL:** `framework/ai/rag.py` (`HybridRAGService`) يدمج `pgvector` HNSW + PostgreSQL Full-Text Search (RRF) مع تصفية الصلاحيات قبل الاسترجاع.
+- **Structured LLM Calls & Observability:** `framework/ai/llm_gateway.py` (`LiteLLMGateway`) مع إعادة محاولة تلقائية والتحقق بـ Pydantic v2 وحساب التكلفة وربط `Langfuse` الاختياري.
+- **Restart-Resilient HITL Agents:** `framework/ai/runtime.py` (`DurableAgentRuntime`) باستخدام `LangGraph` + `AsyncPostgresSaver` في Schema معزول `langgraph_state` وبوابات `interrupt()` نقية وواجهة اعتماد مباشرة في `/app/approvals`.
+- **Hybrid Semantic RAG + Pre-Retrieval ACL:** `framework/ai/rag.py` (`HybridRAGService`) يدمج تضمينات `LiteLLM/Gemini text-embedding-004` (`normalize_embedding_dim` ← `128`) + `pgvector` HNSW + PostgreSQL Full-Text Search (RRF) مع تصفية الصلاحيات قبل الاسترجاع وfallback محلي حتمي.
+- **Custom Background Workers:** `AutomationEngine.register_action_handler()` يتيح للوحدات تسجيل معالجات خلفية فوق `SchedulerService` (`SKIP LOCKED` + `FORCE RLS`) مثل `ai_sales.imap_poll` و`ai_sales.sequence_drip` و`ai_sales.run_campaign` و`ai_sales.odoo_sync`.
 - **MCP Server:** `framework/ai/mcp_server.py` (`PlatformMCPServer`) يعرض أدوات `READ_ONLY` و`HITL_WRITE` محكومة.
-- **Odoo 19 Connector (وضع AI Sidecar):** `modules/odoo_connector/` يدعم API `/json/2` الجديد مع fallback تلقائي لـ XML-RPC وتخزين مفاتيح Odoo مشفرة داخل `MultiFernet` Vault.
+- **Odoo 19 Connector (وضع AI Sidecar ثنائي الاتجاه):** `modules/odoo_connector/` يدعم API `/json/2` الجديد مع fallback تلقائي لـ XML-RPC وتخزين مفاتيح Odoo مشفرة داخل `MultiFernet` Vault، مع دعم القراءة العكسية (`read_crm_leads`) لمزامنة الحالات من Odoo.
 
 ---
 
@@ -155,7 +171,7 @@ make check
 
 ---
 
-## 9. تطبيق المبيعات الذكية المرجعي وسجل المحوّلات القابل للتوسّع (`modules/ai_sales` — `v1.6.0`)
+## 9. تطبيق المبيعات الذكية المرجعي وسجل المحوّلات وعمّال الخلفية (`modules/ai_sales` — `v1.7.0`)
 
 تُعدّ وحدة [`modules/ai_sales`](modules/ai_sales/) التطبيق المرجعي الكامل فوق الإطار وتوضح كيف يبني المطور نظام وكلاء ذكاء متكامل معزول بـ `FORCE RLS` وبدون أي Hardcoding:
 

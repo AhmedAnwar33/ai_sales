@@ -10,20 +10,17 @@ from sqlalchemy import engine_from_config, pool
 from framework.ai import models as _ai_models  # noqa: F401
 from framework.runtime.config import get_settings
 from framework.runtime.db import CoreBase
+from framework.runtime.migrations import discover_migration_locations
 from framework.security import models as _security_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Auto-discover per-module migration branches under modules/*/migrations/versions
+# Auto-discover per-module migration branches across all configured addons_path directories
 ROOT_DIR = Path(__file__).resolve().parent.parent
-locations = [str(ROOT_DIR / "migrations" / "core" / "versions")]
-modules_dir = ROOT_DIR / "modules"
-if modules_dir.is_dir():
-    for mod_ver in sorted(modules_dir.glob("*/migrations/versions")):
-        if mod_ver.is_dir():
-            locations.append(str(mod_ver))
+_settings = get_settings()
+locations = discover_migration_locations(ROOT_DIR, addons_paths=_settings.resolve_addons_paths(ROOT_DIR))
 config.set_main_option("version_locations", os.pathsep.join(locations))
 
 target_metadata = CoreBase.metadata

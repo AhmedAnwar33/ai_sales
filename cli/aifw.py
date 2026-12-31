@@ -2,18 +2,24 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import re
 from pathlib import Path
 from typing import Any
 
 from alembic import command
+from alembic.script import ScriptDirectory
+from sqlalchemy import text
 
+from framework.kernel import PLATFORM_VERSION
+from framework.kernel.loader import discover_manifests
 from framework.runtime.config import Settings, get_settings
 from framework.runtime.db import make_async_engine, make_session_factory
 from framework.runtime.migrations import build_alembic_config
 from framework.security.service import AuthService
 
 _VALID_MODULE_RE = re.compile(r"^[a-z][a-z0-9_]{1,48}$")
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def scaffold_module(
@@ -287,8 +293,87 @@ async def bootstrap_organization_cli(
         await engine.dispose()
 
 
-def main(argv: list[str] | None = None) -> int:
+async def run_pilot_check(cfg: Settings | None = None) -> dict[str, Any]:
+    """Inspect live PostgreSQL, pgvector, Alembic heads, FORCE RLS, and demo readiness."""
+    active_cfg = cfg or get_settings()
+    addons_paths = active_cfg.resolve_addons_paths(_REPO_ROOT)
+    manifests = discover_manifests(addons_paths)
+    alembic_cfg = build_alembic_config(_REPO_ROOT, addons_paths=addons_paths)
+    script_dir = ScriptDirectory.from_config(alembic_cfg)
+    expected_heads = sorted(script_dir.get_heads())
+
+    engine = make_async_engine(cfg=active_cfg)
+    try:
+        async with engine.connect() as conn:
+            pg_ver = str((await conn.execute(text("SELECT version()"))).scalar_one())
+            has_vec = bool(
+                (await conn.execute(text("SELECT EXISTS(SELECT 1 FROM pg_extension WHERE extname='vector')"))).scalar_one()
+            )
+            role_row = (
+                await conn.execute(
+                    text("SELECT current_user, rolbypassrls, rolsuper FROM pg_roles WHERE rolname = current_user")
+                )
+            ).one()
+            applied_revs = sorted(
+                str(r[0]) for r in (await conn.execute(text("SELECT version_num FROM alembic_version"))).all()
+            )
+            rls_tables = int(
+                (
+                    await conn.execute(
+                        text(
+                            "SELECT count(*) FROM pg_tables t "
+                            "JOIN pg_class c ON c.relname = t.tablename AND c.relnamespace = 'public'::regnamespace "
+                            "WHERE t.schemaname = 'public' AND t.rowsecurity AND c.relforcerowsecurity"
+                        )
+                    )
+                ).scalar_one()
+            )
+            orgs = int((await conn.execute(text("SELECT count(*) FROM organizations"))).scalar_one())
+            users = int((await conn.execute(text("SELECT count(*) FROM users"))).scalar_one())
+    finally:
+        await engine.dispose()
+
+    applied_ancestors = (
+        {r.revision for r in script_dir.iterate_revisions(tuple(applied_revs), "base")} if applied_revs else set()
+    )
+    missing_heads = sorted(set(expected_heads) - applied_ancestors)
+
+    return {
+        "version": PLATFORM_VERSION,
+        "config_file": active_cfg.config_file or "(env/.env)",
+        "app_env": active_cfg.app_env,
+        "http_bind": f"{active_cfg.app_host}:{active_cfg.app_port}",
+        "addons_paths": [str(p) for p in addons_paths],
+        "modules": sorted(manifests.keys()),
+        "postgres_version": pg_ver.split(",")[0],
+        "pgvector_installed": has_vec,
+        "runtime_role": str(role_row[0]),
+        "runtime_role_bypassrls": bool(role_row[1]),
+        "runtime_role_super": bool(role_row[2]),
+        "alembic_heads_expected": expected_heads,
+        "alembic_heads_applied": applied_revs,
+        "alembic_missing_heads": missing_heads,
+        "alembic_up_to_date": len(missing_heads) == 0,
+        "force_rls_table_count": rls_tables,
+        "organizations_count": orgs,
+        "users_count": users,
+    }
+
+
+def _apply_config_flag(config_path: str | None) -> None:
+    if config_path:
+        resolved = str(Path(config_path).expanduser().resolve())
+        os.environ["AIFW_CONFIG"] = resolved
+
+
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="aifw", description="AI-First Application Platform CLI")
+    parser.add_argument(
+        "-c",
+        "--config",
+        default=None,
+        help="Path to Odoo-style `[options]` configuration file (e.g. aifw.conf)",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     new_mod = sub.add_parser("new-module", help="Scaffold an isolated FORCE-RLS business module")
@@ -298,7 +383,17 @@ def main(argv: list[str] | None = None) -> int:
     new_mod.add_argument("--path", default=None, help="Odoo 18+ /app/<path> slug")
     new_mod.add_argument("--modules-dir", default="modules")
 
-    sub.add_parser("db-upgrade", help="Run multi-branch Alembic upgrade heads (core + modules)")
+    sub.add_parser("db-upgrade", help="Run multi-branch Alembic upgrade heads (core + addons_path)")
+
+    srv = sub.add_parser("server", help="Start the FastAPI web server using aifw.conf / env settings")
+    srv.add_argument("--host", default=None, help="Override http_interface/app_host")
+    srv.add_argument("--port", type=int, default=None, help="Override http_port/app_port")
+    srv.add_argument("--reload", action="store_true", help="Enable Uvicorn auto-reload (development)")
+
+    seed_cmd = sub.add_parser("seed-demo", help="Idempotently seed rich local demo data (orgs, users, leads, RAG, HITL)")
+    seed_cmd.add_argument("--org-slug", default="demo")
+
+    sub.add_parser("pilot-check", help="Verify live DB, pgvector, FORCE RLS, Alembic heads & modules")
 
     boot = sub.add_parser("bootstrap", help="Bootstrap initial tenant organization and admin account")
     boot.add_argument("--org-slug", required=True)
@@ -307,8 +402,14 @@ def main(argv: list[str] | None = None) -> int:
     boot.add_argument("--admin-name", required=True)
     boot.add_argument("--admin-password", required=True)
     boot.add_argument("--locale", default="ar")
+    return parser
 
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
     args = parser.parse_args(argv)
+    _apply_config_flag(args.config)
+
     if args.command == "new-module":
         created = scaffold_module(
             args.name,
@@ -321,11 +422,34 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "db-upgrade":
-        root = Path.cwd()
-        alembic_cfg = build_alembic_config(root)
+        cfg = get_settings()
+        alembic_cfg = build_alembic_config(_REPO_ROOT, addons_paths=cfg.resolve_addons_paths(_REPO_ROOT))
         command.upgrade(alembic_cfg, "heads")
         print("Upgraded all Alembic heads successfully.")
         return 0
+
+    if args.command == "server":
+        import uvicorn
+
+        cfg = get_settings()
+        host = args.host or cfg.app_host
+        port = args.port or cfg.app_port
+        print(f"Starting AI-First Platform v{PLATFORM_VERSION} on http://{host}:{port} (config={cfg.config_file or 'env'})")
+        uvicorn.run("framework.web.app:create_app", factory=True, host=host, port=port, reload=args.reload)
+        return 0
+
+    if args.command == "seed-demo":
+        from scripts.seed_ai_sales_demo import seed as seed_demo
+
+        asyncio.run(seed_demo(cfg=get_settings(), org_slug=args.org_slug))
+        return 0
+
+    if args.command == "pilot-check":
+        report = asyncio.run(run_pilot_check(get_settings()))
+        for key, value in report.items():
+            print(f"{key}: {value}")
+        ok = bool(report["pgvector_installed"] and report["alembic_up_to_date"] and not report["runtime_role_bypassrls"])
+        return 0 if ok else 2
 
     if args.command == "bootstrap":
         res = asyncio.run(

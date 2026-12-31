@@ -4,6 +4,7 @@ import importlib.util
 import sys
 import tomllib
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -31,31 +32,32 @@ class LoadedModule:
 
 
 def discover_manifests(
-    modules_root: Path,
+    modules_root: Path | Sequence[Path],
     *,
     disabled_modules: set[str] | None = None,
     enabled_modules: set[str] | None = None,
 ) -> dict[str, tuple[Path, ModuleManifest]]:
-    """Scan modules/*/module.toml and return active validated manifests."""
+    """Scan one or more addons directories (`*/module.toml`) and return active validated manifests."""
     disabled = {m.strip().lower() for m in (disabled_modules or set()) if m.strip()}
     forced_enabled = {m.strip().lower() for m in (enabled_modules or set()) if m.strip()}
     discovered: dict[str, tuple[Path, ModuleManifest]] = {}
 
-    if not modules_root.is_dir():
-        return discovered
-
-    for toml_path in sorted(modules_root.glob("*/module.toml")):
-        with toml_path.open("rb") as fh:
-            raw = tomllib.load(fh)
-        manifest = ModuleManifest.model_validate(raw)
-        key = manifest.name.strip().lower()
-        if key in disabled:
+    roots = [modules_root] if isinstance(modules_root, Path) else list(modules_root)
+    for root in roots:
+        if not root.is_dir():
             continue
-        if not manifest.enabled_by_default and key not in forced_enabled:
-            continue
-        if key in discovered:
-            raise AppError("module.duplicate_name", status_code=500, params={"module": key})
-        discovered[key] = (toml_path.parent, manifest)
+        for toml_path in sorted(root.glob("*/module.toml")):
+            with toml_path.open("rb") as fh:
+                raw = tomllib.load(fh)
+            manifest = ModuleManifest.model_validate(raw)
+            key = manifest.name.strip().lower()
+            if key in disabled:
+                continue
+            if not manifest.enabled_by_default and key not in forced_enabled:
+                continue
+            if key in discovered:
+                raise AppError("module.duplicate_name", status_code=500, params={"module": key})
+            discovered[key] = (toml_path.parent, manifest)
     return discovered
 
 
@@ -136,7 +138,7 @@ class ModuleLoader:
 
     def load_all(
         self,
-        modules_root: Path,
+        modules_root: Path | Sequence[Path],
         *,
         disabled_modules: set[str] | None = None,
         enabled_modules: set[str] | None = None,

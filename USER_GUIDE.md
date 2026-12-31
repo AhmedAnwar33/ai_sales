@@ -1,4 +1,4 @@
-# دليل المستخدم والتشغيل الشامل — AI-First Application Platform (`v1.6.0`)
+# دليل المستخدم والتشغيل الشامل — AI-First Application Platform (`v1.7.0`)
 
 دليل عملي كامل من البداية إلى النهاية لإعداد، تشغيل، وإدارة جميع مميزات منصة **`AI-First Application Platform`** (النواة الأساسية + الإدارة والأمان + الأتمتة والمهام المجدولة + تطبيق **المبيعات الذكية `modules/ai_sales`** + التكامل مع **Odoo 19 CRM**).
 
@@ -65,194 +65,132 @@ docker compose down
 
 ---
 
-### 2.2 الطريقة الثانية: التشغيل المحلي (Local Development / Server)
+### 2.2 الطريقة الثانية (الموصى بها للتجربة والتشغيل المحلي): ملف الإعدادات بأسلوب Odoo (`aifw.conf`)
+
+توفّر المنصة في **`v1.7.0`** ملف إعدادات موحّد بأسلوب **Odoo** تماماً (`aifw.conf` — مستثنى تلقائياً من Git، مع القالب الآمن [`aifw.conf.example`](./aifw.conf.example)) مع دعم **`addons_path`** متعدد المسارات (مفصول بفاصلة `,`) ودعم اصطلاح **`db_host = False`** (`127.0.0.1`) و**`db_port = False`** (`5432`)، وأوامر CLI شبيهة بـ `odoo-bin`:
 
 #### المتطلبات الأساسية
 - **Python 3.12+**
 - **PostgreSQL 16+** مع إضافة `pgvector` (`CREATE EXTENSION IF NOT EXISTS vector;`)
 - **مكتبات النظام لطباعة ملفات PDF العربية (WeasyPrint):** `libpango-1.0-0` و`libpangocairo-1.0-0` و`libcairo2`
 
-#### الخطوة 1: تجهيز قاعدة البيانات المحلية وملف البيئة `.env` (بالتفصيل الكامل)
-
-تحتاج المنصة إلى ملف **`.env`** في جذر المشروع (`/home/ahmed/projects/ai_first_platform/.env` — مستثنى تلقائياً من Git) يحدد روابط الأدوار الثلاثة لـ PostgreSQL. اختر أحد السيناريوهين حسب وضع جهازك:
-
-> [!WARNING]
-> إذا شغّلت `uvicorn` بدون إنشاء ملف `.env`، سيعود التطبيق تلقائياً إلى الإعدادات الافتراضية لـ Docker (`app_user` على قاعدة `ai_first_platform`)، وسيظهر تحذير:
-> `FATAL: password authentication failed for user "app_user"`.
-
-##### السيناريو (أ) — الأسرع على جهازك الحالي: التوصيل مباشرة على قاعدة التطوير الجاهزة (`ai_first_platform_dev`)
-إذا كانت قاعدة `ai_first_platform_dev` موجودة ومُهيّأة بالفعل على PostgreSQL المحلي (تحتوي الشركتين `demo` و`branch-riyadh` والمستخدمين الثلاثة):
-
-1. أنشئ ملف `.env` في جذر المشروع بالقيم التالية (عدّل كلمة مرور دور المالك/الأدمن حسب مستخدم PostgreSQL المحلي على جهازك):
+#### الخطوة 1: إنشاء ملف `aifw.conf` (بأسلوب `odoo.conf`)
+انسخ القالب وعدّله بكلمات مرورك المحلية:
 ```bash
-cat << 'EOF' > /home/ahmed/projects/ai_first_platform/.env
-# --- بيئة التشغيل المحلية ---
-APP_ENV=development
-APP_HOST=127.0.0.1
-APP_PORT=8090
-DEFAULT_LOCALE=ar
-
-# --- روابط PostgreSQL 16 المحلية (قاعدة ai_first_platform_dev) ---
-# دور التشغيل اليومي (NOSUPERUSER NOBYPASSRLS لفرض عزل FORCE RLS)
-DATABASE_URL=postgresql+psycopg://ai_first_dev_user:ai_first_dev_pw@127.0.0.1:5432/ai_first_platform_dev
-# دور المالك لترقيات Alembic (استبدل <PG_ADMIN_USER>:<PG_ADMIN_PASS> بحساب PostgreSQL المحلي مثل odoo17)
-DATABASE_OWNER_URL=postgresql+psycopg://<PG_ADMIN_USER>:<PG_ADMIN_PASS>@127.0.0.1:5432/ai_first_platform_dev
-# دور لوحة الإدارة العليا /admin المعزولة
-DATABASE_ADMIN_URL=postgresql+psycopg://<PG_ADMIN_USER>:<PG_ADMIN_PASS>@127.0.0.1:5432/ai_first_platform_dev
-
-# --- الأمان والتشفير (تُغيَّر حتماً بقيم عشوائية في الإنتاج) ---
-AUTH_ENFORCE_JWT=true
-JWT_SECRET=dev_only_replace_with_32_plus_random_bytes_in_prod
-FERNET_MASTER_KEY=
-
-# --- محرك الذكاء (اختياري — الأفضل حفظ المفاتيح داخل خزنة DB من الواجهة) ---
-AEGRA_BASE_URL=http://127.0.0.1:2026
-LITELLM_DEFAULT_MODEL=gemini/gemini-2.5-flash-lite
-GEMINI_API_KEY=
-EOF
+cd /home/ahmed/projects/ai_first_platform
+cp aifw.conf.example aifw.conf
+chmod 600 aifw.conf
 ```
-2. **بديل سريع بدون إنشاء ملف `.env` (لتجربة جلسة واحدة فقط):**
-```bash
-DATABASE_URL="postgresql+psycopg://ai_first_dev_user:ai_first_dev_pw@127.0.0.1:5432/ai_first_platform_dev" \
-DATABASE_OWNER_URL="postgresql+psycopg://<PG_ADMIN_USER>:<PG_ADMIN_PASS>@127.0.0.1:5432/ai_first_platform_dev" \
-DATABASE_ADMIN_URL="postgresql+psycopg://<PG_ADMIN_USER>:<PG_ADMIN_PASS>@127.0.0.1:5432/ai_first_platform_dev" \
-.venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090
+مثال كامل لملف `aifw.conf` محلي:
+```ini
+[options]
+admin_passwd = local_admin_master_2026
+http_interface = 127.0.0.1
+http_port = 8090
+app_env = development
+default_locale = ar
+demo_data = True
+addons_path = modules
+
+# اصطلاح Odoo: False تعني 127.0.0.1 و 5432 تلقائياً
+db_host = False
+db_port = False
+db_name = ai_first_platform_dev
+
+# دور التشغيل اليومي (NOSUPERUSER NOBYPASSRLS لفرض FORCE RLS)
+db_user = ai_first_dev_user
+db_password = <DEV_ROLE_PASSWORD>
+
+# دور المالك/الإدارة لترقيات Alembic (اختياري — وإذا تُرك فارغاً يستخدم db_user)
+db_owner_user = <PG_ADMIN_USER>
+db_owner_password = <PG_ADMIN_PASS>
+db_admin_user = <PG_ADMIN_USER>
+db_admin_password = <PG_ADMIN_PASS>
+
+# أمان وذكاء اصطناعي (تُغيَّر حتماً في الإنتاج)
+auth_enforce_jwt = True
+jwt_secret = dev_only_replace_with_32_plus_random_bytes_in_prod
+fernet_master_key =
+trusted_proxy_ips = 127.0.0.1,::1
+litellm_default_model = gemini/gemini-2.5-flash-lite
+litellm_embedding_model = gemini/text-embedding-004
+gemini_api_key =
+enable_scheduler = True
+scheduler_poll_seconds = 15
 ```
 
-##### السيناريو (ب) — تأسيس قاعدة PostgreSQL 16 محلية جديدة تماماً من الصفر (`ai_first_platform` بالأدوار الثلاثة)
-إذا أردت إعداد قاعدة جديدة نظيفة على جهاز محلي جديد بنفس معمارية الإنتاج (3 أدوار معزولة):
+> [!TIP]
+> **أولوية قراءة الإعدادات:** متغيرات البيئة (Environment Variables) لها الأولوية القصوى ← ثم ملف `aifw.conf` (عبر `-c aifw.conf` أو `AIFW_CONFIG` أو تلقائياً من جذر المشروع) ← ثم `.env` (للتوافق الخلفي مع Docker). كما يمكنك إضافة أكثر من مجلد وحدات في `addons_path = modules,/path/to/custom_addons`.
 
-1. نفّذ أوامر SQL التالية كمستخدم `postgres` (استبدل كلمات المرور `change_me_*` بكلمات مرور قوية):
+##### تأسيس قاعدة PostgreSQL 16 محلية جديدة من الصفر (إذا لم تكن موجودة بعد)
 ```bash
 sudo -u postgres psql << 'SQL'
--- 1) إنشاء دور المالك وقاعدة البيانات
 CREATE ROLE app_owner LOGIN PASSWORD 'change_me_app_owner';
 CREATE DATABASE ai_first_platform OWNER app_owner;
-
--- 2) إنشاء دور التشغيل اليومي (NOBYPASSRLS) ودور الإدارة العليا المعزول (/admin)
 CREATE ROLE app_user LOGIN PASSWORD 'change_me_app_user'
     NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 CREATE ROLE app_admin LOGIN PASSWORD 'change_me_app_admin'
     NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS;
 SQL
-
-# 3) تفعيل pgvector ومنح الصلاحيات داخل القاعدة الجديدة
 sudo -u postgres psql -d ai_first_platform -f infra/postgres/init-roles.sql
 ```
-2. انسخ `.env.example` إلى `.env` وحدّث كلمات المرور الثلاث فيه لتطابق ما أنشأته أعلاه:
+ولتوليد مفاتيح أمان قوية لبيئة `staging`/`production`:
 ```bash
-cd /home/ahmed/projects/ai_first_platform
-cp .env.example .env
-```
-3. **لتوليد مفتاح تشفير `FERNET_MASTER_KEY` آمن لبيئة الإنتاج (أو Staging):**
-```bash
+# FERNET_MASTER_KEY
 .venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-```
-4. **لتوليد `JWT_SECRET` آمن (32+ بايت عشوائياً):**
-```bash
+# JWT_SECRET (32+ chars)
 .venv/bin/python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-##### ملخص متغيرات البيئة داخل `.env` (بدون حفظ أي أسرار حقيقية داخل Git)
-
-| المتغير | الوظيفة | ملاحظة تشغيلية |
-| :--- | :--- | :--- |
-| `APP_ENV` | بيئة التشغيل (`development` / `staging` / `production`) | في `staging`/`production` يفرض النظام فحص أمان صارم (`Fail-Fast`) لطول `JWT_SECRET` و`FERNET_MASTER_KEY` |
-| `APP_HOST` / `APP_PORT` | عنوان ومنفذ السيرفر | الافتراضي `127.0.0.1` والمنفذ `8090` |
-| `DEFAULT_LOCALE` | اللغة الافتراضية للمنصة | `ar` (العربية RTL) أو `en` (الإنجليزية LTR) |
-| `DATABASE_OWNER_URL` | اتصال المالك لترقيات الجداول (`aifw db-upgrade`) | يمتلك الجداول والـ DDL فقط |
-| `DATABASE_URL` | اتصال التشغيل اليومي (`NOBYPASSRLS`) | يُلزم PostgreSQL بتطبيق `FORCE RLS` على كل استعلام |
-| `DATABASE_ADMIN_URL` | اتصال لوحة `/admin` المعزولة | يُستخدم حصراً لإدارة الشركات والمستخدمين في `/admin` |
-| `JWT_SECRET` | مفتاح توقيع جلسات الدخول | في الإنتاج يجب أن يكون **32 حرفاً عشوائياً على الأقل** |
-| `FERNET_MASTER_KEY` | مفتاح تشفير خزنة `MultiFernet Vault` | يدعم التدوير بدون توقف بفصل المفاتيح بفاصلة `,` |
-| `ENABLE_SCHEDULER` / `SCHEDULER_POLL_SECONDS` | تفعيل المجدول الخلفي وفترة الفحص (ثوانٍ) | الافتراضي `true` و`15` ثانية |
-| `LITELLM_DEFAULT_MODEL` | نموذج الذكاء الافتراضي | الافتراضي `gemini/gemini-2.5-flash-lite` |
-| `GEMINI_API_KEY` | مفتاح Gemini احتياطي من البيئة | **الأفضل حفظه داخل خزنة قاعدة البيانات من الشاشة** (`/app/ai-sales-settings?tab=tools`) |
-
-#### الخطوة 2: تثبيت الحزم وترقية قاعدة البيانات وتجميع الترجمات
+#### الخطوة 2: تثبيت الحزم، ترقية الجداول، وتجميع الترجمات
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e ".[ai,admin,dev]"
-.venv/bin/aifw db-upgrade
+.venv/bin/aifw -c aifw.conf db-upgrade
 .venv/bin/pybabel compile -d framework/i18n/locales
 .venv/bin/pybabel compile -d modules/ai_sales/locales
 ```
 
-#### الخطوة 3: تشغيل السيرفر والتحقق من صحته
+#### الخطوة 3: فحص الجاهزية وتشغيل السيرفر بأمر واحد
 ```bash
-.venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090
+# فحص شامل: PostgreSQL + pgvector + FORCE RLS + Alembic heads + الوحدات
+.venv/bin/aifw -c aifw.conf pilot-check
+
+# تشغيل السيرفر على العنوان والمنفذ المحددين في aifw.conf
+.venv/bin/aifw -c aifw.conf server
 ```
 افتح المتصفح على: **`http://127.0.0.1:8090/health`** — يجب أن ترى:
 - `"status": "ok"`
 - `"postgres": true` و`"pgvector": true`
-- `"modules": ["contacts_demo", "odoo_connector", "ai_sales"]`
+- `"modules": ["ai_sales", "contacts_demo", "odoo_connector"]`
 
 ---
 
-### 2.3 تفعيل وتعبئة بيانات التجربة الجاهزة (Demo Data — خطوة بخطوة)
+### 2.3 تفعيل وتعبئة بيانات التجربة الجاهزة بأمر واحد (`aifw seed-demo`)
 
-توفّر المنصة سكربت تعبئة رسمي وآمن قابل لإعادة التشغيل بدون تكرار (`Idempotent`) هو **`scripts/seed_ai_sales_demo.py`** لملء المنصة بسيناريو عملي متكامل (حملات، فرص في كل المراحل، أصحاب قرار، رسائل، تصعيد HITL، حظر PDPL، ومزامنة Odoo).
+في **`v1.7.0`** لم تعد بحاجة لخطوات يدوية متفرقة لتأسيس شركة `demo` قبل الديمو! الأمر **`aifw seed-demo`** آمن وقابل لإعادة التشغيل بدون تكرار (`Idempotent`)، يقرأ إعداداتك مباشرة من `aifw.conf`، ويقوم بتأسيس الشركتين والمستخدمين الأربعة وجميع بيانات التجربة دفعة واحدة:
 
-> [!IMPORTANT]
-> **شرطان مهمان قبل تشغيل سكربت الديمو (`scripts/seed_ai_sales_demo.py`):**
-> 1. السكربت يبحث داخل قاعدة البيانات عن شركة بمعرّف **`org_slug = "demo"`** ومستخدم ببريد **`admin@demo.local`** — لذلك على أي قاعدة جديدة فارغة يجب تنفيذ الخطوة **(أ) `bootstrap`** أولاً، وإلا سيظهر خطأ `NoResultFound`.
-> 2. السكربت يقرأ `DATABASE_URL` من **متغيرات البيئة** ولا يقرأ ملف `.env` تلقائياً (وإذا لم يُحدَّد `DATABASE_URL` يستخدم افتراضياً `ai_first_platform_dev`) — لذلك نصدّر `.env` أولاً بأمر `set -a && source .env && set +a`.
-
-#### أ) على قاعدة بيانات جديدة فارغة (Docker Compose أو قاعدة محلية جديدة `ai_first_platform`)
-
-1. **الخطوة 1 — تأسيس شركة `demo` وحساب المدير `admin@demo.local`:**
-   تأكد من تشغيل السيرفر على المنفذ `8090`، ثم افتح **`http://127.0.0.1:8090/docs`** ← **`POST /api/v1/auth/bootstrap`** أو نفّذ مباشرة عبر `curl`:
-```bash
-curl -X POST http://127.0.0.1:8090/api/v1/auth/bootstrap \
-  -H "Content-Type: application/json" \
-  -d '{
-    "org_slug": "demo",
-    "org_name": "شركة النيل الذكية للتقنية",
-    "admin_email": "admin@demo.local",
-    "admin_name": "أحمد أنور",
-    "admin_password": "Admin#2026",
-    "default_locale": "ar"
-  }'
-```
-2. **الخطوة 2 — تشغيل سكربت تعبئة الديمو:**
-   - **في التشغيل المحلي (يقرأ رابط قاعدتك من `.env`):**
 ```bash
 cd /home/ahmed/projects/ai_first_platform
-set -a && source .env && set +a
-.venv/bin/python scripts/seed_ai_sales_demo.py
-```
-   - **في التشغيل عبر Docker Compose:**
-```bash
-docker compose exec app python scripts/seed_ai_sales_demo.py
+.venv/bin/aifw -c aifw.conf seed-demo
+# أو في Docker Compose:
+# docker compose exec app aifw seed-demo
 ```
 
-#### ب) على قاعدة التطوير المحلية الجاهزة (`ai_first_platform_dev`)
-بما أن شركة `demo` وحساب `admin@demo.local` موجودان مسبقاً، يكفي تشغيل الأمر التالي مباشرة (أو بعد تحميل `.env`):
-```bash
-cd /home/ahmed/projects/ai_first_platform
-set -a && source .env && set +a
-.venv/bin/python scripts/seed_ai_sales_demo.py
-```
+*(لتأسيس شركة مخصصة فارغة بدون بيانات ديمو استخدم: `.venv/bin/aifw -c aifw.conf bootstrap --org-slug acme --org-name "Acme Corp" --admin-email admin@acme.com --admin-name "Admin" --admin-password "ChangeMe#2026"`).*
 
-#### ج) كيف تتأكد من نجاح التفعيل؟ وماذا يُنشئ السكربت بالضبط؟
-عند النجاح ستطبع الطرفية ملخصاً يبدأ بـ:
-```text
-AI Sales Rich Demo Seeded: {'total_leads': 8, 'stage1_target': 50, 'hot_leads': ..., 'odoo_synced': 1, 'campaigns_count': 4, 'runs_count': 2, 'sequences_count': 2, ...}
-```
-
-ويُنشئ السكربت البيانات التالية داخل شركة **`demo`** (دون تكرار إذا أعدت تشغيله لاحقاً):
+#### ماذا يُنشئ `aifw seed-demo` تلقائياً داخل شركة `demo`؟
 
 | النوع | العدد | التفاصيل العملية الجاهزة للاستخدام فوراً | أين تراها في الواجهة؟ |
 | :--- | :---: | :--- | :--- |
-| **حملات الاستهداف** | `4` | 3 قوالب عربية (**المقاولات مصر**، **التطوير العقاري مصر والسعودية**، **تأجير السيارات Sandbox**) + **حملة شبيهة (`Lookalike`)** | `/app/ai-sales-studio` |
-| **الفرص والشركات 360°** | `8` | موزعة على كل السيناريوهات: تسليم + `ODOO-CRM-19042` (**الرواد للمقاولات**)، رد تسعير `HITL` + اختبار رفض دولة خاطئة (**الأهرام للتشييد**)، رد مهتم ساخن (**مدن الخليج**)، تواصل مرسل (**دار العمران**، **النيل السريع**)، تقييم فقط (**ركائز نجد**)، إلغاء اشتراك وحظر `PDPL` (**الدلتا الكهروميكانيكية**)، وتسليم للمندوب (**إعمار الشرق**) | `/app/ai-sales?view=kanban` و`/app/ai-sales-dashboard` |
-| **تشغيلات الورك فلو (8 مراحل)** | `2` | تشغيل `copilot` متوقف في المرحلة `6` (`waiting_human`) + تشغيل `sandbox` مكتمل من `1 ← 8` | `/app/ai-sales-studio?tab=runs` |
-| **تسلسلات المتابعة (`Sequences`)** | `2` | تسلسل إيميل **3 لمسات (اليوم 0/3/7)** + تسلسل **LinkedIn Assisted** مع تسجيل العملاء المؤهلين تلقائياً | `/app/ai-sales-studio?tab=sequences` |
-| **صندوق الوارد والموافقات** | جاهز | رسائل صادرة وردود مصنّفة + تذكرة `HITL` جاهزة لاتخاذ قرار الاعتماد أو الرفض | `/app/ai-sales-inbox` و`/app/ai-sales-approvals` |
-
-#### د) خطوات اختيارية لاستكمال سيناريو التجربة الكامل (تعدد الشركات + RAG ACL)
-1. **لتجربة مبدّل الشركات والصلاحيات:** افتح `/admin` ← أنشئ شركة ثانية (`branch-riyadh`)، ثم افتح `/app/users/new` وأضف مستخدمين بدور `manager` و`member` كما في الجدول التالي (موجودة مسبقاً في `ai_first_platform_dev`).
-2. **لتجربة مختبر RAG وعزل الصلاحيات (`Pre-Retrieval ACL`):** افتح `/app/ai-sales-settings?tab=brain` ← أضف مستنداً بصلاحية **`فريق المبيعات والإدارة`** ومستنداً آخر بصلاحية **`للإدارة العليا فقط`** (مثل «سياسة الخصومات العليا») ← اختبر السؤال نفسه بدور «مندوب» ثم بدور «مدير».
+| **الشركات وحسابات RBAC** | `2` / `4` | شركتان (`demo` و`branch-riyadh`) + **4 أدوار كاملة** (`tenant_admin`، `manager`، `member`، `viewer`) لاختبار العزل وصلاحيات الويب `403` | `/app/users` و`/admin` |
+| **حملات الاستهداف** | `4` | 3 قوالب عربية (**المقاولات مصر**، **التطوير العقاري**، **تأجير السيارات Sandbox**) + **حملة شبيهة (`Lookalike`)** | `/app/ai-sales-studio` |
+| **الفرص والشركات 360°** | `8+` | موزعة على كل السيناريوهات: تسليم + `ODOO-CRM-19042` (**الرواد**)، رد تسعير `HITL` + اختبار رفض دولة خاطئة (**الأهرام**)، رد مهتم ساخن (**مدن الخليج**)، تواصل مرسل (**دار العمران**، **النيل السريع**)، تقييم فقط (**ركائز نجد**)، حظر `PDPL` (**الدلتا**)، وتسليم للمندوب (**إعمار الشرق**) | `/app/ai-sales?view=kanban` و`/app/ai-sales-dashboard` |
+| **تشغيلات الورك فلو (8 مراحل)** | `2+` | تشغيل `copilot` متوقف في المرحلة `6` (`waiting_human`) + تشغيل `sandbox` مكتمل من `1 ← 8` | `/app/ai-sales-studio?tab=runs` |
+| **تسلسلات المتابعة (`Sequences`)** | `2` | تسلسل إيميل **3 لمسات (اليوم 0/3/7)** + تسلسل **LinkedIn Assisted** مع تسجيل المؤهلين تلقائياً | `/app/ai-sales-studio?tab=sequences` |
+| **مكتبة المعرفة (`RAG + ACL`)** | `3` | 3 مستندات عربية جاهزة (بما فيها مستند «سياسة التسعير» المحصور لـ `manager`/`tenant_admin` فقط لاختبار `Pre-Retrieval ACL` فوراً) | `/app/ai-sales-settings?tab=brain` |
+| **عمّال الخلفية (`SKIP LOCKED`)** | `2` | تفعيل مهمّتَي `ai_sales:imap_poller` (كل 5 دقائق) و`ai_sales:sequence_drip` (كل 15 دقيقة) تلقائياً + إعدادات `email_dry_run = True` الآمنة | `/app/jobs` و`/app/ai-sales-settings?tab=tools` |
+| **موافقات HITL ومفاتيح API** | جاهز | مهمة **LangGraph HITL** بانتظار الاعتماد في `/app/approvals` + مفتاح API فعّال في `/app/api-keys` | `/app/approvals` و`/app/api-keys` |
 
 ---
 
@@ -268,11 +206,12 @@ AI Sales Rich Demo Seeded: {'total_leads': 8, 'stage1_target': 50, 'hot_leads': 
 | `branch-riyadh` | **فرع الرياض للتقنية** | العربية (`ar`) | شركة ثانية معزولة 100% بـ `FORCE RLS` لاختبار مبدّل الشركات وعزل البيانات |
 
 #### حسابات المستخدمين وكلمات المرور وصلاحياتهم
-| البريد الإلكتروني | كلمة المرور | الاسم | سوبر أدمن (`/admin`) | الدور في `demo` | الدور في `branch-riyadh` | متى تستخدم هذا الحساب؟ |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `admin@demo.local` | `Admin#2026` | **أحمد أنور** | **نعم (`Superadmin`)** | `tenant_admin` | `manager` | **التحكم الكامل** في المنصة، الدخول إلى `/admin`، إدارة المستخدمين، خزنة المفاتيح، واختبار صلاحية المدير في `RAG ACL` |
-| `manager@demo.local` | `Manager#2026` | **سارة محمود** | لا | `manager` | `viewer` | إدارة المبيعات والموافقات ورؤية جميع سجلات الفريق في `demo` مقابل صلاحية عرض فقط في `branch-riyadh` |
-| `member@demo.local` | `Member#2026` | **كريم علي** | لا | `member` | *(غير مضاف)* | اختبار تجربة **مندوب المبيعات**: عزل السجلات (`RecordScopePolicy`) وحجب المستندات السرية (`admin_only`) في `RAG` |
+| البريد الإلكتروني | كلمة المرور | الدور في `demo` | الدور في `branch-riyadh` | سوبر أدمن (`/admin`) | متى تستخدم هذا الحساب؟ |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `admin@demo.local` | `Admin#2026` | `tenant_admin` | `manager` | **نعم** | **التحكم الكامل** في المنصة، `/admin`، إدارة المستخدمين، خزنة المفاتيح، واختبار صلاحية المدير في `RAG ACL` |
+| `manager@demo.local` | `Manager#2026` | `manager` | `viewer` | لا | إدارة المبيعات والموافقات ورؤية جميع سجلات الفريق في `demo` مقابل عرض فقط في `branch-riyadh` |
+| `member@demo.local` | `Member#2026` | `member` | *(غير مضاف)* | لا | اختبار تجربة **مندوب المبيعات**: عزل السجلات (`RecordScopePolicy`) وحجب المستندات السرية (`admin_only`) في `RAG` |
+| `viewer@demo.local` | `Viewer#2026` | `viewer` | *(غير مضاف)* | لا | اختبار **حماية الصلاحيات (PyCasbin Web RBAC)**: قراءة فقط مع رفض `403 Forbidden` على أي تعديل POST |
 
 ---
 
@@ -373,19 +312,9 @@ AI Sales Rich Demo Seeded: {'total_leads': 8, 'stage1_target': 50, 'hot_leads': 
 
 ### 4.3 سجل التدقيق الأمني ومفاتيح API ومعلومات النظام
 - **سجل التدقيق (`/app/audit-logs`):** يعرض آخر 50 عملية أمنية وإدارية داخل الشركة (تسجيل الدخول، تعديل الصلاحيات، حفظ أسرار الخزنة، إنشاء المفاتيح) مع الطابع الزمني والفاعل والمورد.
-- **مفاتيح الـ API (`/app/api-keys`):** تعرض قائمة مفاتيح API الصادرة للشركة مع البادئة (`Prefix`) والصلاحيات (`Scopes`).
-  - **لتوليد مفتاح API جديد** (يُستخدم في ربط فورم موقعك بـ `Website Live Lead Capture` أو التكاملات الخارجية):
-    1. افتح **`http://127.0.0.1:8090/docs`** وسجّل الدخول عبر `POST /api/v1/auth/login` للحصول على `access_token`.
-    2. اضغط **Authorize** في أعلى `/docs` والصق التوكن.
-    3. نفّذ **`POST /api/v1/org/api-keys`** بجسم مثل:
-       ```json
-       {
-         "name": "Website Lead Form",
-         "scopes": ["ai_sales:write", "ai_sales:read"],
-         "expires_days": 180
-       }
-       ```
-    4. **احفظ قيمة المفتاح الظاهرة مرة واحدة فقط** — لا يُخزّن النص الأصلي في قاعدة البيانات (يُخزّن الـ Hash فقط).
+- **مفاتيح الـ API (`/app/api-keys`):** تتيح لك مباشرةً من داخل الواجهة (**بدون الحاجة لـ `/docs`**):
+  1. **توليد مفتاح API جديد:** أدخل اسم المفتاح (مثلاً `Website Lead Form`) واختر الصلاحيات (`Scopes`) وفترة الصلاحية واضغط **إنشاء مفتاح** — يظهر المفتاح الكامل **مرة واحدة فقط** في شريط تنبيه لنسخه فوراً (ولا يُخزَّن النص الأصلي في قاعدة البيانات بل الـ Hash فقط).
+  2. **إلغاء أي مفتاح فوراً (`Revoke`):** اضغط زر **إلغاء** بجانب أي مفتاح نشط لتعطيله في الحال مع تسجيل العملية في `Audit Logs`. *(كما يتاح الإلغاء برمجياً عبر `DELETE /api/v1/org/api-keys/{id}`).*
 - **معلومات النظام (`/app/action-core-system-info`):** تعرض حالة السياق الحالي ومعرّف الشركة والوحدات المحمّلة.
 
 ---
@@ -423,8 +352,8 @@ AI Sales Rich Demo Seeded: {'total_leads': 8, 'stage1_target': 50, 'hot_leads': 
 4. لاختبار المهمة فوراً دون انتظار الموعد القادم اضغط زر **`تشغيل الآن (Run Now)`**، أو أوقفها مؤقتاً بزر الطاقة.
 
 ### 5.3 موافقات الوكلاء المركزية (`/app/approvals`)
-- تعرض جميع تشغيلات **LangGraph HITL** (`agent_runs`) وحالتها (`waiting_approval`, `completed`, `rejected`) مع معرّف الـ `thread_id`.
-- لاعتماد أو رفض أي `thread_id` متوقف (بما في ذلك تصعيدات الوكلاء العامة)، افتح `/docs` ← **`POST /api/v1/ai/runs/{thread_id}/resume`** وأرسل `{"approved": true, "reason": "موافقة الإدارة"}`. *(موافقات وحدة المبيعات الذكية لها واجهة أزرار مباشرة كاملة في `/app/ai-sales-approvals` كما في الفصل 5).*
+- تعرض جميع تشغيلات **LangGraph HITL** (`agent_runs`) وحالتها (`awaiting_approval`, `completed`, `rejected`) مع معرّف الـ `thread_id`.
+- مباشرةً من الجدول لكل run بانتظار القرار، اضغط زر **`اعتماد (Approve)`** أو **`رفض (Reject)`** (محمي بصلاحية `hitl:approve` وCSRF) لاستئناف الـ Graph فوراً دون مغادرة المتصفح. *(كما يتاح نفس الاستئناف برمجياً عبر `POST /api/v1/ai/runs/{thread_id}/resume`).*
 
 ### 5.4 نظام جهات الاتصال النموذجي (`/app/contacts`)
 - افتح **`/app/contacts?view=list&group_by=stage`** أو **`/app/contacts?view=kanban`**.
@@ -588,11 +517,16 @@ AI Sales Rich Demo Seeded: {'total_leads': 8, 'stage1_target': 50, 'hot_leads': 
 1. افتح **العملاء والصفقات 360°** من القائمة الجانبية:
    - **عرض الكانبان (`/app/ai-sales?view=kanban`):** اسحب البطاقات بين المراحل الثمانية (`discovered` ← `enriched` ← `scored` ← `outreach_sent` ← `replied` ← `interested` ← `handed_off` ← `disqualified`).
    - **عرض القائمة (`/app/ai-sales?view=list`):** ابحث، فلتر بالمرحلة، جمّع، أو احفظ مفضلاتك (`★`).
-2. اضغط على أي شركة لفتح **ملفها الكامل (`/app/ai-sales/<id>`)**. في شريط التحكم العلوي تجد 4 أزرار عمليات رئيسية:
-   - **`إرسال إلى Odoo 19`**: ينشئ سجل `crm.lead` في Odoo 19 عبر `/json/2` (مع fallback تلقائي إلى `XML-RPC`) محمّلاً بالدرجة الثلاثية والإشارات واسم وإيميل صاحب القرار الموثّق، ويحفظ رقم `Odoo #ID` على الفرصة وينقلها إلى `handed_off` ويوثّق ذلك في `Chatter`. *(إذا لم تكن بيانات Odoo محفوظة في الخزنة يعمل في وضع `preview` آمن بدون خطأ).*
+2. اضغط على أي شركة لفتح **ملفها الكامل (`/app/ai-sales/<id>`)**. في شريط التحكم العلوي تجد 5 أزرار عمليات رئيسية:
+   - **`إرسال إلى Odoo 19`**: ينشئ سجل `crm.lead` في Odoo 19 عبر `/json/2` (مع fallback تلقائي إلى `XML-RPC`) محمّلاً بالدرجة الثلاثية والإشارات واسم وإيميل صاحب القرار الموثّق، ويحفظ رقم `Odoo #ID` على الفرصة وينقلها إلى `handed_off` ويوثّق ذلك في `Chatter`. *(كما تدعم المنصة **المزامنة العكسية من Odoo 19** عبر `POST /api/v1/ai-sales/odoo/sync-back` وعامل `ai_sales.odoo_sync` لتحديث حالة الفرص عند إغلاقها كـ Won/Lost في Odoo).*
+   - **`إرسال إلى HubSpot`**: يدفع الفرصة مباشرة إلى **HubSpot Deals API** (بوضع حي عند وجود `hubspot_access_token` في الخزنة، أو وضع معاينة آمن).
    - **`تسليم للمندوب (Handoff)`**: يولّد ملخص تسليم تنفيذي كامل وينقل الفرصة إلى `handed_off` ويسندها للمندوب (يُمنع تلقائياً على الشركات المحظورة بـ PDPL).
    - **`إعادة التقييم AI (Rescore)`**: يعيد تشغيل كاشف الإشارات ومعادلة التقييم ثلاثي المحاور وتحديث درجة الحرارة (`Hot / Warm / Cold`).
    - **`طباعة PDF`**: يُنزّل ملف شركة (Dossier) احترافي بالعربي RTL مولّد بـ **WeasyPrint**.
+3. **الاستيراد المجمّع (`CSV Bulk Import`) وقياس الاستهلاك (`Usage Metering`):**
+   - لاستيراد قائمة عملاء من ملف CSV دفعة واحدة مع إعادة التقييم التلقائي: `POST /api/v1/ai-sales/leads/import-csv` (يدعم ملف CSV خام أو multipart).
+   - لمتابعة حصص واستهلاك الشركة الشهري واليومي (عدد الفرص، الإيميلات المرسلة اليوم والمتبقي من `daily_email_cap`، تشغيلات الـ Workflow، ومستندات RAG): `GET /api/v1/ai-sales/usage`.
+   - لاستقبال ردود **WhatsApp Business Cloud API v21.0** آلياً: Webhook موثّق بـ `HMAC-SHA256` بوضع **Fail-Closed** (`403` عند غياب `whatsapp_app_secret`) على `/api/v1/ai-sales/webhooks/whatsapp/{org_slug}` يطبّق `PDPL Opt-In` ويصنّف الردود ويطلق تنبيهات فورية!
 
 #### كيف تُحسب درجة الفرصة (3-Axis Scoring & Hard Filters)؟
 - **الفلاتر الصارمة (`Hard Filters` — ترفض الفرصة فوراً إذا تحقق أحدها):**
@@ -645,17 +579,18 @@ AI Sales Rich Demo Seeded: {'total_leads': 8, 'stage1_target': 50, 'hot_leads': 
 
 ## 7. الفصل 6: الشفافية التشغيلية، الروتين اليومي، وحل المشاكل الشائعة
 
-### 7.1 شفافية التشغيل الحالي (`v1.6.0` مقابل ما سيُؤتمت في `v1.7.0`)
+### 7.1 شفافية التشغيل الكاملة في `v1.7.0` (كل ما يعمل آلياً اليوم)
 
-لضمان الوضوح التام لكل مشغّل، يوضح الجدول التالي ما يتم **آلياً بالكامل اليوم** مقابل ما يتطلب **تشغيلاً يدوياً حالياً**:
+تعمل جميع المسارات التالية **بشكل حقيقي ومُتحقَّق منه في `v1.7.0`** بدون أي محاكاة صامتة، مع عرض شارات حالة صادقة (`dry_run_logged` / `sent` / `failed` / `bounced` / `ooo` / `partial` / `not_configured`):
 
-| العملية | الحالة الحالية في `v1.6.0` | التطوير المخطط في `v1.7.0` |
-| :--- | :--- | :--- |
-| البحث الحي عبر الأدوات المجانية والمدفوعة (`OSM`, `RSS`, `Google Places`, `Serper`, `Brave`, `Apify`, `Meta Ads`) | **يعمل آلياً بالكامل** داخل تشغيل الحملات | توسيع العدد والـ pagination |
-| التقييم ثلاثي المحاور + كشف الإشارات + التحقق من الدومين + PDPL + Copy Linter + RAG ACL + PDF + Odoo 19 Push | **يعمل آلياً بالكامل** من الواجهة والـ API | إضافة صياغة ديناميكية بـ `LiteLLM + RAG` |
-| فحص المواقع (`Crawl4AI/Firecrawl`) وإثراء `Apollo/Hunter/Reacher` داخل تشغيل الحملة الواحدة | **الأدوات مبرمجة ومفحوصة** في `adapters.py` لكنها لا تُستدعى تلقائياً داخل `execute_workflow_run()` بعد | ربط المراحل 3 و4 و5 و7 و8 تلقائياً داخل خط التشغيل الواحد |
-| إرسال البريد الفعلي عبر SMTP وسحب الردود من IMAP وتشغيل تسلسل Day 0/3/7 وإرسال تنبيهات Telegram | **الإعدادات والمفاتيح تُحفظ مشفّرة بالكامل**؛ تسجيل التواصل والردود يتم حالياً من شاشات الواجهة/API | ربط `Email1to1Dispatcher` + عمّال خلفية `IMAP Poller` و`Sequence Sender` و`Telegram Alerts` فوق `SchedulerService` |
-| إنشاء مفاتيح API واعتماد مهام LangGraph العامة (`/app/approvals`) | العرض متاح في الواجهة والإنشاء/الاعتماد عبر `/docs` | إضافة أزرار إنشاء واعتماد مباشرة داخل الواجهة |
+| العملية | الحالة الحقيقية في `v1.7.0` |
+| :--- | :--- |
+| **مسار الحملات 1 ← 5 الكامل** (`ICP` ← شلّال البحث الحي ← `PoliteWebProfiler`/`Firecrawl` بـ SSRF Guard ← إثراء `website_published`/`Apollo`/`Hunter`/`Reacher` ← إعادة التقييم الثلاثي) | **يعمل آلياً بالكامل** مع قياس زمن حقيقي وشارات صادقة لكل مرحلة |
+| **الإرسال الفعلي عبر SMTP + صياغة `LiteLLM + Semantic RAG`** | **يعمل آلياً بالكامل** مع `email_dry_run` (`dry_run_logged`)، وحد يومي (`daily_email_cap` ← `429`)، وساعات العمل (`422`)، وتوليد تضمينات `Gemini text-embedding-004` (مع fallback محلي) |
+| **عمّال الخلفية الـ 4 (`SKIP LOCKED` + `FORCE RLS`)** | **تعمل آلياً بالكامل:** `IMAP Poller` (مع حظر PDPL التلقائي للارتداد الصلب وإيقاف الحملة عند ارتفاع نسبة الارتداد)، `Sequence Drip (Day 0/3/7)` مع الإيقاف عند الرد/PDPL، `Campaign Scheduler Bridge`، و`Telegram/Webhook Alerts` المحمية بـ SSRF |
+| **التكاملات التجارية (`Odoo 19` 2-Way، `HubSpot Push`، `WhatsApp Cloud v21.0 HMAC Webhook`، `CSV Import`، `Usage Metering`)** | **تعمل آلياً بالكامل** مع إغلاق Fail-Closed للـ Webhook (`403` بدون سر) وفرض PyCasbin RBAC على كل مسارات POST بالويب |
+| **إدارة مفاتيح API (`/app/api-keys`) واعتماد LangGraph HITL (`/app/approvals`) وأوامر CLI (`aifw.conf`)** | **تعمل مباشرةً من الواجهة والطرفية:** إنشاء/إلغاء المفاتيح، اعتماد/رفض HITL، و`aifw -c aifw.conf server / db-upgrade / seed-demo / pilot-check / bootstrap` |
+| **الحماية الأمنية المطبّقة في الإنتاج** | `FORCE RLS` (25 جدولاً)، `Double-Submit CSRF`، `safe_fetch()` ضد SSRF، `LoginRateLimiter` (`429` + `TRUSTED_PROXY_IPS`)، و`PyCasbin RBAC` |
 
 ---
 
@@ -678,8 +613,9 @@ AI Sales Rich Demo Seeded: {'total_leads': 8, 'stage1_target': 50, 'hot_leads': 
 
 | المشكلة / رسالة الخطأ | السبب الحقيقي | الحل السريع |
 | :--- | :--- | :--- |
-| **خطأ `NoResultFound` عند تشغيل `scripts/seed_ai_sales_demo.py`** | قاعدة البيانات لا تحتوي بعد على شركة `demo` أو حساب `admin@demo.local` (أو لم يتم تصدير `DATABASE_URL` من `.env`) | نفّذ أولاً `POST /api/v1/auth/bootstrap` بـ `org_slug: "demo"` و`admin_email: "admin@demo.local"`، ثم شغّل `set -a && source .env && set +a && .venv/bin/python scripts/seed_ai_sales_demo.py` |
-| **خطأ `password authentication failed for user "app_user"` عند التشغيل المحلي** | عدم وجود ملف `.env` في جذر المشروع، فيرجع السيرفر تلقائياً لقيم Docker الافتراضية (`app_user` / `ai_first_platform`) | أنشئ ملف `.env` من `.env.example` واضبط `DATABASE_URL` و`DATABASE_OWNER_URL` و`DATABASE_ADMIN_URL` على قاعدة البيانات المحلية (`ai_first_platform_dev`) ثم أعد تشغيل `uvicorn` |
+| **خطأ `password authentication failed` عند التشغيل المحلي** | عدم وجود ملف `aifw.conf` (أو `.env`) في جذر المشروع، فيرجع السيرفر تلقائياً لقيم Docker الافتراضية (`app_user`) | انسخ `aifw.conf.example` إلى `aifw.conf` واضبط `db_user`/`db_password`/`db_name` ثم شغّل `.venv/bin/aifw -c aifw.conf pilot-check` و`.venv/bin/aifw -c aifw.conf server` |
+| **خطأ `403 Forbidden` عند الحفظ أو التشغيل في شاشات `AI Sales`** | الحساب المسجّل به يحمل دور `viewer` (قراءة فقط) وتفرض المنصة صلاحيات PyCasbin RBAC على كل عمليات التعديل | سجّل الدخول بحساب `admin@demo.local` أو `manager@demo.local` أو `member@demo.local` (أو امنح المستخدم الصلاحية من `/app/users`) |
+| **خطأ `429 Too Many Requests` عند تسجيل الدخول أو إرسال البريد** | تفعيل حارس `LoginRateLimiter` بعد 5 محاولات فاشلة أو الوصول إلى الحد اليومي للإرسال (`daily_email_cap`) | انتظر انتهاء مدة `Retry-After`، أو ارفع `daily_email_cap` من `/app/ai-sales-settings?tab=tools` |
 | **`Odoo 19` يظهر `unreachable` أو يعمل بوضع `ODOO-PREVIEW-...`** | إما لم تحفظ بيانات Odoo في خزنة المفاتيح، أو أن خادم Odoo المحلي (مثل المنفذ `8026` أو `8069`) متوقف حالياً | افتح `/app/ai-sales-settings?tab=tools` ← اضغط `🔑 مفتاح` بجانب **Odoo 19 Enterprise** وأدخل الرابط واسم القاعدة و`API Key` ثم اضغط `فحص` بعد التأكد من تشغيل خادم Odoo |
 | **`ai_sales.copy_linter_failed` عند إرسال رسالة** | خالفت الرسالة إحدى قواعد الجودة: طول أقل من 12 كلمة أو أكثر من 160، أو احتواء رابط `http(s)://` في أول رسالة، أو غياب إشارة شراء موثّقة | أزل أي رابط من الرسالة الأولى، اجعل النص بين 20 و120 كلمة، وتأكد من وجود إشارة شراء واحدة على الأقل في ملف الفرصة (اضغط `إعادة التقييم AI`) |
 | **`ai_sales.pdpl_blocked` عند التواصل** | الشركة محظورة في PDPL (`suppressed`)، أو حاولت الإرسال عبر `whatsapp` بدون تفعيل `whatsapp_opt_in` لصاحب القرار | لا تتواصل مع عميل طلب الإلغاء؛ وبالنسبة لواتساب أضف موافقة صريحة (`whatsapp_opt_in`) لصاحب القرار أولاً |
@@ -691,15 +627,28 @@ AI Sales Rich Demo Seeded: {'total_leads': 8, 'stage1_target': 50, 'hot_leads': 
 
 ---
 
-### ملحق سريع: أوامر CLI (`aifw`) لإدارة المنصة وتوسيعها
+### ملحق سريع: أوامر CLI (`aifw`) لإدارة المنصة وتوسيعها (`v1.7.0`)
 
 ```bash
-# 1. ترقية قواعد البيانات للنواة وجميع الوحدات بأمر واحد
-.venv/bin/aifw db-upgrade
+# 1. ترقية قواعد البيانات للنواة وجميع الوحدات في addons_path
+.venv/bin/aifw -c aifw.conf db-upgrade
 
-# 2. توليد وحدة أعمال جديدة معزولة بـ FORCE RLS وملفات Alembic وViews جاهزة
+# 2. تعبئة بيانات التجربة الكاملة (شركات + 4 حسابات + حملات + فرص + RAG + عمال + HITL)
+.venv/bin/aifw -c aifw.conf seed-demo
+
+# 3. فحص جاهزية المنصة الحية (PostgreSQL + pgvector + FORCE RLS + Alembic heads)
+.venv/bin/aifw -c aifw.conf pilot-check
+
+# 4. تشغيل خادم المنصة مباشرةً من إعدادات aifw.conf
+.venv/bin/aifw -c aifw.conf server
+
+# 5. تأسيس شركة ومدير جديدين من الطرفية (للإنتاج بدون ديمو)
+.venv/bin/aifw -c aifw.conf bootstrap --org-slug acme --org-name "Acme" --admin-email admin@acme.com --admin-name "Admin" --admin-password "ChangeMe#2026"
+
+# 6. توليد وحدة أعمال جديدة معزولة بـ FORCE RLS وملفات Alembic وViews جاهزة
 .venv/bin/aifw new-module my_module --title-ar "وحدتي" --title-en "My Module" --path my-module
 
-# 3. تشغيل بوابة الجودة الكاملة (ruff + mypy + import-linter + 45 pytest)
+# 7. تشغيل بوابة الجودة الكاملة والتغطية (ruff + mypy + import-linter + 80 pytest)
 make check
+make test-cov
 ```

@@ -1,0 +1,77 @@
+# =============================================================================
+# AI-First Application Platform (v1.7.0) — Odoo-Style Configuration (`aifw.conf`)
+# =============================================================================
+# Usage:
+#   cp aifw.conf.example aifw.conf
+#   chmod 600 aifw.conf
+#   .venv/bin/aifw -c aifw.conf db-upgrade
+#   .venv/bin/aifw -c aifw.conf seed-demo
+#   .venv/bin/aifw -c aifw.conf server
+#
+# Notes:
+# - `aifw.conf` is gitignored so local passwords & keys stay strictly on your machine.
+# - Just like Odoo: `db_host = False` defaults to 127.0.0.1, `db_port = False` defaults to 5432.
+# - `addons_path` accepts comma-separated module directories (e.g. modules,/path/to/custom_addons).
+# - Environment variables (e.g. DATABASE_URL, APP_PORT) always take precedence over `aifw.conf`.
+
+[options]
+# Master administrative password (Odoo-style convention)
+admin_passwd = change_me_super_admin_password
+
+# Web server binding (Odoo-style http_interface / http_port)
+http_interface = 127.0.0.1
+http_port = 8090
+
+# Environment & Localization (development | staging | production)
+app_env = development
+default_locale = ar
+demo_data = True
+
+# Comma-separated addons/modules directories (just like Odoo's addons_path)
+addons_path = modules
+disabled_modules =
+
+# -----------------------------------------------------------------------------
+# PostgreSQL 16 Connection (Odoo-style db_* options)
+# -----------------------------------------------------------------------------
+db_host = False
+db_port = False
+db_name = ai_first_platform_dev
+
+# Runtime role (recommended: NOBYPASSRLS role so FORCE RLS is enforced at DB level)
+db_user = app_user
+db_password = change_me_app_user
+
+# Optional: Schema owner role for Alembic migrations (`aifw db-upgrade`)
+# If omitted, falls back to db_user / db_password.
+db_owner_user = app_owner
+db_owner_password = change_me_app_owner
+
+# Optional: Admin role for Starlette-Admin / maintenance
+# If omitted, falls back to db_owner_user / db_owner_password.
+db_admin_user = app_admin
+db_admin_password = change_me_app_admin
+
+# -----------------------------------------------------------------------------
+# Security (REQUIRED to replace in staging/production)
+# -----------------------------------------------------------------------------
+auth_enforce_jwt = True
+jwt_secret = dev_only_replace_with_32_plus_random_bytes_in_prod
+fernet_master_key =
+trusted_proxy_ips = 127.0.0.1,::1
+
+# -----------------------------------------------------------------------------
+# AI Engine & Observability (Optional — deterministic local fallback works without keys)
+# -----------------------------------------------------------------------------
+litellm_default_model = gemini/gemini-2.5-flash-lite
+litellm_embedding_model = gemini/text-embedding-004
+gemini_api_key =
+langfuse_host =
+langfuse_public_key =
+langfuse_secret_key =
+
+# -----------------------------------------------------------------------------
+# Background Scheduler (APScheduler/PostgreSQL SKIP LOCKED workers)
+# -----------------------------------------------------------------------------
+enable_scheduler = True
+scheduler_poll_seconds = 15

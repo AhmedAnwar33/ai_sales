@@ -1,4 +1,4 @@
-# منصة تطبيقات الذكاء الاصطناعي — AI-First Application Platform (`v1.7.0-rc1`)
+# منصة تطبيقات الذكاء الاصطناعي — AI-First Application Platform (`v1.7.0`)
 
 إطار عمل **Python-First** سريع، متعدد المستأجرين (**Multi-Tenant**)، ومصمّم خصيصاً لبناء تطبيقات ووكلاء الذكاء الاصطناعي فوق **FastAPI + SQLAlchemy 2.0 + PostgreSQL 16 `FORCE RLS` + LangGraph + LiteLLM + MCP + HTMX/Tabler RTL**.
 
@@ -6,7 +6,11 @@ A fast, **Python-First**, **Multi-Tenant**, **AI-Native Application Framework** 
 
 ---
 
-## القدرات الرئيسية | Key Capabilities (`v1.7.0-rc1`)
+## القدرات الرئيسية | Key Capabilities (`v1.7.0`)
+
+- **إعدادات بأسلوب Odoo وتعدّد المسارات | Odoo-Style `aifw.conf` & Multi-`addons_path`:**
+  - ملف إعدادات موحّد `[options]` (`aifw.conf` / `aifw.conf.example`) يدعم `admin_passwd` و`db_host = False` و`db_port = False` و`http_port` و`addons_path` متعدد المجلدات مع أولوية لمتغيرات البيئة.
+  - أوامر CLI متكاملة: `aifw -c aifw.conf db-upgrade` · `seed-demo` · `pilot-check` · `server` · `bootstrap` · `new-module`.
 
 - **أمان وعزل شركات صفري الثقة | Zero-Trust Multi-Tenancy & Security:**
   - نموذج 3 أدوار في PostgreSQL 16 (`app_owner` / `app_user NOBYPASSRLS` / `app_admin`) مع حارس `FORCE RLS` آلي في الـ CI.
@@ -32,16 +36,21 @@ A fast, **Python-First**, **Multi-Tenant**, **AI-Native Application Framework** 
 docker compose up --build
 ```
 
-### 2) للتطوير المحلي | Local Development
+### 2) للتطوير والتشغيل المحلي (بأسلوب Odoo `aifw.conf`) | Local Development
 ```bash
-cp .env.example .env
+cp aifw.conf.example aifw.conf
+chmod 600 aifw.conf
 python3 -m venv .venv
 .venv/bin/pip install -e ".[ai,admin,dev]"
-.venv/bin/aifw db-upgrade
-.venv/bin/aifw bootstrap --org-slug demo --org-name "Demo Corp" --admin-email admin@demo.local --admin-name "Admin" --admin-password "ChangeMe#2026"
+.venv/bin/aifw -c aifw.conf db-upgrade
+.venv/bin/aifw -c aifw.conf seed-demo
+.venv/bin/aifw -c aifw.conf pilot-check
+.venv/bin/aifw -c aifw.conf server
+```
+لتشغيل بوابة الجودة والتغطية:
+```bash
 make check
 make test-cov
-.venv/bin/uvicorn framework.web.app:create_app --factory --host 127.0.0.1 --port 8090
 ```
 
 ---

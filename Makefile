@@ -1,11 +1,11 @@
-.PHONY: check lint typecheck imports test test-unit test-int test-cov lock migrate
+.PHONY: check lint typecheck imports test test-unit test-int test-cov lock migrate server seed-demo pilot-check
 
 PY := .venv/bin/python
 RUFF := .venv/bin/ruff
 MYPY := .venv/bin/mypy
 LINT_IMPORTS := .venv/bin/lint-imports
 PYTEST := .venv/bin/pytest
-ALEMBIC := .venv/bin/alembic
+AIFW := .venv/bin/aifw
 
 lint:
 	$(RUFF) check framework modules cli tests migrations
@@ -32,6 +32,15 @@ lock:
 	.venv/bin/pip freeze --exclude-editable | LC_ALL=C sort > requirements.lock
 
 migrate:
-	.venv/bin/aifw db-upgrade
+	$(AIFW) db-upgrade
+
+seed-demo:
+	$(AIFW) seed-demo
+
+pilot-check:
+	$(AIFW) pilot-check
+
+server:
+	$(AIFW) server
 
 check: lint typecheck imports test

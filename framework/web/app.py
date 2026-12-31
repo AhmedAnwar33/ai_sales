@@ -51,9 +51,8 @@ from framework.web.routes_web import router as web_router
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _resolve_modules_root(cfg: Settings) -> Path:
-    raw = Path(cfg.modules_dir)
-    return raw if raw.is_absolute() else (_REPO_ROOT / raw)
+def _resolve_addons_paths(cfg: Settings) -> list[Path]:
+    return cfg.resolve_addons_paths(_REPO_ROOT)
 
 
 def _parse_disabled_modules(cfg: Settings) -> set[str]:
@@ -109,7 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     module_loader = ModuleLoader()
     loaded_modules = module_loader.load_all(
-        _resolve_modules_root(cfg),
+        _resolve_addons_paths(cfg),
         disabled_modules=_parse_disabled_modules(cfg),
     )
     for mod in loaded_modules:

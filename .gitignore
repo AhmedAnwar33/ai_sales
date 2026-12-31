@@ -2,6 +2,9 @@
 .env
 .env.*
 !.env.example
+aifw.conf
+*.conf.local
+!aifw.conf.example
 
 # Python virtualenvs & caches
 .venv/
