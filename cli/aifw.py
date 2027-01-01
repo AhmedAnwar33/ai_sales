@@ -26,6 +26,7 @@ from framework.runtime.db_manager import (
     verify_master_password,
 )
 from framework.runtime.migrations import build_alembic_config
+from framework.runtime.module_lifecycle import ModuleLifecycleService
 from framework.security.service import AuthService
 
 _VALID_MODULE_RE = re.compile(r"^[a-z][a-z0-9_]{1,48}$")
@@ -455,6 +456,19 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Generate an Argon2id hash for `admin_passwd` in aifw.conf / ADMIN_PASSWD env",
     )
     hash_pw.add_argument("--password", default=None, help="Plaintext password (prompts interactively if omitted)")
+
+    sub.add_parser("module-list", help="List discovered modules and their installation state")
+
+    mod_inst = sub.add_parser("module-install", help="Install a module (runs migrations, hooks, and seed data)")
+    mod_inst.add_argument("name", help="Module name to install")
+    mod_inst.add_argument("--with-demo", action="store_true", help="Also load optional data/demo.json")
+
+    mod_upg = sub.add_parser("module-upgrade", help="Upgrade an installed module (migrations + non-noupdate data)")
+    mod_upg.add_argument("name", help="Module name to upgrade")
+
+    mod_uninst = sub.add_parser("module-uninstall", help="Uninstall a module safely (checks dependents & cleans data)")
+    mod_uninst.add_argument("name", help="Module name to uninstall")
+    mod_uninst.add_argument("--downgrade-schema", action="store_true", help="Also downgrade module Alembic branch to base")
     return parser
 
 
@@ -543,6 +557,42 @@ def _cmd_shell(eval_code: str | None = None) -> int:
         asyncio.run(engine.dispose())
 
 
+def _cmd_db_ops(args: argparse.Namespace) -> int:
+    if args.command == "db-upgrade":
+        cfg = get_settings()
+        alembic_cfg = build_alembic_config(_REPO_ROOT, addons_paths=cfg.resolve_addons_paths(_REPO_ROOT))
+        command.upgrade(alembic_cfg, "heads")
+        ensure_runtime_role_grants(cfg)
+        print(f"Upgraded all Alembic heads on database '{cfg.active_db_name}' successfully.")
+        return 0
+    if args.command == "db-list":
+        return _cmd_db_list()
+    if args.command == "db-create":
+        return _cmd_db_create(args)
+    if args.command == "db-drop":
+        target_name = (args.name or args.database or "").strip()
+        cfg = get_settings()
+        verify_master_password(cfg, args.master_password)
+        drop_platform_database(cfg, db_name=target_name)
+        print(f"Dropped database '{target_name}' successfully.")
+        return 0
+    if args.command == "db-backup":
+        cfg = get_settings()
+        target_name = (args.name or args.database or cfg.active_db_name).strip()
+        verify_master_password(cfg, args.master_password)
+        out_dir = Path(args.output) if args.output else (_REPO_ROOT / "backups")
+        out_path = backup_platform_database(cfg, db_name=target_name, output_dir=out_dir)
+        print(f"Backup created successfully: {out_path}")
+        return 0
+    if args.command == "db-restore":
+        cfg = get_settings()
+        verify_master_password(cfg, args.master_password)
+        restore_platform_database(cfg, db_name=args.name, backup_file=Path(args.file))
+        print(f"Restored backup into database '{args.name}' successfully.")
+        return 0
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -559,47 +609,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Scaffolded module at {created}")
         return 0
 
-    if args.command == "db-upgrade":
-        cfg = get_settings()
-        alembic_cfg = build_alembic_config(_REPO_ROOT, addons_paths=cfg.resolve_addons_paths(_REPO_ROOT))
-        command.upgrade(alembic_cfg, "heads")
-        ensure_runtime_role_grants(cfg)
-        print(f"Upgraded all Alembic heads on database '{cfg.active_db_name}' successfully.")
-        return 0
-
-    if args.command == "db-list":
-        return _cmd_db_list()
-
-    if args.command == "db-create":
-        return _cmd_db_create(args)
-
-    if args.command == "db-drop":
-        target_name = (args.name or args.database or "").strip()
-        cfg = get_settings()
-        verify_master_password(cfg, args.master_password)
-        drop_platform_database(cfg, db_name=target_name)
-        print(f"Dropped database '{target_name}' successfully.")
-        return 0
-
-    if args.command == "db-backup":
-        cfg = get_settings()
-        target_name = (args.name or args.database or cfg.active_db_name).strip()
-        verify_master_password(cfg, args.master_password)
-        out_dir = Path(args.output) if args.output else (_REPO_ROOT / "backups")
-        out_path = backup_platform_database(cfg, db_name=target_name, output_dir=out_dir)
-        print(f"Backup created successfully: {out_path}")
-        return 0
-
-    if args.command == "db-restore":
-        cfg = get_settings()
-        verify_master_password(cfg, args.master_password)
-        restore_platform_database(
-            cfg,
-            db_name=args.name,
-            backup_file=Path(args.file),
-        )
-        print(f"Restored backup into database '{args.name}' successfully.")
-        return 0
+    if args.command in {"db-upgrade", "db-list", "db-create", "db-drop", "db-backup", "db-restore"}:
+        return _cmd_db_ops(args)
 
     if args.command == "server":
         import uvicorn
@@ -652,7 +663,62 @@ def main(argv: list[str] | None = None) -> int:
         print(hashed)
         return 0
 
+    if args.command in {"module-list", "module-install", "module-upgrade", "module-uninstall"}:
+        return _cmd_module_lifecycle(args)
+
     return 1
+
+
+def _cmd_module_lifecycle(args: argparse.Namespace) -> int:
+    cfg = get_settings()
+    addons = cfg.resolve_addons_paths(_REPO_ROOT)
+
+    async def _run() -> int:
+        engine = make_async_engine(cfg=cfg)
+        try:
+            sf = make_session_factory(engine)
+            svc = ModuleLifecycleService(sf)
+            if args.command == "module-list":
+                rows = await svc.list_modules(addons)
+                for m in rows:
+                    print(f"{m['name']:24s}  v{m['version']:8s}  state={m['state']:12s}  depends={m['depends']}")
+                return 0
+            if args.command == "module-install":
+                res = await svc.install_module(
+                    args.name,
+                    root_dir=_REPO_ROOT,
+                    addons_paths=addons,
+                    cfg=cfg,
+                    with_demo=bool(args.with_demo),
+                )
+                print(f"Installed module '{res['module']}' v{res['version']} (migrated={res['migrated']}).")
+                return 0
+            if args.command == "module-upgrade":
+                res = await svc.upgrade_module(
+                    args.name,
+                    root_dir=_REPO_ROOT,
+                    addons_paths=addons,
+                    cfg=cfg,
+                )
+                print(f"Upgraded module '{res['module']}' v{res['version']} (migrated={res['migrated']}).")
+                return 0
+            if args.command == "module-uninstall":
+                res = await svc.uninstall_module(
+                    args.name,
+                    root_dir=_REPO_ROOT,
+                    addons_paths=addons,
+                    cfg=cfg,
+                    downgrade_schema=bool(args.downgrade_schema),
+                )
+                print(
+                    f"Uninstalled module '{res['module']}' (downgraded_schema={res['downgraded_schema']})."
+                )
+                return 0
+            return 1
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(_run())
 
 
 if __name__ == "__main__":

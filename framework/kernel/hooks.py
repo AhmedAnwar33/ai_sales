@@ -49,5 +49,9 @@ class PlatformHookSpec:
         """Programmatically extend existing FormViews (Odoo inherit_id replacement, zero XPath)."""
 
     @hookspec
+    def extend_models(self, registry: Any) -> None:
+        """Programmatically extend other modules' models with extra fields, computed, onchange & hooks."""
+
+    @hookspec
     def on_event(self, event: Any) -> None:
         """React to a published DomainEvent asynchronously or synchronously."""

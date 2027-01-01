@@ -13,7 +13,7 @@ from sqlalchemy.pool import NullPool
 
 from framework.runtime.config import Settings, get_settings
 
-# Explicit 6-table allowlist exempt from tenant FORCE RLS (verified by CI RLS Coverage Guard!)
+# Explicit 7-table allowlist exempt from tenant FORCE RLS (verified by CI RLS Coverage Guard!)
 GLOBAL_TABLES: frozenset[str] = frozenset(
     {
         "users",
@@ -22,6 +22,7 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         "refresh_tokens",
         "alembic_version",
         "auth_login_attempts",
+        "core_module_states",
     }
 )
 

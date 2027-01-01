@@ -1,13 +1,13 @@
-# تقرير حالة المشروع الصادق — Project Status Report (`ai_first_platform` — `v1.9.0-dev`)
+# تقرير حالة المشروع الصادق — Project Status Report (`ai_first_platform` — `v1.9.0`)
 
-- **تاريخ التدقيق | Audit Timestamp:** `2027-01-01T17:15:00+02:00`
-- **الهدف المعتمد | Target Goal:** **تقوية الأساس الإنتاجي وتفكيك `modules/ai_sales` تمهيداً لإطلاق أول حملة تجريبية حقيقية مع عميل واحد وقياس التكلفة والردود**
+- **تاريخ التدقيق | Audit Timestamp:** `2027-01-01T17:32:00+02:00`
+- **الهدف المعتمد | Target Goal:** **اكتمال المراحل 1–3 (تقوية الأساس + تفكيك `ai_sales` + سد فجوات الإطار P1) تمهيداً لإطلاق أول حملة تجارية حقيقية بعميل واحد**
 - **الحكم التنفيذي الصادق | Honest Executive Verdict:**
-  - **تم إنجاز المرحلتين الأولى (تقوية الأساس) والثانية (تفكيك `ai_sales` واختبارات `smoke_live` وقياس الحملة):**
-    - ربط المستودع بـ GitHub (`AhmedAnwar33/ai_sales`) وتشغيل CI فعلياً بوظيفتي `verify` و`docker-smoke` (بناء وتشغيل Docker Compose حياً مع `/health` و`aifw pilot-check`).
-    - تعطيل شاشة `/web/database/manager` افتراضياً في `staging`/`production` عبر `list_db`، وفرض تشفير `admin_passwd` بـ **Argon2id** (`aifw hash-master-password`)، وأتمتة بصمة كسر الكاش `SHA-256` للأصول الثابتة عبر `asset_url()`.
-    - تفكيك جميع الملفات الضخمة الخمسة داخل `modules/ai_sales` (`studio_service.py`, `service.py`, `adapters.py`, `workers.py`, `studio_routes.py`) إلى 19 وحدة صغيرة متماسكة مع facades تحافظ على التوافق الكامل، ورفع التغطية الإجمالية إلى **84%** (**136 passed**, `0 failed`, `0 skipped`، وملف الأمان **96%** ومدير القواعد **100%**).
-  - **ما لم يُتحقَّق منه حياً بعد (بصدق):** التكاملات الخارجية (`Odoo 19`, `HubSpot`, `WhatsApp Cloud`, `SMTP/IMAP`, `LiteLLM/Gemini`) مُثبَتة حالياً عبر **mocks (`VERIFIED_WITH_MOCKS`)** فقط. للانتقال إلى `VERIFIED_WORKING` وتنفيذ أول حملة تجارية حقيقية، شغّل `make test-smoke-live` بعد تزويد مفاتيح sandbox الحقيقية.
+  - **تم إنجاز المراحل الثلاث (1، 2، و3) بالتحقق الكامل:**
+    - **المرحلة 1:** ربط GitHub CI (`verify` + `docker-smoke` حي)، تعطيل `/web/database/manager` افتراضياً في الإنتاج (`list_db`) + تشفير `admin_passwd` بـ Argon2id، أتمتة بصمة الأصول الثابتة `asset_url()`، وتفكيك الاختبارات العملاقة (`security/service.py` **96%**، `routes_db_manager.py` **100%**).
+    - **المرحلة 2:** تفكيك الملفات الخمسة الضخمة في `modules/ai_sales` إلى 19 وحدة متماسكة، حزمة `smoke_live` الحقيقية بدون mocks (`make test-smoke-live`)، وبطاقة قياس الحملة (`make pilot-metrics`).
+    - **المرحلة 3 (فجوات الإطار P1):** الحقول المحسوبة (`compute`/`depends`/`store`/`inverse`/`related`) و`@constrains`، التحديث الفوري `@onchange` (`POST /api/v1/models/{model}/onchange` + ربط `app_router.js`)، امتداد النماذج بين الوحدات (`core_model_extensions` مع `FORCE RLS` + hook `extend_models`)، بيانات الوحدة بمعرّفات ثابتة (`core_external_ids` مع `noupdate`/`is_demo`/`ref:` و`FORCE RLS`)، ودورة حياة الوحدة (`install`/`upgrade`/`uninstall` + حارس الاعتماديات `409` + CLI + `/app/apps` + الترحيل `0009` → **28 جدول `FORCE RLS`**).
+  - **ما لم يُتحقَّق منه حياً بعد (بصدق):** التكاملات الخارجية (`Odoo 19`, `HubSpot`, `WhatsApp Cloud`, `SMTP/IMAP`, `LiteLLM/Gemini`) مُثبَتة حالياً بـ **mocks (`VERIFIED_WITH_MOCKS`)** فقط؛ الترقية إلى `VERIFIED_WORKING` تتم عبر `make test-smoke-live` بمفاتيح sandbox حقيقية.
 
 ---
 
@@ -16,9 +16,10 @@
 | الفحص | الأمر المنفّذ | النتيجة | الدليل / المقياس |
 | :--- | :--- | :--- | :--- |
 | Linting (`ruff`) | `.venv/bin/ruff check framework modules cli tests migrations scripts` | `PASS` (exit `0`) | `0` أخطاء |
-| Type Checking (`mypy`) | `.venv/bin/mypy framework modules cli scripts/pilot_campaign_metrics.py` | `PASS` (exit `0`) | `0` أخطاء عبر `108` ملفاً مصدرياً |
-| Architecture Contracts (`import-linter`) | `.venv/bin/lint-imports` | `PASS` (exit `0`) | `3/3` عقود محترمة (`168` ملفاً، `977` اعتمادية) |
-| Test Suite + Coverage (`pytest-cov`) | `.venv/bin/pytest -q --cov=framework --cov=modules --cov=cli` | `PASS` (exit `0`) | **`136 passed`**, `0 failed`, `0 skipped` (`5` اختبارات `smoke_live` مفصولة) — التغطية الإجمالية **`84%`** (`10,564` سطراً) |
+| Type Checking (`mypy`) | `.venv/bin/mypy framework modules cli scripts/pilot_campaign_metrics.py` | `PASS` (exit `0`) | `0` أخطاء عبر `112` ملفاً مصدرياً |
+| Architecture Contracts (`import-linter`) | `.venv/bin/lint-imports` | `PASS` (exit `0`) | `3/3` عقود محترمة (`172` ملفاً، `1,030` اعتمادية) |
+| Test Suite + Coverage (`pytest-cov`) | `.venv/bin/pytest -q --cov=framework --cov=modules --cov=cli` | `PASS` (exit `0`) | **`144 passed`**, `0 failed`, `0 skipped` (`5` اختبارات `smoke_live` مفصولة) — التغطية الإجمالية **`84%`** (`11,480` سطراً) |
+| Live DB & RLS Guard (`pilot-check`) | `.venv/bin/aifw -c aifw.conf pilot-check` | `PASS` (exit `0`) | `0009_phase3_ext_data_modules` مطبّق، **`28 FORCE RLS tables`**، `NOBYPASSRLS` |
 | Live Smoke Suite (`smoke_live`) | `make test-smoke-live` | `READY / NOT_RUN_NO_CREDS` | `5` اختبارات جاهزة بدون mocks (SMTP, IMAP, LiteLLM, Odoo 19, DNS) — تُشغّل عند توفير مفاتيح sandbox |
 | Pilot Campaign Scorecard | `make pilot-metrics` | `PASS` (exit `0`) | نفّذ حياً على `ai_first_platform_dev` (`demo`: 12 فرصة، تأهيل `91.67%`، متوسط تقييم `76.3`) |
 | GitHub Actions CI (`verify` + `docker-smoke`) | `https://github.com/AhmedAnwar33/ai_sales/actions` | `PASS` | `verify` ✅ + `docker-smoke` (`docker compose up -d --build` + `/health` + `pilot-check`) ✅ |

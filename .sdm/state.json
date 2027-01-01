@@ -1,26 +1,35 @@
 {
   "project": "ai_first_platform",
-  "version": "1.9.0-dev",
-  "target_goal": "phase1_foundation_and_phase2_ai_sales_refactor_and_pilot_readiness",
+  "version": "1.9.0",
+  "target_goal": "phases_1_2_3_complete_ready_for_live_sandbox_smoke_and_first_customer_pilot",
   "last_audit_commit": "HEAD",
-  "last_audit_at": "2027-01-01T17:15:00+02:00",
+  "last_audit_at": "2027-01-01T17:32:00+02:00",
   "verification_baseline": {
     "command": "ruff check && lint-imports && mypy && pytest --cov",
-    "tests_passed": 136,
+    "tests_passed": 144,
     "tests_failed": 0,
     "tests_skipped": 0,
     "smoke_live_collected": 5,
     "coverage_percent": 84,
+    "force_rls_table_count": 28,
     "key_file_coverage": {
       "framework/security/service.py": 96,
       "framework/web/routes_db_manager.py": 100,
       "framework/runtime/db_manager.py": 93,
+      "framework/runtime/extensions.py": 90,
+      "framework/runtime/model_logic.py": 86,
+      "framework/runtime/module_data.py": 85,
+      "framework/runtime/module_lifecycle.py": 85,
+      "framework/runtime/crud.py": 84,
       "modules/ai_sales/studio_api_routes.py": 96,
-      "modules/ai_sales/studio_web_routes.py": 91,
-      "modules/ai_sales/worker_imap.py": 93
+      "modules/ai_sales/studio_web_routes.py": 91
     }
   },
   "components": {
+    "computed_related_inverse_onchange_and_constraints": "VERIFIED_WORKING",
+    "cross_module_model_extensions_force_rls": "VERIFIED_WORKING",
+    "module_external_ids_noupdate_demo_ref_force_rls": "VERIFIED_WORKING",
+    "module_lifecycle_install_upgrade_uninstall_and_dep_guard": "VERIFIED_WORKING",
     "odoo_style_config_and_multi_addons_path": "VERIFIED_WORKING",
     "db_manager_production_lockdown_and_argon2_master_pw": "VERIFIED_WORKING",
     "auto_hashed_static_assets": "VERIFIED_WORKING",

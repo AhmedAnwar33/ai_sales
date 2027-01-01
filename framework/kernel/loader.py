@@ -213,3 +213,9 @@ class ModuleLoader:
         for mod in self._loaded:
             if mod.plugin is not None and hasattr(mod.plugin, "extend_views"):
                 mod.plugin.extend_views(registry=view_registry)
+
+    def extend_models(self, extension_registry: Any) -> None:
+        """Run cross-module model extensions strictly in topological DAG dependency order."""
+        for mod in self._loaded:
+            if mod.plugin is not None and hasattr(mod.plugin, "extend_models"):
+                mod.plugin.extend_models(registry=extension_registry)

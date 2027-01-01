@@ -400,6 +400,56 @@
     }
   });
 
+  // Odoo-style instant @onchange form wiring (`data-onchange-model` on <form>, `data-onchange-field` on inputs)
+  document.addEventListener("change", async (event) => {
+    const input = event.target && event.target.closest ? event.target.closest("[data-onchange-field]") : null;
+    if (!input) return;
+    const form = input.closest("form[data-onchange-model]");
+    if (!form) return;
+    const modelName = form.getAttribute("data-onchange-model");
+    const changedField = input.getAttribute("data-onchange-field") || input.getAttribute("name");
+    if (!modelName || !changedField) return;
+
+    const values = {};
+    const fd = new FormData(form);
+    for (const [k, v] of fd.entries()) {
+      values[k] = v;
+    }
+    try {
+      const resp = await fetch(`/api/v1/models/${encodeURIComponent(modelName)}/onchange`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": getCookie("aifw_csrftoken") || "" },
+        body: JSON.stringify({ changed_field: changedField, values }),
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data && data.values && typeof data.values === "object") {
+        for (const [fname, fval] of Object.entries(data.values)) {
+          const targetEl = form.querySelector(`[name="${CSS.escape(fname)}"]`);
+          if (targetEl && targetEl !== input && fval !== undefined && fval !== null) {
+            if (targetEl.type === "checkbox") {
+              targetEl.checked = Boolean(fval);
+            } else {
+              targetEl.value = String(fval);
+            }
+          }
+        }
+      }
+      if (data && data.warning && data.warning.message) {
+        openErrorWizard({
+          kind: "user_error",
+          status_code: 200,
+          title: data.warning.title || "Notice",
+          message: data.warning.message,
+          code: "onchange.warning",
+        });
+      }
+    } catch (_err) {
+      // Non-blocking UI enhancement
+    }
+  });
+
   // Back/Forward popstate hydration for Odoo 18+ clean /app/* URLs
   window.addEventListener("popstate", () => {
     if (window.htmx && window.location.pathname.startsWith("/app")) {

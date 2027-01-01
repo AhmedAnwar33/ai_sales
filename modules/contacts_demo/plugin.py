@@ -8,6 +8,7 @@ from framework.kernel.context import OrgContext
 from framework.kernel.hooks import hookimpl
 from framework.kernel.menus import MenuItem
 from framework.runtime.crud import BaseCRUDService, RegisteredModelSpec
+from framework.runtime.model_logic import ComputedFieldSpec, OnchangeHandlerSpec, OnchangeResult
 from framework.security.record_scope import RecordScopePolicy
 from framework.web.routes_web import ViewRecord
 from modules.contacts_demo.models import Contact
@@ -79,12 +80,28 @@ class ContactsDemoPlugin:
                         metadata=meta,
                     )
 
+            def _compute_email_domain(data: dict[str, Any]) -> str:
+                raw_email = str(data.get("email") or "").strip().lower()
+                return raw_email.split("@", 1)[1] if "@" in raw_email else ""
+
+            def _onchange_email(data: dict[str, Any], _field: str) -> OnchangeResult:
+                raw_email = str(data.get("email") or "").strip().lower()
+                if "@" in raw_email and not str(data.get("company") or "").strip():
+                    dom = raw_email.split("@", 1)[1].split(".", 1)[0]
+                    if dom and dom not in {"gmail", "yahoo", "outlook", "hotmail"}:
+                        return OnchangeResult(values={"company": dom.replace("-", " ").title()})
+                return OnchangeResult()
+
             crud = BaseCRUDService(
                 app.state.session_factory,
                 model_cls=Contact,
                 model_name="contacts_demo.contact",
                 display_field="full_name",
                 tracked_fields=("full_name", "email", "stage", "company"),
+                computed_fields=(
+                    ComputedFieldSpec(name="email_domain", depends=("email",), compute=_compute_email_domain),
+                ),
+                onchange_handlers=(OnchangeHandlerSpec(fields=("email",), handler=_onchange_email),),
                 event_bus=app.state.event_bus,
                 chatter=getattr(app.state, "chatter_service", None),
                 scope_filter=lambda stmt, cls, ctx: RecordScopePolicy.apply_owner_scope(stmt, cls.owner_id, ctx),

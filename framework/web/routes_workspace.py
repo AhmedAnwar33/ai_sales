@@ -21,6 +21,7 @@ from framework.kernel.context import OrgContext
 from framework.kernel.errors import AppError
 from framework.runtime.crud import ModelRegistry
 from framework.runtime.db import unscoped_transaction
+from framework.runtime.module_lifecycle import ModuleLifecycleService
 from framework.security.models import User
 from framework.web.auth_deps import get_current_org_context
 from framework.web.routes_web import _redirect_to_login, _render_dual_mode, _try_resolve_web_ctx
@@ -123,7 +124,7 @@ async def profile_save(
 
 
 @router.get("/app/apps")
-async def apps_catalog_page(request: Request) -> Response:
+async def apps_catalog_page(request: Request, msg: str = "") -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
@@ -132,38 +133,30 @@ async def apps_catalog_page(request: Request) -> Response:
     locale = getattr(request.state, "locale", "ar")
     loader = request.app.state.module_loader
     cfg = request.app.state.settings
-    disabled_set = {m.strip().lower() for m in (cfg.disabled_modules or "").split(",") if m.strip()}
+    repo_root = Path(__file__).resolve().parents[2]
+    addons_paths = cfg.resolve_addons_paths(repo_root)
+    lifecycle: ModuleLifecycleService = request.app.state.module_lifecycle
+    loaded_map = {m.name: m for m in loader.loaded_modules()}
+    await lifecycle.sync_loaded_modules(loader.loaded_modules())
+    db_modules = await lifecycle.list_modules(addons_paths, loaded_names=set(loaded_map.keys()))
 
+    disabled_set = {m.strip().lower() for m in (cfg.disabled_modules or "").split(",") if m.strip()}
     apps_list: list[dict[str, Any]] = []
-    for mod in loader.loaded_modules():
-        first_url = f"/app/{mod.manifest.actions[0].resolved_path}" if mod.manifest.actions else "/app"
+    for item in db_modules:
+        mod = loaded_map.get(item["name"])
+        first_url = (
+            f"/app/{mod.manifest.actions[0].resolved_path}"
+            if (mod and mod.manifest.actions and item["state"] == "installed")
+            else ""
+        )
         apps_list.append(
             {
-                "name": mod.name,
-                "version": mod.manifest.version,
-                "depends": list(mod.manifest.depends),
-                "permissions": list(mod.manifest.permissions),
-                "actions_count": len(mod.manifest.actions),
-                "status": "installed",
-                "root_dir": str(mod.root_dir),
+                **item,
+                "status": "disabled" if item["name"] in disabled_set else item["state"],
                 "open_url": first_url,
             }
         )
-    for dname in sorted(disabled_set):
-        apps_list.append(
-            {
-                "name": dname,
-                "version": "—",
-                "depends": [],
-                "permissions": [],
-                "actions_count": 0,
-                "status": "disabled",
-                "root_dir": "",
-                "open_url": "",
-            }
-        )
 
-    repo_root = Path(__file__).resolve().parents[2]
     title = i18n.gettext("workspace.apps_title", locale=locale)
     return await _render_dual_mode(
         request,
@@ -175,8 +168,149 @@ async def apps_catalog_page(request: Request) -> Response:
             {"label": i18n.gettext("nav.dashboard", locale=locale), "url": "/app"},
             {"label": title, "url": "/app/apps"},
         ],
-        extra_context={"apps": apps_list, "addons_paths": [str(p) for p in cfg.resolve_addons_paths(repo_root)]},
+        extra_context={
+            "apps": apps_list,
+            "can_manage_apps": ctx.role == "tenant_admin" or ctx.is_superadmin,
+            "status_msg": msg,
+            "addons_paths": [str(p) for p in addons_paths],
+        },
     )
+
+
+@router.post("/app/apps/{module_name}/{action}")
+async def apps_lifecycle_web_action(
+    module_name: str,
+    action: str,
+    request: Request,
+) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    if ctx.role != "tenant_admin" and not ctx.is_superadmin:
+        raise AppError("auth.forbidden", status_code=403)
+
+    cfg = request.app.state.settings
+    repo_root = Path(__file__).resolve().parents[2]
+    addons_paths = cfg.resolve_addons_paths(repo_root)
+    lifecycle: ModuleLifecycleService = request.app.state.module_lifecycle
+    loaded_map = {m.name: m for m in request.app.state.module_loader.loaded_modules()}
+    plugin = loaded_map[module_name].plugin if module_name in loaded_map else None
+
+    clean_action = action.strip().lower()
+    if clean_action == "install":
+        await lifecycle.install_module(
+            module_name,
+            root_dir=repo_root,
+            addons_paths=addons_paths,
+            cfg=cfg,
+            model_registry=request.app.state.model_registry,
+            ctx=ctx,
+            run_migrations=False,
+            plugin=plugin,
+        )
+    elif clean_action == "upgrade":
+        await lifecycle.upgrade_module(
+            module_name,
+            root_dir=repo_root,
+            addons_paths=addons_paths,
+            cfg=cfg,
+            model_registry=request.app.state.model_registry,
+            ctx=ctx,
+            run_migrations=False,
+            plugin=plugin,
+        )
+    elif clean_action == "uninstall":
+        await lifecycle.uninstall_module(
+            module_name,
+            root_dir=repo_root,
+            addons_paths=addons_paths,
+            cfg=cfg,
+            model_registry=request.app.state.model_registry,
+            extension_registry=request.app.state.model_extension_registry,
+            ctx=ctx,
+            purge_data=True,
+            downgrade_schema=False,
+            plugin=plugin,
+        )
+    else:
+        raise AppError("module.invalid_action", status_code=422, params={"action": action})
+    return RedirectResponse(url=f"/app/apps?msg={module_name}:{clean_action}", status_code=303)
+
+
+@router.get("/api/v1/modules")
+async def list_modules_api(
+    request: Request,
+    ctx: OrgContext = Depends(get_current_org_context),
+) -> dict[str, Any]:
+    _ = ctx
+    cfg = request.app.state.settings
+    repo_root = Path(__file__).resolve().parents[2]
+    addons_paths = cfg.resolve_addons_paths(repo_root)
+    lifecycle: ModuleLifecycleService = request.app.state.module_lifecycle
+    loaded = request.app.state.module_loader.loaded_modules()
+    await lifecycle.sync_loaded_modules(loaded)
+    modules = await lifecycle.list_modules(addons_paths, loaded_names={m.name for m in loaded})
+    return {"modules": modules, "count": len(modules)}
+
+
+@router.post("/api/v1/modules/{module_name}/{action}")
+async def module_lifecycle_api(
+    module_name: str,
+    action: str,
+    request: Request,
+    with_demo: bool = False,
+    ctx: OrgContext = Depends(get_current_org_context),
+) -> dict[str, Any]:
+    if ctx.role != "tenant_admin" and not ctx.is_superadmin:
+        raise AppError("auth.forbidden", status_code=403)
+    cfg = request.app.state.settings
+    repo_root = Path(__file__).resolve().parents[2]
+    addons_paths = cfg.resolve_addons_paths(repo_root)
+    lifecycle: ModuleLifecycleService = request.app.state.module_lifecycle
+    loaded = request.app.state.module_loader.loaded_modules()
+    await lifecycle.sync_loaded_modules(loaded)
+    loaded_map = {m.name: m for m in loaded}
+    plugin = loaded_map[module_name].plugin if module_name in loaded_map else None
+
+    clean_action = action.strip().lower()
+    if clean_action == "install":
+        return await lifecycle.install_module(
+            module_name,
+            root_dir=repo_root,
+            addons_paths=addons_paths,
+            cfg=cfg,
+            model_registry=request.app.state.model_registry,
+            ctx=ctx,
+            with_demo=with_demo,
+            run_migrations=False,
+            plugin=plugin,
+        )
+    if clean_action == "upgrade":
+        return await lifecycle.upgrade_module(
+            module_name,
+            root_dir=repo_root,
+            addons_paths=addons_paths,
+            cfg=cfg,
+            model_registry=request.app.state.model_registry,
+            ctx=ctx,
+            with_demo=with_demo,
+            run_migrations=False,
+            plugin=plugin,
+        )
+    if clean_action == "uninstall":
+        return await lifecycle.uninstall_module(
+            module_name,
+            root_dir=repo_root,
+            addons_paths=addons_paths,
+            cfg=cfg,
+            model_registry=request.app.state.model_registry,
+            extension_registry=request.app.state.model_extension_registry,
+            ctx=ctx,
+            purge_data=True,
+            downgrade_schema=False,
+            plugin=plugin,
+        )
+    raise AppError("module.invalid_action", status_code=422, params={"action": action})
 
 
 @router.get("/app/settings")

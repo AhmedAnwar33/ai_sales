@@ -931,3 +931,24 @@ msgstr "Master password (admin_passwd) must be stored as an Argon2id hash in sta
 
 msgid "db.master_password_too_short"
 msgstr "Master password must be at least 8 characters long."
+
+msgid "workspace.app_uninstalled"
+msgstr "Uninstalled"
+
+msgid "workspace.app_install"
+msgstr "Install"
+
+msgid "workspace.app_upgrade"
+msgstr "Upgrade"
+
+msgid "workspace.app_uninstall"
+msgstr "Uninstall"
+
+msgid "workspace.app_uninstall_confirm"
+msgstr "Uninstall this module and clean up its tracked data and extensions?"
+
+msgid "module.has_installed_dependents"
+msgstr "Cannot uninstall module because other installed modules depend on it."
+
+msgid "module.not_installed"
+msgstr "Module is not currently installed."

@@ -1,4 +1,5 @@
-"""Odoo-style generic `BaseCRUDService` with Domain search, lifecycle hooks, archive, copy & audited `sudo()`.
+"""Odoo-style generic `BaseCRUDService` with Domain search, computed/related/inverse, onchange,
+constraints, cross-module extensions, lifecycle hooks, archive, copy & audited `sudo()`.
 
 Lives cleanly in `framework.runtime` (zero upward imports); higher layers inject optional
 record-scope filter callables and audit loggers.
@@ -22,6 +23,23 @@ from framework.kernel.events import DomainEvent, EventBus
 from framework.runtime.chatter import ChatterService
 from framework.runtime.db import tenant_transaction
 from framework.runtime.domain import compile_domain
+from framework.runtime.extensions import (
+    ModelExtension,
+    ModelExtensionRegistry,
+    delete_extension_values,
+    load_extension_values_map,
+    save_extension_values,
+    split_and_validate_extension_values,
+)
+from framework.runtime.model_logic import (
+    ComputedFieldSpec,
+    ConstraintSpec,
+    OnchangeHandlerSpec,
+    apply_inverse_fields,
+    evaluate_computed_fields,
+    run_constraints,
+    run_onchange_handlers,
+)
 
 TModel = TypeVar("TModel")
 ScopeFilterFn = Callable[[Any, type[Any], OrgContext], Any]
@@ -58,13 +76,22 @@ class RegisteredModelSpec:
 class ModelRegistry:
     """Central registry of CRUD-enabled business models (zero static framework->modules imports)."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, extension_registry: ModelExtensionRegistry | None = None) -> None:
         self._models: dict[str, RegisteredModelSpec] = {}
+        self._extension_registry = extension_registry
+
+    def attach_extension_registry(self, extension_registry: ModelExtensionRegistry) -> None:
+        """Bind a shared `ModelExtensionRegistry` to all currently and future registered services."""
+        self._extension_registry = extension_registry
+        for spec in self._models.values():
+            spec.service.attach_extension_registry(extension_registry)
 
     def register(self, spec: RegisteredModelSpec) -> None:
         key = spec.model_name.strip().lower()
         if not key:
             raise ValueError("model_name must not be empty")
+        if self._extension_registry is not None:
+            spec.service.attach_extension_registry(self._extension_registry)
         self._models[key] = spec
 
     def get(self, model_name: str) -> RegisteredModelSpec | None:
@@ -78,7 +105,8 @@ class BaseCRUDService(Generic[TModel]):
     """
     Generic, FORCE-RLS-enforced ORM service providing Odoo-style record lifecycle:
     `search_read`, `read`, `name_search`, `create`, `write`, `unlink`, `archive`, `unarchive`, `copy`,
-    plus field-level server permissions, Chatter field tracking, DomainEvents, and audited `sudo()`.
+    `evaluate_onchange`, computed/related/inverse fields, Python constraints, cross-module extensions,
+    field-level server permissions, Chatter field tracking, DomainEvents, and audited `sudo()`.
     """
 
     model_cls: type[TModel]
@@ -88,6 +116,9 @@ class BaseCRUDService(Generic[TModel]):
     writable_fields: frozenset[str] | None = None
     readonly_fields: frozenset[str] = frozenset()
     field_permissions: dict[str, str] = {}
+    computed_fields: tuple[ComputedFieldSpec, ...] = ()
+    onchange_handlers: tuple[OnchangeHandlerSpec, ...] = ()
+    constraints: tuple[ConstraintSpec, ...] = ()
 
     def __init__(
         self,
@@ -100,6 +131,10 @@ class BaseCRUDService(Generic[TModel]):
         writable_fields: frozenset[str] | None = None,
         readonly_fields: frozenset[str] | None = None,
         field_permissions: dict[str, str] | None = None,
+        computed_fields: Sequence[ComputedFieldSpec] | None = None,
+        onchange_handlers: Sequence[OnchangeHandlerSpec] | None = None,
+        constraints: Sequence[ConstraintSpec] | None = None,
+        extension_registry: ModelExtensionRegistry | None = None,
         event_bus: EventBus | None = None,
         chatter: ChatterService | None = None,
         scope_filter: ScopeFilterFn | None = None,
@@ -120,15 +155,94 @@ class BaseCRUDService(Generic[TModel]):
             self.readonly_fields = readonly_fields
         if field_permissions is not None:
             self.field_permissions = dict(field_permissions)
+
+        self._ext_registry = extension_registry
         self._bus = event_bus
         self._chatter = chatter
         self._scope_filter = scope_filter
         self._audit_fn = audit_fn
         self._column_names: set[str] = {c.key for c in inspect(self.model_cls).column_attrs}
 
+        cls_computed, cls_onchange, cls_constraints = self._discover_decorated_specs()
+        self._computed_specs: list[ComputedFieldSpec] = list(self.computed_fields) + cls_computed
+        if computed_fields is not None:
+            self._computed_specs.extend(computed_fields)
+        self._onchange_specs: list[OnchangeHandlerSpec] = list(self.onchange_handlers) + cls_onchange
+        if onchange_handlers is not None:
+            self._onchange_specs.extend(onchange_handlers)
+        self._constraint_specs: list[ConstraintSpec] = list(self.constraints) + cls_constraints
+        if constraints is not None:
+            self._constraint_specs.extend(constraints)
+
+    def _discover_decorated_specs(
+        self,
+    ) -> tuple[list[ComputedFieldSpec], list[OnchangeHandlerSpec], list[ConstraintSpec]]:
+        comp: list[ComputedFieldSpec] = []
+        onch: list[OnchangeHandlerSpec] = []
+        cons: list[ConstraintSpec] = []
+        for attr_name in dir(type(self)):
+            if attr_name.startswith("__"):
+                continue
+            raw_attr = getattr(type(self), attr_name, None)
+            if raw_attr is None or isinstance(raw_attr, property) or not callable(raw_attr):
+                continue
+            c_spec = getattr(raw_attr, "__aifw_computed__", None)
+            o_spec = getattr(raw_attr, "__aifw_onchange__", None)
+            k_spec = getattr(raw_attr, "__aifw_constraint__", None)
+            if c_spec is None and o_spec is None and k_spec is None:
+                continue
+            bound = getattr(self, attr_name)
+            if isinstance(c_spec, ComputedFieldSpec):
+                comp.append(
+                    ComputedFieldSpec(
+                        name=c_spec.name,
+                        depends=c_spec.depends,
+                        compute=bound,
+                        store=c_spec.store,
+                        inverse=c_spec.inverse,
+                        related=c_spec.related,
+                        transform=c_spec.transform,
+                    )
+                )
+            if isinstance(o_spec, OnchangeHandlerSpec):
+                onch.append(OnchangeHandlerSpec(fields=o_spec.fields, handler=bound))
+            if isinstance(k_spec, ConstraintSpec):
+                cons.append(ConstraintSpec(fields=k_spec.fields, validator=bound, name=k_spec.name))
+        return comp, onch, cons
+
+    def attach_extension_registry(self, registry: ModelExtensionRegistry) -> None:
+        self._ext_registry = registry
+
+    def _active_extensions(self) -> list[ModelExtension]:
+        if self._ext_registry is None or not self.model_name:
+            return []
+        return self._ext_registry.get_for_model(self.model_name)
+
+    def _all_computed_specs(self) -> list[ComputedFieldSpec]:
+        specs = list(self._computed_specs)
+        if self._ext_registry is not None and self.model_name:
+            specs.extend(self._ext_registry.computed_specs(self.model_name))
+        return specs
+
+    def _all_onchange_specs(self) -> list[OnchangeHandlerSpec]:
+        specs = list(self._onchange_specs)
+        if self._ext_registry is not None and self.model_name:
+            specs.extend(self._ext_registry.onchange_specs(self.model_name))
+        return specs
+
+    def _all_constraint_specs(self) -> list[ConstraintSpec]:
+        specs = list(self._constraint_specs)
+        if self._ext_registry is not None and self.model_name:
+            specs.extend(self._ext_registry.constraint_specs(self.model_name))
+        return specs
+
     @property
     def column_names(self) -> set[str]:
-        return set(self._column_names)
+        names = set(self._column_names)
+        if self._ext_registry is not None and self.model_name:
+            names.update(self._ext_registry.extra_field_specs(self.model_name).keys())
+        names.update(spec.name for spec in self._all_computed_specs())
+        return names
 
     def display_name(self, record: TModel) -> str:
         val = getattr(record, self.display_field, None)
@@ -136,9 +250,17 @@ class BaseCRUDService(Generic[TModel]):
             return str(val)
         return str(getattr(record, "id", ""))
 
-    def serialize(self, record: TModel) -> dict[str, Any]:
+    def serialize(self, record: TModel, *, ext_values: dict[str, Any] | None = None) -> dict[str, Any]:
         data = {col: _serialize_scalar(getattr(record, col, None)) for col in sorted(self._column_names)}
         data["display_name"] = self.display_name(record)
+        if ext_values:
+            data.update(ext_values)
+        all_computed = self._all_computed_specs()
+        if all_computed:
+            for spec in all_computed:
+                if spec.store and spec.name in self._column_names and data.get(spec.name) is not None:
+                    continue
+                data[spec.name] = _serialize_scalar(spec.resolve_value(data, record_obj=record))
         return data
 
     def _sanitize_write_values(self, ctx: OrgContext, values: dict[str, Any]) -> dict[str, Any]:
@@ -195,6 +317,22 @@ class BaseCRUDService(Generic[TModel]):
     async def after_unlink(self, ctx: OrgContext, record_id: UUID) -> None:
         _ = (ctx, record_id)
 
+    def evaluate_onchange(
+        self,
+        ctx: OrgContext,
+        *,
+        changed_field: str,
+        values: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Evaluate `@onchange` handlers + dependent computed fields without mutating the DB."""
+        _ = ctx
+        return run_onchange_handlers(
+            self._all_onchange_specs(),
+            self._all_computed_specs(),
+            changed_field=changed_field.strip(),
+            current_values=values,
+        )
+
     def _apply_order_by(self, stmt: Any, order_by: str | None) -> Any:
         if not order_by:
             if "created_at" in self._column_names:
@@ -237,8 +375,14 @@ class BaseCRUDService(Generic[TModel]):
         stmt = self._apply_order_by(stmt, order_by).limit(safe_limit).offset(safe_offset)
 
         async with tenant_transaction(ctx.org_id, self._sf) as session:
-            rows = (await session.execute(stmt)).scalars().all()
-            return [self.serialize(r) for r in rows]
+            rows = list((await session.execute(stmt)).scalars().all())
+            ext_map: dict[UUID, dict[str, Any]] = {}
+            if rows and self._ext_registry is not None and self.model_name:
+                ids = [getattr(r, "id") for r in rows]
+                ext_map = await load_extension_values_map(
+                    session, model_name=self.model_name, record_ids=ids, registry=self._ext_registry
+                )
+            return [self.serialize(r, ext_values=ext_map.get(getattr(r, "id"))) for r in rows]
 
     async def name_search(self, ctx: OrgContext, query: str = "", *, limit: int = 10) -> list[dict[str, str]]:
         domain: list[Any] = [(self.display_field, "ilike", query.strip())] if query.strip() else []
@@ -253,18 +397,58 @@ class BaseCRUDService(Generic[TModel]):
             rec = (await session.execute(stmt)).scalar_one_or_none()
             if rec is None:
                 raise AppError("crud.not_found", status_code=404, params={"model": self.model_name, "id": str(record_id)})
-            return self.serialize(rec)
+            ext_vals: dict[str, Any] | None = None
+            if self._ext_registry is not None and self.model_name:
+                ext_map = await load_extension_values_map(
+                    session, model_name=self.model_name, record_ids=[record_id], registry=self._ext_registry
+                )
+                ext_vals = ext_map.get(record_id)
+            return self.serialize(rec, ext_values=ext_vals)
 
     async def create(self, ctx: OrgContext, values: dict[str, Any]) -> dict[str, Any]:
-        cleaned = self._sanitize_write_values(ctx, values)
+        all_computed = self._all_computed_specs()
+        expanded, _ = apply_inverse_fields(all_computed, values, dict(values))
+        core_raw, ext_by_mod = split_and_validate_extension_values(
+            ctx=ctx,
+            model_name=self.model_name,
+            values=expanded,
+            registry=self._ext_registry,
+            is_create=True,
+        )
+        cleaned = self._sanitize_write_values(ctx, core_raw)
         prepared = await self.before_create(ctx, cleaned)
+        for ext in self._active_extensions():
+            if ext.before_create is not None:
+                prepared = await ext.before_create(ctx, prepared)
+
+        flat_ext = {k: v for mod_vals in ext_by_mod.values() for k, v in mod_vals.items()}
+        draft_snapshot = {**prepared, **flat_ext}
+        stored_computed = evaluate_computed_fields(all_computed, draft_snapshot, only_stored=True)
+        for fname, fval in stored_computed.items():
+            if fname in self._column_names:
+                prepared[fname] = fval
+                draft_snapshot[fname] = fval
+        run_constraints(self._all_constraint_specs(), draft_snapshot)
+
         async with tenant_transaction(ctx.org_id, self._sf) as session:
             rec = self.model_cls(org_id=ctx.org_id, **prepared)  # type: ignore[call-arg]
             session.add(rec)
             await session.flush()
-            out = self.serialize(rec)
+            rec_id = getattr(rec, "id")
+            if ext_by_mod and self.model_name:
+                await save_extension_values(
+                    session,
+                    org_id=ctx.org_id,
+                    model_name=self.model_name,
+                    record_id=rec_id,
+                    values_by_module=ext_by_mod,
+                )
+            out = self.serialize(rec, ext_values=flat_ext or None)
             await self._maybe_audit_sudo(session, ctx, "create", str(out["id"]), {"fields": sorted(prepared.keys())})
         await self.after_create(ctx, out)
+        for ext in self._active_extensions():
+            if ext.after_create is not None:
+                await ext.after_create(ctx, out)
         if self._bus is not None and self.model_name:
             await self._bus.publish(
                 DomainEvent(name=f"{self.model_name}.created", org_id=ctx.org_id, payload={"id": out["id"]})
@@ -272,7 +456,7 @@ class BaseCRUDService(Generic[TModel]):
         return out
 
     async def write(self, ctx: OrgContext, record_id: UUID, values: dict[str, Any]) -> dict[str, Any]:
-        cleaned = self._sanitize_write_values(ctx, values)
+        all_computed = self._all_computed_specs()
         stmt = select(self.model_cls).where(getattr(self.model_cls, "id") == record_id)
         if self._scope_filter is not None and not ctx.is_sudo:
             stmt = self._scope_filter(stmt, self.model_cls, ctx)
@@ -280,12 +464,59 @@ class BaseCRUDService(Generic[TModel]):
             rec = (await session.execute(stmt)).scalar_one_or_none()
             if rec is None:
                 raise AppError("crud.not_found", status_code=404, params={"model": self.model_name, "id": str(record_id)})
-            old_vals = self.serialize(rec)
+            existing_ext: dict[str, Any] = {}
+            if self._ext_registry is not None and self.model_name:
+                ext_map = await load_extension_values_map(
+                    session, model_name=self.model_name, record_ids=[record_id], registry=self._ext_registry
+                )
+                existing_ext = dict(ext_map.get(record_id) or {})
+
+            old_vals = self.serialize(rec, ext_values=existing_ext or None)
+            expanded, _ = apply_inverse_fields(all_computed, values, old_vals)
+            core_raw, ext_by_mod = split_and_validate_extension_values(
+                ctx=ctx,
+                model_name=self.model_name,
+                values=expanded,
+                registry=self._ext_registry,
+                is_create=False,
+            )
+            cleaned = self._sanitize_write_values(ctx, core_raw)
             prepared = await self.before_write(ctx, rec, cleaned)
+            for ext in self._active_extensions():
+                if ext.before_write is not None:
+                    prepared = await ext.before_write(ctx, rec, prepared)
+
+            merged_ext = dict(existing_ext)
+            for mod_vals in ext_by_mod.values():
+                merged_ext.update(mod_vals)
+            draft_snapshot = {**old_vals, **prepared, **merged_ext}
+            touched = set(prepared.keys()) | {k for mv in ext_by_mod.values() for k in mv.keys()}
+            stored_computed = evaluate_computed_fields(
+                all_computed,
+                draft_snapshot,
+                record_obj=rec,
+                only_stored=True,
+                changed_fields=touched,
+            )
+            for fname, fval in stored_computed.items():
+                if fname in self._column_names:
+                    prepared[fname] = fval
+                    draft_snapshot[fname] = fval
+
+            run_constraints(self._all_constraint_specs(), draft_snapshot, changed_fields=touched | set(stored_computed))
+
             for k, v in prepared.items():
                 setattr(rec, k, v)
             await session.flush()
-            new_vals = self.serialize(rec)
+            if ext_by_mod and self.model_name:
+                await save_extension_values(
+                    session,
+                    org_id=ctx.org_id,
+                    model_name=self.model_name,
+                    record_id=record_id,
+                    values_by_module=ext_by_mod,
+                )
+            new_vals = self.serialize(rec, ext_values=merged_ext or None)
             await self._maybe_audit_sudo(session, ctx, "write", str(record_id), {"fields": sorted(prepared.keys())})
 
         if self._chatter is not None and self.tracked_fields and self.model_name:
@@ -299,12 +530,15 @@ class BaseCRUDService(Generic[TModel]):
                 tracked_fields=tuple(self.tracked_fields),
             )
         await self.after_write(ctx, new_vals, old_vals)
+        for ext in self._active_extensions():
+            if ext.after_write is not None:
+                await ext.after_write(ctx, new_vals, old_vals)
         if self._bus is not None and self.model_name:
             await self._bus.publish(
                 DomainEvent(
                     name=f"{self.model_name}.updated",
                     org_id=ctx.org_id,
-                    payload={"id": str(record_id), "fields": sorted(cleaned.keys())},
+                    payload={"id": str(record_id), "fields": sorted(touched)},
                 )
             )
         return new_vals
@@ -318,10 +552,18 @@ class BaseCRUDService(Generic[TModel]):
             if rec is None:
                 raise AppError("crud.not_found", status_code=404, params={"model": self.model_name, "id": str(record_id)})
             await self.before_unlink(ctx, rec)
+            for ext in self._active_extensions():
+                if ext.before_unlink is not None:
+                    await ext.before_unlink(ctx, rec)
+            if self.model_name:
+                await delete_extension_values(session, model_name=self.model_name, record_id=record_id)
             await session.delete(rec)
             await session.flush()
             await self._maybe_audit_sudo(session, ctx, "unlink", str(record_id))
         await self.after_unlink(ctx, record_id)
+        for ext in self._active_extensions():
+            if ext.after_unlink is not None:
+                await ext.after_unlink(ctx, record_id)
         if self._bus is not None and self.model_name:
             await self._bus.publish(
                 DomainEvent(name=f"{self.model_name}.deleted", org_id=ctx.org_id, payload={"id": str(record_id)})
@@ -359,6 +601,14 @@ class BaseCRUDService(Generic[TModel]):
                 else (self._column_names - _SYSTEM_READONLY_FIELDS - set(self.readonly_fields))
             )
             payload = {col: getattr(src, col) for col in allowed}
+            if self._ext_registry is not None and self.model_name:
+                ext_map = await load_extension_values_map(
+                    session, model_name=self.model_name, record_ids=[record_id], registry=self._ext_registry
+                )
+                ext_specs = self._ext_registry.extra_field_specs(self.model_name)
+                for ek, ev in (ext_map.get(record_id) or {}).items():
+                    if ek in ext_specs and not ext_specs[ek][1].readonly:
+                        payload[ek] = ev
 
         if self.display_field in payload and isinstance(payload[self.display_field], str):
             payload[self.display_field] = f"{payload[self.display_field]} (Copy)"

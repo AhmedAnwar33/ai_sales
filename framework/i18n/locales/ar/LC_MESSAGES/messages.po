@@ -931,3 +931,24 @@ msgstr "يجب حفظ كلمة مرور المدير (admin_passwd) بصيغة A
 
 msgid "db.master_password_too_short"
 msgstr "كلمة مرور المدير يجب ألا تقل عن 8 أحرف."
+
+msgid "workspace.app_uninstalled"
+msgstr "غير مثبّت"
+
+msgid "workspace.app_install"
+msgstr "تثبيت"
+
+msgid "workspace.app_upgrade"
+msgstr "ترقية"
+
+msgid "workspace.app_uninstall"
+msgstr "إلغاء التثبيت"
+
+msgid "workspace.app_uninstall_confirm"
+msgstr "هل تريد إلغاء تثبيت هذه الوحدة وحذف بياناتها وامتداداتها؟"
+
+msgid "module.has_installed_dependents"
+msgstr "لا يمكن إلغاء تثبيت الوحدة لأن وحدات أخرى مثبّتة تعتمد عليها."
+
+msgid "module.not_installed"
+msgstr "الوحدة غير مثبّتة حالياً."

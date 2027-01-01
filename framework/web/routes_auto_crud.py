@@ -22,6 +22,11 @@ class RecordPayload(BaseModel):
     values: dict[str, Any] = Field(default_factory=dict)
 
 
+class OnchangePayload(BaseModel):
+    changed_field: str = Field(..., min_length=1, max_length=128)
+    values: dict[str, Any] = Field(default_factory=dict)
+
+
 class MCPInvokePayload(BaseModel):
     tool_name: str = Field(..., min_length=1, max_length=128)
     arguments: dict[str, Any] = Field(default_factory=dict)
@@ -99,6 +104,23 @@ async def auto_crud_name_search(
     _assert_perm(ctx, spec.permission_resource, "read")
     items = await spec.service.name_search(ctx, q, limit=limit)
     return {"model": spec.model_name, "items": items}
+
+
+@router.post("/api/v1/models/{model_name}/onchange")
+async def auto_crud_onchange(
+    model_name: str,
+    payload: OnchangePayload,
+    request: Request,
+    ctx: OrgContext = Depends(get_current_org_context),
+) -> dict[str, Any]:
+    """Evaluate `@onchange` handlers + dependent computed fields immediately without DB writes."""
+    spec = _resolve_model(request, model_name)
+    _assert_perm(ctx, spec.permission_resource, "read")
+    return spec.service.evaluate_onchange(
+        ctx,
+        changed_field=payload.changed_field,
+        values=payload.values,
+    )
 
 
 @router.get("/api/v1/models/{model_name}/{record_id}")

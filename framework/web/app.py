@@ -29,6 +29,9 @@ from framework.runtime.chatter import ChatterService
 from framework.runtime.config import Settings, get_settings, validate_runtime_security
 from framework.runtime.crud import ModelRegistry
 from framework.runtime.db import make_async_engine, make_session_factory, unscoped_transaction
+from framework.runtime.extensions import ModelExtensionRegistry
+from framework.runtime.module_data import ExternalDataService
+from framework.runtime.module_lifecycle import ModuleLifecycleService
 from framework.runtime.notifications import NotificationService
 from framework.runtime.saved_filters import SavedFilterService
 from framework.runtime.sequences import SequenceService
@@ -165,7 +168,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.provider_registry = provider_registry
     app.state.widget_registry = widget_registry
     app.state.view_registry = view_registry
-    app.state.model_registry = ModelRegistry()
+    app.state.model_extension_registry = ModelExtensionRegistry()
+    app.state.model_registry = ModelRegistry(extension_registry=app.state.model_extension_registry)
+    app.state.external_data_service = ExternalDataService(session_factory)
+    app.state.module_lifecycle = ModuleLifecycleService(session_factory)
     app.state.module_loader = module_loader
     app.state.auth_service = auth_service
     app.state.i18n = i18n_service
@@ -210,6 +216,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(users_web_router)
     app.include_router(workspace_router)
     module_loader.register_routes(app)
+    module_loader.extend_models(app.state.model_extension_registry)
+    app.state.model_registry.attach_extension_registry(app.state.model_extension_registry)
     for spec in app.state.model_registry.list_specs():
         if spec.expose_mcp:
             mcp_server.register_crud_model(spec)
