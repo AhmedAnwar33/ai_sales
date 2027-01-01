@@ -346,6 +346,7 @@ async def login_page(request: Request, next: str | None = None) -> HTMLResponse:
             "error_message": None,
             "email_value": "",
             "active_db": request.app.state.settings.active_db_name,
+            "db_manager_enabled": request.app.state.settings.is_db_manager_enabled,
         },
     )
     return HTMLResponse(content=html, status_code=200)
@@ -388,6 +389,7 @@ async def login_submit(
                 "error_message": i18n.gettext(err_key, locale=locale),
                 "email_value": email,
                 "active_db": request.app.state.settings.active_db_name,
+                "db_manager_enabled": request.app.state.settings.is_db_manager_enabled,
             },
         )
         headers = {"Retry-After": str(exc.params.get("retry_after", 300))} if status_code == 429 else None

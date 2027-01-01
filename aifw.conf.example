@@ -16,7 +16,13 @@
 
 [options]
 # Master administrative password (Odoo-style convention)
+# In staging/production, MUST be an Argon2id hash generated via:
+#   .venv/bin/aifw hash-master-password
 admin_passwd = change_me_super_admin_password
+
+# Odoo-style database manager toggle (`/web/database/manager`)
+# Disabled by default in staging/production (`False`); enabled in development (`True`).
+list_db = True
 
 # Web server binding (Odoo-style http_interface / http_port)
 http_interface = 127.0.0.1

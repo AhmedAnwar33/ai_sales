@@ -20,6 +20,7 @@ from framework.runtime.db_manager import (
     create_platform_database,
     drop_platform_database,
     ensure_runtime_role_grants,
+    hash_master_password,
     list_platform_databases,
     restore_platform_database,
     verify_master_password,
@@ -448,6 +449,12 @@ def _build_parser() -> argparse.ArgumentParser:
     boot.add_argument("--admin-name", required=True)
     boot.add_argument("--admin-password", required=True)
     boot.add_argument("--locale", default="ar")
+
+    hash_pw = sub.add_parser(
+        "hash-master-password",
+        help="Generate an Argon2id hash for `admin_passwd` in aifw.conf / ADMIN_PASSWD env",
+    )
+    hash_pw.add_argument("--password", default=None, help="Plaintext password (prompts interactively if omitted)")
     return parser
 
 
@@ -635,6 +642,14 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         print(f"Bootstrapped organization '{res['org_slug']}' (org_id={res['org_id']}, admin={args.admin_email})")
+        return 0
+
+    if args.command == "hash-master-password":
+        import getpass
+
+        plain = args.password if args.password is not None else getpass.getpass("Master admin_passwd: ")
+        hashed = hash_master_password(plain)
+        print(hashed)
         return 0
 
     return 1

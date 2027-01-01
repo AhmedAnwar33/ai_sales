@@ -922,3 +922,12 @@ msgstr "كبير (15.5px)"
 
 msgid "footer.developed_by"
 msgstr "تم التطوير بواسطة ميكرو داتا"
+
+msgid "db.manager_disabled"
+msgstr "شاشة إدارة قواعد البيانات معطّلة في هذه البيئة."
+
+msgid "db.master_password_not_hashed"
+msgstr "يجب حفظ كلمة مرور المدير (admin_passwd) بصيغة Argon2id المشفّرة في بيئة الإنتاج."
+
+msgid "db.master_password_too_short"
+msgstr "كلمة مرور المدير يجب ألا تقل عن 8 أحرف."

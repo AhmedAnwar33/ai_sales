@@ -55,13 +55,13 @@
     })();
   </script>
   <title>{{ page_title }} — {{ _('app.title') }}</title>
-  <link rel="stylesheet" href="/static/vendor/tabler-icons/tabler-icons.min.css">
-  <link rel="stylesheet" href="/static/css/platform.css?v=1.8.2">
-  <script defer src="/static/vendor/js/htmx.min.js"></script>
-  <script defer src="/static/vendor/js/alpine.min.js"></script>
-  <script defer src="/static/vendor/js/Sortable.min.js"></script>
-  <script defer src="/static/js/app_router.js?v=1.8.2"></script>
-  <script defer src="/static/js/kanban_dnd.js"></script>
+  <link rel="stylesheet" href="{{ asset_url('vendor/tabler-icons/tabler-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/platform.css') }}">
+  <script defer src="{{ asset_url('vendor/js/htmx.min.js') }}"></script>
+  <script defer src="{{ asset_url('vendor/js/alpine.min.js') }}"></script>
+  <script defer src="{{ asset_url('vendor/js/Sortable.min.js') }}"></script>
+  <script defer src="{{ asset_url('js/app_router.js') }}"></script>
+  <script defer src="{{ asset_url('js/kanban_dnd.js') }}"></script>
 </head>
 <body hx-boost="false">
   <div class="app-layout" id="app-layout-root">

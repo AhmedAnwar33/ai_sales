@@ -922,3 +922,12 @@ msgstr "Large (15.5px)"
 
 msgid "footer.developed_by"
 msgstr "Developed by Micro Data"
+
+msgid "db.manager_disabled"
+msgstr "Database Manager is disabled in this environment."
+
+msgid "db.master_password_not_hashed"
+msgstr "Master password (admin_passwd) must be stored as an Argon2id hash in staging/production."
+
+msgid "db.master_password_too_short"
+msgstr "Master password must be at least 8 characters long."

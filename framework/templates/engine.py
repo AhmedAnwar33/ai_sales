@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -30,12 +31,15 @@ class TemplateEngine:
         widget_registry: WidgetRegistry | None = None,
         theme_name: str = "tabler_rtl",
         themes_root: Path | None = None,
+        static_dir: Path | None = None,
     ) -> None:
         self.i18n = i18n
         self.action_registry = action_registry
         self.widget_registry = widget_registry or WidgetRegistry()
         self.theme_name = theme_name
         self.themes_root = themes_root or (_REPO_ROOT / "themes")
+        self.static_dir = (static_dir or (self.themes_root / theme_name / "static")).resolve()
+        self._asset_hash_cache: dict[str, tuple[int, int, str]] = {}
         self._ui_paths: list[Path] = []
         self._prompt_paths: list[Path] = []
 
@@ -102,12 +106,37 @@ class TemplateEngine:
         env.globals["_"] = _t
         env.globals["t"] = _t
         env.globals["action_url"] = _action_url
+        env.globals["asset_url"] = self.asset_url
         env.globals["widget_template"] = _widget_template
         env.globals["tr_label"] = _bilingual
         env.globals["resolve_field_state"] = resolve_field_state
         env.globals["evaluate_field_condition"] = evaluate_field_condition
         env.filters["format_date"] = lambda val, fmt="medium": self.i18n.format_date(val, fmt=fmt)
         env.filters["format_currency"] = lambda val, cur="EGP": self.i18n.format_currency(val, cur)
+
+    def asset_url(self, asset_path: str) -> str:
+        """Return `/static/<path>?v=<sha256[:10]>` with automatic mtime-validated content hashing."""
+        clean = (asset_path or "").strip().lstrip("/")
+        if clean.startswith("static/"):
+            clean = clean[len("static/") :]
+        if not clean:
+            return "/static/"
+        try:
+            candidate = (self.static_dir / clean).resolve()
+            candidate.relative_to(self.static_dir)
+            st = candidate.stat()
+            if not candidate.is_file():
+                return f"/static/{clean}"
+        except (OSError, ValueError):
+            return f"/static/{clean}"
+
+        cached = self._asset_hash_cache.get(clean)
+        if cached and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+            digest = cached[2]
+        else:
+            digest = hashlib.sha256(candidate.read_bytes()).hexdigest()[:10]
+            self._asset_hash_cache[clean] = (st.st_mtime_ns, st.st_size, digest)
+        return f"/static/{clean}?v={digest}"
 
     def add_ui_search_path(self, path: Path) -> None:
         """Append a business module's UI template directory (theme overrides remain higher priority)."""

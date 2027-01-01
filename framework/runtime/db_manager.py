@@ -19,6 +19,8 @@ from urllib.parse import unquote, urlparse
 import psycopg
 from alembic import command as alembic_command
 from psycopg import sql
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
 
 from framework.kernel.errors import AppError
 from framework.runtime.config import Settings, replace_url_db_name
@@ -27,6 +29,20 @@ from framework.runtime.migrations import build_alembic_config
 _VALID_DB_NAME_RE = re.compile(r"^[a-z][a-z0-9_-]{1,50}$")
 _RESERVED_DBS = frozenset({"postgres", "template0", "template1"})
 _PLACEHOLDER_MASTER_PASSWORDS = frozenset({"", "change_me_super_admin_password"})
+_MASTER_PASSWORD_HASHER = PasswordHash((Argon2Hasher(),))
+
+
+def is_master_password_hashed(stored: str) -> bool:
+    """Return True if `admin_passwd` is stored as an Argon2id PHC hash string."""
+    return (stored or "").strip().startswith("$argon2")
+
+
+def hash_master_password(plain_password: str) -> str:
+    """Hash a master `admin_passwd` using Argon2id for safe storage in `aifw.conf` / env."""
+    cleaned = (plain_password or "").strip()
+    if len(cleaned) < 8:
+        raise AppError("db.master_password_too_short", status_code=422)
+    return _MASTER_PASSWORD_HASHER.hash(cleaned)
 
 
 def validate_db_name(db_name: str) -> str:
@@ -45,7 +61,19 @@ def verify_master_password(cfg: Settings, supplied: str) -> None:
     candidate = (supplied or "").strip()
     if not expected or (cfg.is_strict_env and expected in _PLACEHOLDER_MASTER_PASSWORDS):
         raise AppError("db.master_password_not_configured", status_code=403)
-    if not candidate or not hmac.compare_digest(expected, candidate):
+    if not candidate:
+        raise AppError("db.master_password_invalid", status_code=403)
+    if is_master_password_hashed(expected):
+        try:
+            ok = _MASTER_PASSWORD_HASHER.verify(candidate, expected)
+        except Exception:  # noqa: BLE001
+            ok = False
+        if not ok:
+            raise AppError("db.master_password_invalid", status_code=403)
+        return
+    if cfg.is_strict_env:
+        raise AppError("db.master_password_not_hashed", status_code=403)
+    if not hmac.compare_digest(expected, candidate):
         raise AppError("db.master_password_invalid", status_code=403)
 
 

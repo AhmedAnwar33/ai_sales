@@ -16,6 +16,8 @@ _TRUTHY_VALUES = {"true", "yes", "on", "1"}
 
 _DIRECT_INI_KEY_MAP: dict[str, str] = {
     "admin_passwd": "admin_passwd",
+    "list_db": "list_db",
+    "db_manager_enabled": "list_db",
     "app_env": "app_env",
     "http_host": "app_host",
     "http_interface": "app_host",
@@ -48,7 +50,7 @@ _DIRECT_INI_KEY_MAP: dict[str, str] = {
     "scheduler_poll_seconds": "scheduler_poll_seconds",
 }
 
-_BOOL_FIELDS = {"demo_data", "auth_enforce_jwt", "enable_scheduler"}
+_BOOL_FIELDS = {"list_db", "demo_data", "auth_enforce_jwt", "enable_scheduler"}
 _INT_FIELDS = {
     "app_port",
     "auth_login_max_attempts",
@@ -194,6 +196,7 @@ class Settings(BaseSettings):
 
     config_file: str = ""
     admin_passwd: str = ""
+    list_db: bool | None = None
     app_env: str = "development"
     app_host: str = "127.0.0.1"
     app_port: int = 8090
@@ -261,6 +264,13 @@ class Settings(BaseSettings):
         return self.app_env.strip().lower() in {"production", "prod", "staging"}
 
     @property
+    def is_db_manager_enabled(self) -> bool:
+        """Odoo-style `list_db` toggle: disabled by default in staging/production."""
+        if self.list_db is not None:
+            return bool(self.list_db)
+        return not self.is_strict_env
+
+    @property
     def active_db_name(self) -> str:
         return extract_url_db_name(self.database_url)
 
@@ -326,3 +336,14 @@ def validate_runtime_security(cfg: Settings | None = None) -> None:
         val = getattr(active, field_name)
         if "change_me_" in val:
             raise RuntimeError(f"{field_name.upper()} must not use placeholder credentials in staging/production")
+    admin_pw = active.admin_passwd.strip()
+    if admin_pw:
+        if admin_pw == "change_me_super_admin_password" or not admin_pw.startswith("$argon2"):
+            raise RuntimeError(
+                "ADMIN_PASSWD must be stored as an Argon2id hash in staging/production "
+                "(generate one via `aifw hash-master-password`)"
+            )
+    elif active.is_db_manager_enabled:
+        raise RuntimeError(
+            "ADMIN_PASSWD (Argon2id hash) is required when list_db=True in staging/production"
+        )

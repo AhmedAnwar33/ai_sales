@@ -26,6 +26,13 @@ router = APIRouter(tags=["database-manager"])
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def _ensure_db_manager_enabled(request: Request) -> Settings:
+    cfg: Settings = request.app.state.settings
+    if not cfg.is_db_manager_enabled:
+        raise AppError("db.manager_disabled", status_code=404)
+    return cfg
+
+
 async def _run_cli_seed_demo(cfg: Settings, db_name: str) -> tuple[bool, str]:
     env = dict(os.environ)
     env["AIFW_DB_NAME"] = db_name
@@ -87,6 +94,7 @@ async def _render_db_manager(
 
 @router.get("/web/database/manager", response_class=HTMLResponse)
 async def database_manager_page(request: Request) -> HTMLResponse:
+    _ensure_db_manager_enabled(request)
     return await _render_db_manager(request)
 
 
@@ -101,7 +109,7 @@ async def database_manager_create(
     admin_password: str = Form(default="Admin#2026"),
     with_demo: str = Form(default=""),
 ) -> HTMLResponse:
-    cfg: Settings = request.app.state.settings
+    cfg = _ensure_db_manager_enabled(request)
     try:
         verify_master_password(cfg, master_password)
         target_cfg = await asyncio.to_thread(
@@ -151,7 +159,7 @@ async def database_manager_seed_demo(
     master_password: str = Form(default=""),
     db_name: str = Form(default=""),
 ) -> HTMLResponse:
-    cfg: Settings = request.app.state.settings
+    cfg = _ensure_db_manager_enabled(request)
     target_db = (db_name or cfg.active_db_name).strip().lower()
     try:
         verify_master_password(cfg, master_password)
@@ -172,7 +180,7 @@ async def database_manager_backup(
     master_password: str = Form(default=""),
     db_name: str = Form(default=""),
 ) -> HTMLResponse:
-    cfg: Settings = request.app.state.settings
+    cfg = _ensure_db_manager_enabled(request)
     target_db = (db_name or cfg.active_db_name).strip().lower()
     try:
         verify_master_password(cfg, master_password)
@@ -196,7 +204,7 @@ async def database_manager_drop(
     master_password: str = Form(default=""),
     db_name: str = Form(default=""),
 ) -> HTMLResponse:
-    cfg: Settings = request.app.state.settings
+    cfg = _ensure_db_manager_enabled(request)
     try:
         verify_master_password(cfg, master_password)
         await asyncio.to_thread(drop_platform_database, cfg, db_name=db_name)

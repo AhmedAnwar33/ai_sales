@@ -232,8 +232,11 @@ async def workspace_command_palette_items(
         {"title": i18n.gettext("workspace.profile_title", locale=locale), "url": "/app/profile", "icon": "ti-user-circle", "group": "Core"},
         {"title": i18n.gettext("workspace.apps_title", locale=locale), "url": "/app/apps", "icon": "ti-apps", "group": "Core"},
         {"title": i18n.gettext("workspace.settings_title", locale=locale), "url": "/app/settings", "icon": "ti-settings", "group": "Core"},
-        {"title": i18n.gettext("db_mgr.title", locale=locale), "url": "/web/database/manager", "icon": "ti-database", "group": "Admin"},
     ]
+    if request.app.state.settings.is_db_manager_enabled:
+        items.append(
+            {"title": i18n.gettext("db_mgr.title", locale=locale), "url": "/web/database/manager", "icon": "ti-database", "group": "Admin"}
+        )
     seen = {item["url"] for item in items}
 
     menu_registry = getattr(request.app.state, "menu_registry", None)

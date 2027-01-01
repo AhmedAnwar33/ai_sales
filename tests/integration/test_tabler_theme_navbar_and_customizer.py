@@ -29,88 +29,124 @@ async def _bootstrap_user(client: AsyncClient, prefix: str) -> tuple[dict[str, s
     return {"Authorization": f"Bearer {token}"}, token
 
 
-@pytest.mark.asyncio
-async def test_tabler_theme_defaults_server_persistence_ssr_and_isolation() -> None:
+@pytest.mark.integration
+async def test_tabler_theme_defaults_and_ssr_active_nav_guard(migrated_test_db: str) -> None:
+    assert migrated_test_db
     app = create_app()
-    transport = ASGITransport(app=app, raise_app_exceptions=False)
-    async with AsyncClient(transport=transport, base_url="http://testserver") as client:
-        hdr_a, tok_a = await _bootstrap_user(client, "theme-a")
-        hdr_b, _tok_b = await _bootstrap_user(client, "theme-b")
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://testserver") as client:
+            hdr_a, tok_a = await _bootstrap_user(client, "theme-def")
 
-        # 1. Default preferences for a brand-new user MUST be Horizontal Navbar + Sticky + Default width
-        get_a = await client.get("/api/v1/workspace/theme-prefs", headers=hdr_a)
-        assert get_a.status_code == 200, get_a.text
-        prefs_a = get_a.json()["preferences"]
-        assert prefs_a["navLayout"] == "navbar"
-        assert prefs_a["navbarBehavior"] == "sticky"
-        assert prefs_a["containerWidth"] == "default"
-        assert prefs_a["navStyle"] == "attached"
-        assert prefs_a["offcanvasStyle"] == "attached"
-        assert prefs_a["fontSize"] == "medium"
+            get_a = await client.get("/api/v1/workspace/theme-prefs", headers=hdr_a)
+            assert get_a.status_code == 200, get_a.text
+            prefs_a = get_a.json()["preferences"]
+            assert prefs_a["navLayout"] == "navbar"
+            assert prefs_a["navbarBehavior"] == "sticky"
+            assert prefs_a["containerWidth"] == "default"
+            assert prefs_a["navStyle"] == "attached"
+            assert prefs_a["offcanvasStyle"] == "attached"
+            assert prefs_a["fontSize"] == "medium"
 
-        # 2. Full SSR /app render injects default data-nav-layout="navbar", footer credit, and ONLY highlights Dashboard
-        page_default = await client.get("/app", cookies={"aifw_access_token": tok_a})
-        assert page_default.status_code == 200
-        assert 'data-nav-layout="navbar"' in page_default.text
-        assert 'data-theme-font-size="medium"' in page_default.text
-        assert 'data-navbar-behavior="sticky"' in page_default.text
-        assert 'data-pref-key="containerWidth"' in page_default.text
-        assert 'data-pref-key="fontSize"' in page_default.text
-        assert 'data-pref-key="navStyle"' in page_default.text
-        assert 'data-pref-key="offcanvasStyle"' in page_default.text
-        assert "data-save-theme" in page_default.text
-        assert "app-footer" in page_default.text
-        # Active page highlight bug guard: inside #app-nav on /app ONLY Dashboard has aria-current="page"
-        nav_html_default = page_default.text.split('<nav id="app-nav"', 1)[1].split("</nav>", 1)[0]
-        assert nav_html_default.count('aria-current="page"') == 1
+            page_default = await client.get("/app", cookies={"aifw_access_token": tok_a})
+            assert page_default.status_code == 200
+            assert 'data-nav-layout="navbar"' in page_default.text
+            assert 'data-theme-font-size="medium"' in page_default.text
+            assert 'data-navbar-behavior="sticky"' in page_default.text
+            assert 'data-pref-key="containerWidth"' in page_default.text
+            assert 'data-pref-key="fontSize"' in page_default.text
+            assert 'data-pref-key="navStyle"' in page_default.text
+            assert 'data-pref-key="offcanvasStyle"' in page_default.text
+            assert "data-save-theme" in page_default.text
+            assert "app-footer" in page_default.text
+            # Automatic content-hashed static asset URLs (no manual ?v=1.8.2)
+            assert "/static/css/platform.css?v=" in page_default.text
+            assert "?v=1.8.2" not in page_default.text
 
-        # Opening a URL-only menu screen (/app/ai-sales-dashboard) highlights ONLY that item inside #app-nav
-        page_cockpit = await client.get("/app/ai-sales-dashboard", cookies={"aifw_access_token": tok_a})
-        assert page_cockpit.status_code == 200
-        nav_html_cockpit = page_cockpit.text.split('<nav id="app-nav"', 1)[1].split("</nav>", 1)[0]
-        assert nav_html_cockpit.count('aria-current="page"') == 1
-        assert "is-group-active" in nav_html_cockpit
+            nav_html_default = page_default.text.split('<nav id="app-nav"', 1)[1].split("</nav>", 1)[0]
+            assert nav_html_default.count('aria-current="page"') == 1
 
-        # 3. Persist custom Tabler settings to User A's account in PostgreSQL
-        custom_payload = {
-            "colorMode": "dark",
-            "primaryColor": "odoo",
-            "themeBase": "zinc",
-            "radiusMode": "soft",
-            "fontFamily": "system",
-            "fontSize": "small",
-            "sidebarMode": "dark",
-            "navLayout": "sidebar",
-            "containerWidth": "boxed",
-            "navbarBehavior": "default",
-            "navStyle": "floating",
-            "offcanvasStyle": "floating",
-        }
-        put_a = await client.put("/api/v1/workspace/theme-prefs", headers=hdr_a, json=custom_payload)
-        assert put_a.status_code == 200, put_a.text
-        assert put_a.json()["preferences"] == custom_payload
+            page_cockpit = await client.get("/app/ai-sales-dashboard", cookies={"aifw_access_token": tok_a})
+            assert page_cockpit.status_code == 200
+            nav_html_cockpit = page_cockpit.text.split('<nav id="app-nav"', 1)[1].split("</nav>", 1)[0]
+            assert nav_html_cockpit.count('aria-current="page"') == 1
+            assert "is-group-active" in nav_html_cockpit
+    finally:
+        await app.state.engine.dispose()
+        await app.state.admin_engine.dispose()
 
-        # 4. Subsequent SSR /app render for User A immediately reflects server-saved attributes (Zero FOUC)
-        page_saved = await client.get("/app", cookies={"aifw_access_token": tok_a})
-        assert page_saved.status_code == 200
-        assert 'data-nav-layout="sidebar"' in page_saved.text
-        assert 'data-container-width="boxed"' in page_saved.text
-        assert 'data-nav-style="floating"' in page_saved.text
-        assert 'data-offcanvas-style="floating"' in page_saved.text
-        assert 'data-theme-base="zinc"' in page_saved.text
-        assert 'data-theme-font="system"' in page_saved.text
-        assert 'data-theme-font-size="small"' in page_saved.text
 
-        # 5. User B remains completely isolated with default Navbar settings
-        get_b = await client.get("/api/v1/workspace/theme-prefs", headers=hdr_b)
-        assert get_b.status_code == 200
-        assert get_b.json()["preferences"]["navLayout"] == "navbar"
-        assert get_b.json()["preferences"]["containerWidth"] == "default"
+@pytest.mark.integration
+async def test_tabler_theme_server_persistence_and_zero_fouc_ssr(migrated_test_db: str) -> None:
+    assert migrated_test_db
+    app = create_app()
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://testserver") as client:
+            hdr_a, tok_a = await _bootstrap_user(client, "theme-save")
 
-        # 6. Invalid enum values are rejected with 422 Validation Error
-        bad_put = await client.put(
-            "/api/v1/workspace/theme-prefs",
-            headers=hdr_a,
-            json={"navLayout": "invalid_mode"},
-        )
-        assert bad_put.status_code == 422
+            custom_payload = {
+                "colorMode": "dark",
+                "primaryColor": "odoo",
+                "themeBase": "zinc",
+                "radiusMode": "soft",
+                "fontFamily": "system",
+                "fontSize": "small",
+                "sidebarMode": "dark",
+                "navLayout": "sidebar",
+                "containerWidth": "boxed",
+                "navbarBehavior": "default",
+                "navStyle": "floating",
+                "offcanvasStyle": "floating",
+            }
+            put_a = await client.put("/api/v1/workspace/theme-prefs", headers=hdr_a, json=custom_payload)
+            assert put_a.status_code == 200, put_a.text
+            assert put_a.json()["preferences"] == custom_payload
+
+            page_saved = await client.get("/app", cookies={"aifw_access_token": tok_a})
+            assert page_saved.status_code == 200
+            assert 'data-nav-layout="sidebar"' in page_saved.text
+            assert 'data-container-width="boxed"' in page_saved.text
+            assert 'data-nav-style="floating"' in page_saved.text
+            assert 'data-offcanvas-style="floating"' in page_saved.text
+            assert 'data-theme-base="zinc"' in page_saved.text
+            assert 'data-theme-font="system"' in page_saved.text
+            assert 'data-theme-font-size="small"' in page_saved.text
+    finally:
+        await app.state.engine.dispose()
+        await app.state.admin_engine.dispose()
+
+
+@pytest.mark.integration
+async def test_tabler_theme_preferences_isolated_between_users(migrated_test_db: str) -> None:
+    assert migrated_test_db
+    app = create_app()
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://testserver") as client:
+            hdr_a, _tok_a = await _bootstrap_user(client, "theme-iso-a")
+            hdr_b, _tok_b = await _bootstrap_user(client, "theme-iso-b")
+
+            await client.put("/api/v1/workspace/theme-prefs", headers=hdr_a, json={"navLayout": "sidebar", "containerWidth": "boxed"})
+            get_b = await client.get("/api/v1/workspace/theme-prefs", headers=hdr_b)
+            assert get_b.status_code == 200
+            assert get_b.json()["preferences"]["navLayout"] == "navbar"
+            assert get_b.json()["preferences"]["containerWidth"] == "default"
+    finally:
+        await app.state.engine.dispose()
+        await app.state.admin_engine.dispose()
+
+
+@pytest.mark.integration
+async def test_tabler_theme_rejects_invalid_enum_values(migrated_test_db: str) -> None:
+    assert migrated_test_db
+    app = create_app()
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://testserver") as client:
+            hdr_a, _tok_a = await _bootstrap_user(client, "theme-bad")
+            bad_put = await client.put(
+                "/api/v1/workspace/theme-prefs",
+                headers=hdr_a,
+                json={"navLayout": "invalid_mode"},
+            )
+            assert bad_put.status_code == 422
+    finally:
+        await app.state.engine.dispose()
+        await app.state.admin_engine.dispose()
