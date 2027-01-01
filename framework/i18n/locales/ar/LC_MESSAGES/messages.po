@@ -802,3 +802,105 @@ msgstr "حملات الاكتشاف (ICP)"
 
 msgid "odoo.title"
 msgstr "ربط Odoo 19"
+
+msgid "theme.toggle_navigation"
+msgstr "فتح أو إغلاق القائمة"
+
+msgid "theme.customize_subtitle"
+msgstr "تخصيص التخطيط والألوان وحفظها في حسابك"
+
+msgid "theme.nav_layout"
+msgstr "تخطيط التنقل (Layout)"
+
+msgid "theme.nav_layout_hint"
+msgstr "اختر بين الشريط العلوي الأفقي أو الشريط الجانبي."
+
+msgid "theme.layout_navbar"
+msgstr "شريط علوي (Navbar)"
+
+msgid "theme.layout_sidebar"
+msgstr "شريط جانبي (Sidebar)"
+
+msgid "theme.container_width"
+msgstr "عرض الحاوية (Container width)"
+
+msgid "theme.container_width_hint"
+msgstr "يتحكم في عرض محتوى الصفحة على الشاشات الواسعة."
+
+msgid "theme.container_default"
+msgstr "افتراضي"
+
+msgid "theme.container_fluid"
+msgstr "كامل العرض"
+
+msgid "theme.container_boxed"
+msgstr "مؤطّر (Boxed)"
+
+msgid "theme.navbar_behavior"
+msgstr "سلوك الشريط العلوي"
+
+msgid "theme.navbar_behavior_hint"
+msgstr "إبقاء شريط التنقل ظاهراً أثناء التمرير."
+
+msgid "theme.behavior_default"
+msgstr "عادي"
+
+msgid "theme.behavior_sticky"
+msgstr "مثبّت (Sticky)"
+
+msgid "theme.nav_style"
+msgstr "نمط شريط التنقل"
+
+msgid "theme.nav_style_hint"
+msgstr "إلصاق شريط التنقل بالحواف أو جعله عائماً."
+
+msgid "theme.style_attached"
+msgstr "ملتصق"
+
+msgid "theme.style_floating"
+msgstr "عائم"
+
+msgid "theme.offcanvas_style"
+msgstr "نمط الألواح الجانبية (Offcanvas)"
+
+msgid "theme.offcanvas_style_hint"
+msgstr "إلصاق اللوحات والأدراج الجانبية بالحواف أو جعلها عائمة."
+
+msgid "theme.base_color"
+msgstr "درجة الخلفية المحايدة"
+
+msgid "theme.base_slate"
+msgstr "سليت"
+
+msgid "theme.base_gray"
+msgstr "رمادي"
+
+msgid "theme.base_zinc"
+msgstr "زنك"
+
+msgid "theme.base_neutral"
+msgstr "محايد"
+
+msgid "theme.base_stone"
+msgstr "حجري"
+
+msgid "theme.font_family"
+msgstr "عائلة الخط"
+
+msgid "theme.font_cairo"
+msgstr "Cairo"
+
+msgid "theme.font_system"
+msgstr "النظام"
+
+msgid "theme.font_mono"
+msgstr "أحادي"
+
+msgid "theme.save"
+msgstr "حفظ التغييرات"
+
+msgid "theme.saved_title"
+msgstr "تم حفظ المظهر"
+
+msgid "theme.saved_body"
+msgstr "تم حفظ تفضيلات الثيم والتخطيط في حسابك بنجاح."

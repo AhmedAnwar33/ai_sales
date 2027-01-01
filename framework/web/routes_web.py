@@ -17,7 +17,7 @@ from framework.kernel.menus import MenuItem, MenuRegistry
 from framework.runtime.db import tenant_transaction
 from framework.security.models import ApiKey
 from framework.security.rate_limit import parse_trusted_proxies, resolve_client_ip
-from framework.security.service import AuthService
+from framework.security.service import DEFAULT_UI_PREFS, AuthService
 from framework.templates.engine import TemplateEngine
 from framework.web.auth_deps import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
 from framework.web.middleware import LANG_COOKIE_NAME
@@ -199,11 +199,19 @@ async def _render_dual_mode(
     user_orgs = await auth_service.list_user_organizations(ctx.user_id)
     menu_tree = menu_registry.build_tree(registry) if menu_registry is not None else []
 
+    htmx_req = _is_htmx(request)
+    theme_prefs = (
+        dict(DEFAULT_UI_PREFS)
+        if htmx_req
+        else await auth_service.get_user_ui_preferences(ctx.user_id)
+    )
+
     context: dict[str, Any] = {
         "locale": getattr(request.state, "locale", "ar"),
         "dir": getattr(request.state, "dir", "rtl"),
         "ctx": ctx,
         "user_orgs": user_orgs,
+        "theme_prefs": theme_prefs,
         "page_title": page_title,
         "active_slug": active_slug,
         "nav_actions": registry.list_actions(),
@@ -216,7 +224,6 @@ async def _render_dual_mode(
     if extra_context:
         context.update(extra_context)
 
-    htmx_req = _is_htmx(request)
     template_name = "partials/content_shell.html" if htmx_req else "base.html"
     html = templates.render_ui(template_name, context)
     headers = {"Vary": "HX-Request, Accept-Language"}

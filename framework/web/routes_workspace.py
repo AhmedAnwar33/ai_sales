@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
@@ -38,6 +38,20 @@ class CopilotAskPayload(BaseModel):
 class _CopilotReplySchema(BaseModel):
     answer: str
     suggested_actions: list[str] = Field(default_factory=list)
+
+
+class ThemePrefsPayload(BaseModel):
+    colorMode: Literal["light", "dark", "auto"] = "auto"
+    primaryColor: Literal["blue", "odoo", "emerald", "indigo", "teal", "orange", "rose"] = "blue"
+    themeBase: Literal["slate", "gray", "zinc", "neutral", "stone"] = "slate"
+    radiusMode: Literal["sharp", "default", "soft"] = "default"
+    fontFamily: Literal["cairo", "system", "mono"] = "cairo"
+    sidebarMode: Literal["light", "dark"] = "light"
+    navLayout: Literal["navbar", "sidebar"] = "navbar"
+    containerWidth: Literal["default", "fluid", "boxed"] = "default"
+    navbarBehavior: Literal["default", "sticky"] = "sticky"
+    navStyle: Literal["attached", "floating"] = "attached"
+    offcanvasStyle: Literal["attached", "floating"] = "attached"
 
 
 @router.get("/app/profile")
@@ -390,3 +404,26 @@ async def record_aware_ai_copilot(
         "answer": answer,
         "suggested_actions": suggested_actions,
     }
+
+
+@router.get("/api/v1/workspace/theme-prefs")
+async def get_workspace_theme_prefs(
+    request: Request,
+    ctx: OrgContext = Depends(get_current_org_context),
+) -> dict[str, Any]:
+    """Return the signed-in user's server-saved UI/Theme preferences."""
+    prefs = await request.app.state.auth_service.get_user_ui_preferences(ctx.user_id)
+    return {"preferences": prefs}
+
+
+@router.put("/api/v1/workspace/theme-prefs")
+async def update_workspace_theme_prefs(
+    payload: ThemePrefsPayload,
+    request: Request,
+    ctx: OrgContext = Depends(get_current_org_context),
+) -> dict[str, Any]:
+    """Persist the signed-in user's Tabler UI/Theme preferences in PostgreSQL (`users.ui_preferences_json`)."""
+    saved = await request.app.state.auth_service.update_user_ui_preferences(
+        ctx.user_id, payload.model_dump()
+    )
+    return {"status": "saved", "preferences": saved}

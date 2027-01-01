@@ -802,3 +802,105 @@ msgstr "Discovery Campaigns (ICP)"
 
 msgid "odoo.title"
 msgstr "Odoo 19 Connector"
+
+msgid "theme.toggle_navigation"
+msgstr "Toggle navigation"
+
+msgid "theme.customize_subtitle"
+msgstr "Customize layout & theme and save to your account"
+
+msgid "theme.nav_layout"
+msgstr "Navigation layout"
+
+msgid "theme.nav_layout_hint"
+msgstr "Switch between horizontal top Navbar and vertical Sidebar."
+
+msgid "theme.layout_navbar"
+msgstr "Navbar"
+
+msgid "theme.layout_sidebar"
+msgstr "Sidebar"
+
+msgid "theme.container_width"
+msgstr "Container width"
+
+msgid "theme.container_width_hint"
+msgstr "How wide the page content runs."
+
+msgid "theme.container_default"
+msgstr "Default"
+
+msgid "theme.container_fluid"
+msgstr "Fluid"
+
+msgid "theme.container_boxed"
+msgstr "Boxed"
+
+msgid "theme.navbar_behavior"
+msgstr "Navbar behavior"
+
+msgid "theme.navbar_behavior_hint"
+msgstr "Keep the navbar visible while scrolling."
+
+msgid "theme.behavior_default"
+msgstr "Default"
+
+msgid "theme.behavior_sticky"
+msgstr "Sticky"
+
+msgid "theme.nav_style"
+msgstr "Navigation style"
+
+msgid "theme.nav_style_hint"
+msgstr "Attach the navigation to the edges, or let it float."
+
+msgid "theme.style_attached"
+msgstr "Attached"
+
+msgid "theme.style_floating"
+msgstr "Floating"
+
+msgid "theme.offcanvas_style"
+msgstr "Offcanvas style"
+
+msgid "theme.offcanvas_style_hint"
+msgstr "Attach side panels to the edges, or let them float."
+
+msgid "theme.base_color"
+msgstr "Theme base"
+
+msgid "theme.base_slate"
+msgstr "Slate"
+
+msgid "theme.base_gray"
+msgstr "Gray"
+
+msgid "theme.base_zinc"
+msgstr "Zinc"
+
+msgid "theme.base_neutral"
+msgstr "Neutral"
+
+msgid "theme.base_stone"
+msgstr "Stone"
+
+msgid "theme.font_family"
+msgstr "Font family"
+
+msgid "theme.font_cairo"
+msgstr "Cairo"
+
+msgid "theme.font_system"
+msgstr "System"
+
+msgid "theme.font_mono"
+msgstr "Mono"
+
+msgid "theme.save"
+msgstr "Save"
+
+msgid "theme.saved_title"
+msgstr "Theme saved"
+
+msgid "theme.saved_body"
+msgstr "Your theme and layout preferences were saved to your account."

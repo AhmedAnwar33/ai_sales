@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="{{ locale }}" dir="{{ dir }}" data-bs-theme="light" data-theme-primary="blue" data-theme-radius="default" data-sidebar-mode="light">
+{% set tp = theme_prefs or {} %}
+<html lang="{{ locale }}" dir="{{ dir }}" data-bs-theme="{{ tp.get('colorMode', 'auto') if tp.get('colorMode', 'auto') != 'auto' else 'light' }}" data-theme-primary="{{ tp.get('primaryColor', 'blue') }}" data-theme-base="{{ tp.get('themeBase', 'slate') }}" data-theme-radius="{{ tp.get('radiusMode', 'default') }}" data-theme-font="{{ tp.get('fontFamily', 'cairo') }}" data-sidebar-mode="{{ tp.get('sidebarMode', 'light') }}" data-nav-layout="{{ tp.get('navLayout', 'navbar') }}" data-container-width="{{ tp.get('containerWidth', 'default') }}" data-navbar-behavior="{{ tp.get('navbarBehavior', 'sticky') }}" data-nav-style="{{ tp.get('navStyle', 'attached') }}" data-offcanvas-style="{{ tp.get('offcanvasStyle', 'attached') }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,16 +8,45 @@
   <script>
     (function () {
       try {
+        var serverPrefs = {{ tp | tojson }};
+        window.__AIFW_SERVER_THEME_PREFS__ = serverPrefs || null;
         var raw = localStorage.getItem("aifw_theme_prefs_v1");
-        var p = raw ? JSON.parse(raw) : {};
+        var localPrefs = raw ? JSON.parse(raw) : {};
+        var p = Object.assign(
+          {
+            colorMode: "auto",
+            primaryColor: "blue",
+            themeBase: "slate",
+            radiusMode: "default",
+            fontFamily: "cairo",
+            sidebarMode: "light",
+            navLayout: "navbar",
+            containerWidth: "default",
+            navbarBehavior: "sticky",
+            navStyle: "attached",
+            offcanvasStyle: "attached"
+          },
+          localPrefs,
+          serverPrefs || {}
+        );
+        if (serverPrefs && Object.keys(serverPrefs).length > 0) {
+          localStorage.setItem("aifw_theme_prefs_v1", JSON.stringify(p));
+        }
         var mode = p.colorMode || "auto";
         var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
         var resolved = mode === "auto" ? (sysDark ? "dark" : "light") : mode;
         var root = document.documentElement;
         root.setAttribute("data-bs-theme", resolved);
         root.setAttribute("data-theme-primary", p.primaryColor || "blue");
+        root.setAttribute("data-theme-base", p.themeBase || "slate");
         root.setAttribute("data-theme-radius", p.radiusMode || "default");
+        root.setAttribute("data-theme-font", p.fontFamily || "cairo");
         root.setAttribute("data-sidebar-mode", p.sidebarMode || "light");
+        root.setAttribute("data-nav-layout", p.navLayout || "navbar");
+        root.setAttribute("data-container-width", p.containerWidth || "default");
+        root.setAttribute("data-navbar-behavior", p.navbarBehavior || "sticky");
+        root.setAttribute("data-nav-style", p.navStyle || "attached");
+        root.setAttribute("data-offcanvas-style", p.offcanvasStyle || "attached");
         var meta = document.querySelector('meta[name="color-scheme"]');
         if (meta) meta.setAttribute("content", mode === "auto" ? "light dark" : resolved);
       } catch (e) {}
@@ -32,77 +62,100 @@
   <script defer src="/static/js/kanban_dnd.js"></script>
 </head>
 <body hx-boost="false">
-  <div class="app-layout">
-    <aside class="app-sidebar">
-      <a class="brand-link" href="/app" hx-get="/app" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
-        <span class="brand-badge"><i class="ti ti-sparkles" aria-hidden="true"></i></span>
-        <span>{{ _('app.title') }}</span>
-      </a>
-      {% include "partials/nav_menu.html" %}
-      <div class="sidebar-footer">
-        <span class="status-pill">
-          <span class="status-dot-live" aria-hidden="true"></span>
-          <span>{{ _('theme.server_online') }}</span>
-        </span>
-        <span style="font-weight:700">{{ ctx.role if ctx else '' }}</span>
+  <div class="app-layout" id="app-layout-root">
+    <aside class="app-sidebar" id="app-nav-shell">
+      <div class="nav-shell-inner">
+        <a class="brand-link sidebar-brand" href="/app" hx-get="/app" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+          <span class="brand-badge"><i class="ti ti-sparkles" aria-hidden="true"></i></span>
+          <span>{{ _('app.title') }}</span>
+        </a>
+        {% include "partials/nav_menu.html" %}
+        <div class="sidebar-footer">
+          <span class="status-pill">
+            <span class="status-dot-live" aria-hidden="true"></span>
+            <span>{{ _('theme.server_online') }}</span>
+          </span>
+          <span style="font-weight:700">{{ ctx.role if ctx else '' }}</span>
+        </div>
       </div>
     </aside>
 
     <div class="app-shell">
       <header class="app-topbar">
-        {% include "partials/breadcrumbs.html" %}
-        <div class="topbar-controls">
-          {% if user_orgs and user_orgs | length > 0 %}
-          <form method="post" action="/switch-org" style="margin:0;display:inline-flex;align-items:center;gap:0.35rem">
-            <input type="hidden" name="next" value="{{ current_url }}">
-            <i class="ti ti-building" aria-hidden="true" style="color:var(--accent)"></i>
-            <select
-              name="org_id"
-              aria-label="{{ _('ui.current_org') }}"
-              class="input"
-              style="padding:0.36rem 0.65rem;font-size:0.85rem;font-weight:600"
-              onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"
+        <div class="topbar-inner">
+          <div class="topbar-start">
+            <button
+              type="button"
+              class="btn navbar-mobile-toggle"
+              data-toggle-mobile-nav
+              aria-controls="app-nav-shell"
+              aria-expanded="false"
+              aria-label="{{ _('theme.toggle_navigation') }}"
             >
-              {% for uorg in user_orgs %}
-              <option value="{{ uorg.org_id }}" {% if ctx and uorg.org_id == (ctx.org_id | string) %}selected{% endif %}>
-                {{ uorg.name }} ({{ uorg.role }})
-              </option>
-              {% endfor %}
-            </select>
-          </form>
-          {% endif %}
-          <button type="button" class="btn" onclick="window.dispatchEvent(new CustomEvent('open-command-palette'))" title="Ctrl+K">
-            <i class="ti ti-search" aria-hidden="true"></i>
-            <span style="font-size:0.78rem;opacity:0.8">Ctrl+K</span>
-          </button>
-          <button type="button" class="btn" onclick="window.dispatchEvent(new CustomEvent('open-ai-copilot'))">
-            <i class="ti ti-sparkles" aria-hidden="true" style="color:var(--accent)"></i>
-            <span>{{ _('copilot.button') }}</span>
-          </button>
-          {% include "partials/notification_bell.html" %}
-          <a class="btn" href="/app/profile" hx-get="/app/profile" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true" title="{{ _('workspace.profile_title') }}">
-            <i class="ti ti-user-circle" aria-hidden="true"></i>
-          </a>
-          <button type="button" class="btn" data-open-theme-drawer aria-haspopup="dialog">
-            <i class="ti ti-palette" aria-hidden="true"></i>
-            <span>{{ _('theme.customize') }}</span>
-          </button>
-          <div class="lang-switch" role="group" aria-label="{{ _('ui.language') }}">
-            <a href="/set-lang/ar?next={{ current_url | urlencode }}" {% if locale == 'ar' %}aria-current="true"{% endif %}>العربية</a>
-            <a href="/set-lang/en?next={{ current_url | urlencode }}" {% if locale == 'en' %}aria-current="true"{% endif %}>English</a>
-          </div>
-          {% if ctx and ctx.is_superadmin %}
-          <a class="btn" href="/admin">
-            <i class="ti ti-shield-lock" aria-hidden="true"></i>
-            <span>{{ _('nav.admin_panel') }}</span>
-          </a>
-          {% endif %}
-          <form method="post" action="/auth/logout" style="margin:0">
-            <button type="submit" class="btn">
-              <i class="ti ti-logout" aria-hidden="true"></i>
-              <span>{{ _('nav.logout') }}</span>
+              <i class="ti ti-menu-2" aria-hidden="true"></i>
             </button>
-          </form>
+            <a class="brand-link topbar-brand" href="/app" hx-get="/app" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+              <span class="brand-badge"><i class="ti ti-sparkles" aria-hidden="true"></i></span>
+              <span>{{ _('app.title') }}</span>
+            </a>
+            <div class="topbar-breadcrumbs-wrap">
+              {% include "partials/breadcrumbs.html" %}
+            </div>
+          </div>
+
+          <div class="topbar-controls">
+            {% if user_orgs and user_orgs | length > 0 %}
+            <form method="post" action="/switch-org" style="margin:0;display:inline-flex;align-items:center;gap:0.35rem">
+              <input type="hidden" name="next" value="{{ current_url }}">
+              <i class="ti ti-building" aria-hidden="true" style="color:var(--accent)"></i>
+              <select
+                name="org_id"
+                aria-label="{{ _('ui.current_org') }}"
+                class="input"
+                style="padding:0.36rem 0.65rem;font-size:0.85rem;font-weight:600"
+                onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"
+              >
+                {% for uorg in user_orgs %}
+                <option value="{{ uorg.org_id }}" {% if ctx and uorg.org_id == (ctx.org_id | string) %}selected{% endif %}>
+                  {{ uorg.name }} ({{ uorg.role }})
+                </option>
+                {% endfor %}
+              </select>
+            </form>
+            {% endif %}
+            <button type="button" class="btn" onclick="window.dispatchEvent(new CustomEvent('open-command-palette'))" title="Ctrl+K">
+              <i class="ti ti-search" aria-hidden="true"></i>
+              <span style="font-size:0.78rem;opacity:0.8">Ctrl+K</span>
+            </button>
+            <button type="button" class="btn" onclick="window.dispatchEvent(new CustomEvent('open-ai-copilot'))">
+              <i class="ti ti-sparkles" aria-hidden="true" style="color:var(--accent)"></i>
+              <span>{{ _('copilot.button') }}</span>
+            </button>
+            {% include "partials/notification_bell.html" %}
+            <a class="btn" href="/app/profile" hx-get="/app/profile" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true" title="{{ _('workspace.profile_title') }}">
+              <i class="ti ti-user-circle" aria-hidden="true"></i>
+            </a>
+            <button type="button" class="btn" data-open-theme-drawer aria-haspopup="dialog">
+              <i class="ti ti-palette" aria-hidden="true"></i>
+              <span>{{ _('theme.customize') }}</span>
+            </button>
+            <div class="lang-switch" role="group" aria-label="{{ _('ui.language') }}">
+              <a href="/set-lang/ar?next={{ current_url | urlencode }}" {% if locale == 'ar' %}aria-current="true"{% endif %}>العربية</a>
+              <a href="/set-lang/en?next={{ current_url | urlencode }}" {% if locale == 'en' %}aria-current="true"{% endif %}>English</a>
+            </div>
+            {% if ctx and ctx.is_superadmin %}
+            <a class="btn" href="/admin">
+              <i class="ti ti-shield-lock" aria-hidden="true"></i>
+              <span>{{ _('nav.admin_panel') }}</span>
+            </a>
+            {% endif %}
+            <form method="post" action="/auth/logout" style="margin:0">
+              <button type="submit" class="btn">
+                <i class="ti ti-logout" aria-hidden="true"></i>
+                <span>{{ _('nav.logout') }}</span>
+              </button>
+            </form>
+          </div>
         </div>
       </header>
 

@@ -38,6 +38,47 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+DEFAULT_UI_PREFS: dict[str, str] = {
+    "colorMode": "auto",
+    "primaryColor": "blue",
+    "themeBase": "slate",
+    "radiusMode": "default",
+    "fontFamily": "cairo",
+    "sidebarMode": "light",
+    "navLayout": "navbar",
+    "containerWidth": "default",
+    "navbarBehavior": "sticky",
+    "navStyle": "attached",
+    "offcanvasStyle": "attached",
+}
+
+ALLOWED_UI_PREF_VALUES: dict[str, frozenset[str]] = {
+    "colorMode": frozenset({"light", "dark", "auto"}),
+    "primaryColor": frozenset({"blue", "odoo", "emerald", "indigo", "teal", "orange", "rose"}),
+    "themeBase": frozenset({"slate", "gray", "zinc", "neutral", "stone"}),
+    "radiusMode": frozenset({"sharp", "default", "soft"}),
+    "fontFamily": frozenset({"cairo", "system", "mono"}),
+    "sidebarMode": frozenset({"light", "dark"}),
+    "navLayout": frozenset({"navbar", "sidebar"}),
+    "containerWidth": frozenset({"default", "fluid", "boxed"}),
+    "navbarBehavior": frozenset({"default", "sticky"}),
+    "navStyle": frozenset({"attached", "floating"}),
+    "offcanvasStyle": frozenset({"attached", "floating"}),
+}
+
+
+def sanitize_ui_preferences(raw: dict[str, Any] | None) -> dict[str, str]:
+    """Merge stored/incoming UI theme prefs with safe defaults, filtering strictly by allowlist."""
+    merged = dict(DEFAULT_UI_PREFS)
+    if not isinstance(raw, dict):
+        return merged
+    for key, allowed in ALLOWED_UI_PREF_VALUES.items():
+        val = raw.get(key)
+        if isinstance(val, str) and val in allowed:
+            merged[key] = val
+    return merged
+
+
 class AuthService:
     """Pure multi-tenant Auth, Rotating Refresh, Scoped API Keys, Vault & Audit service."""
 
@@ -823,3 +864,19 @@ class AuthService:
             }
             for r in rows
         ]
+
+    async def get_user_ui_preferences(self, user_id: UUID) -> dict[str, str]:
+        async with unscoped_transaction(self._sf) as session:
+            stored = (
+                await session.execute(select(User.ui_preferences_json).where(User.id == user_id))
+            ).scalar_one_or_none()
+        return sanitize_ui_preferences(stored)
+
+    async def update_user_ui_preferences(self, user_id: UUID, prefs: dict[str, Any]) -> dict[str, str]:
+        sanitized = sanitize_ui_preferences(prefs)
+        async with unscoped_transaction(self._sf) as session:
+            user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+            if user is None:
+                raise AppError("auth.user_not_found", status_code=404)
+            user.ui_preferences_json = sanitized
+        return sanitized

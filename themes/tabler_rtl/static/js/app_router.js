@@ -3,14 +3,25 @@
   const DEFAULT_PREFS = {
     colorMode: "auto",
     primaryColor: "blue",
+    themeBase: "slate",
     radiusMode: "default",
+    fontFamily: "cairo",
     sidebarMode: "light",
+    navLayout: "navbar",
+    containerWidth: "default",
+    navbarBehavior: "sticky",
+    navStyle: "attached",
+    offcanvasStyle: "attached",
   };
+  let savedSnapshot = null;
+  let draftPrefs = null;
 
   function readPrefs() {
     try {
+      const serverPrefs = window.__AIFW_SERVER_THEME_PREFS__ || null;
       const raw = localStorage.getItem(PREFS_KEY);
-      return raw ? { ...DEFAULT_PREFS, ...JSON.parse(raw) } : { ...DEFAULT_PREFS };
+      const localPrefs = raw ? JSON.parse(raw) : {};
+      return { ...DEFAULT_PREFS, ...localPrefs, ...(serverPrefs || {}) };
     } catch (_err) {
       return { ...DEFAULT_PREFS };
     }
@@ -19,25 +30,60 @@
   function savePrefs(prefs) {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      window.__AIFW_SERVER_THEME_PREFS__ = { ...prefs };
     } catch (_err) {
       // Ignore private-mode storage errors while still applying UI state
     }
   }
 
+  async function persistPrefsToServer(prefs) {
+    try {
+      const csrf = getCsrfToken();
+      const resp = await fetch("/api/v1/workspace/theme-prefs", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+        },
+        body: JSON.stringify(prefs),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && data.preferences) {
+          savePrefs(data.preferences);
+          return data.preferences;
+        }
+      }
+    } catch (_err) {
+      // Keep localStorage saved even when offline or unauthenticated
+    }
+    return prefs;
+  }
+
   function applyTheme(prefs) {
+    const merged = { ...DEFAULT_PREFS, ...(prefs || {}) };
     const sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const resolved = prefs.colorMode === "auto" ? (sysDark ? "dark" : "light") : prefs.colorMode;
+    const resolved = merged.colorMode === "auto" ? (sysDark ? "dark" : "light") : merged.colorMode;
     const root = document.documentElement;
     root.setAttribute("data-bs-theme", resolved);
-    root.setAttribute("data-theme-primary", prefs.primaryColor);
-    root.setAttribute("data-theme-radius", prefs.radiusMode);
-    root.setAttribute("data-sidebar-mode", prefs.sidebarMode);
+    root.setAttribute("data-theme-primary", merged.primaryColor);
+    root.setAttribute("data-theme-base", merged.themeBase);
+    root.setAttribute("data-theme-radius", merged.radiusMode);
+    root.setAttribute("data-theme-font", merged.fontFamily);
+    root.setAttribute("data-sidebar-mode", merged.sidebarMode);
+    root.setAttribute("data-nav-layout", merged.navLayout);
+    root.setAttribute("data-container-width", merged.containerWidth);
+    root.setAttribute("data-navbar-behavior", merged.navbarBehavior);
+    root.setAttribute("data-nav-style", merged.navStyle);
+    root.setAttribute("data-offcanvas-style", merged.offcanvasStyle);
 
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) {
-      meta.setAttribute("content", prefs.colorMode === "auto" ? "light dark" : resolved);
+      meta.setAttribute("content", merged.colorMode === "auto" ? "light dark" : resolved);
     }
-    syncDrawerButtons(prefs);
+    syncDrawerButtons(merged);
+    window.dispatchEvent(new CustomEvent("aifw:layout-changed", { detail: merged }));
   }
 
   function syncDrawerButtons(prefs) {
@@ -243,15 +289,30 @@
     });
   }
 
-  // Reset returnValue on close per Modern Web Guidance
+  // Reset returnValue on close & revert unsaved theme preview if user dismissed without Save
   document.querySelectorAll("dialog").forEach((dlg) => {
     dlg.addEventListener("close", () => {
+      if (dlg.id === "aifw-theme-drawer" && savedSnapshot) {
+        applyTheme(savedSnapshot);
+        savedSnapshot = null;
+        draftPrefs = null;
+      }
       dlg.returnValue = "";
     });
   });
 
-  // Delegated click handlers (theme customizer, drawer opener, show password)
+  // Delegated click handlers (theme customizer, drawer opener, mobile nav toggle, show password)
   document.addEventListener("click", (event) => {
+    const mobileNavBtn = event.target.closest("[data-toggle-mobile-nav]");
+    if (mobileNavBtn) {
+      const navShell = document.getElementById("app-nav-shell");
+      if (navShell) {
+        const isOpen = navShell.classList.toggle("is-mobile-open");
+        mobileNavBtn.setAttribute("aria-expanded", String(isOpen));
+      }
+      return;
+    }
+
     const togglePwd = event.target.closest("[data-toggle-password]");
     if (togglePwd) {
       const input = document.getElementById(togglePwd.getAttribute("data-toggle-password") || "");
@@ -266,22 +327,48 @@
     const openDrawerBtn = event.target.closest("[data-open-theme-drawer]");
     if (openDrawerBtn) {
       const drawer = document.getElementById("aifw-theme-drawer");
-      if (drawer && !drawer.open) drawer.showModal();
+      if (drawer && !drawer.open) {
+        savedSnapshot = readPrefs();
+        draftPrefs = { ...savedSnapshot };
+        syncDrawerButtons(draftPrefs);
+        drawer.showModal();
+      }
       return;
     }
 
     const prefBtn = event.target.closest("[data-pref-key]");
     if (prefBtn) {
-      const prefs = readPrefs();
-      prefs[prefBtn.getAttribute("data-pref-key")] = prefBtn.getAttribute("data-pref-val");
-      savePrefs(prefs);
-      applyTheme(prefs);
+      if (!draftPrefs) draftPrefs = readPrefs();
+      draftPrefs[prefBtn.getAttribute("data-pref-key")] = prefBtn.getAttribute("data-pref-val");
+      applyTheme(draftPrefs);
+      return;
+    }
+
+    const saveBtn = event.target.closest("[data-save-theme]");
+    if (saveBtn) {
+      const toSave = { ...(draftPrefs || readPrefs()) };
+      savedSnapshot = null;
+      draftPrefs = null;
+      savePrefs(toSave);
+      applyTheme(toSave);
+      persistPrefsToServer(toSave);
+      const drawer = document.getElementById("aifw-theme-drawer");
+      if (drawer && drawer.open) drawer.close();
+      notifyToast(
+        saveBtn.getAttribute("data-saved-title") || "Saved",
+        saveBtn.getAttribute("data-saved-body") || "",
+        "success"
+      );
       return;
     }
 
     if (event.target.closest("[data-reset-theme]")) {
-      savePrefs(DEFAULT_PREFS);
-      applyTheme(DEFAULT_PREFS);
+      const resetCopy = { ...DEFAULT_PREFS };
+      savedSnapshot = null;
+      draftPrefs = { ...resetCopy };
+      savePrefs(resetCopy);
+      applyTheme(resetCopy);
+      persistPrefsToServer(resetCopy);
     }
   });
 

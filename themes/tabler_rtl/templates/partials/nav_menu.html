@@ -2,15 +2,29 @@
   <ul class="nav-list">
     {% for group in menu_tree %}
     {% if group.children %}
-    <li class="nav-group" x-data="{ open: true }">
-      <button type="button" class="nav-group-toggle" @click="open = !open" :aria-expanded="open ? 'true' : 'false'">
+    <li
+      class="nav-group"
+      x-data="{
+        isNavbar() { return document.documentElement.getAttribute('data-nav-layout') === 'navbar'; },
+        open: document.documentElement.getAttribute('data-nav-layout') !== 'navbar'
+      }"
+      @aifw:layout-changed.window="open = ($event.detail && $event.detail.navLayout !== 'navbar')"
+      @click.outside="if (isNavbar()) open = false"
+      @keydown.escape.window="if (isNavbar()) open = false"
+    >
+      <button
+        type="button"
+        class="nav-group-toggle"
+        @click="open = !open"
+        :aria-expanded="open ? 'true' : 'false'"
+      >
         <span style="display:inline-flex;align-items:center;gap:0.45rem">
           <i class="ti {{ group.icon }}" aria-hidden="true"></i>
           <span>{{ tr_label(group.label, group.label_en) }}</span>
         </span>
-        <i class="ti" :class="open ? 'ti-chevron-down' : 'ti-chevron-left'" aria-hidden="true" style="font-size:0.85rem;opacity:0.7"></i>
+        <i class="ti nav-chevron" :class="open ? 'ti-chevron-down' : 'ti-chevron-left'" aria-hidden="true" style="font-size:0.85rem;opacity:0.7"></i>
       </button>
-      <ul class="nav-sublist" x-show="open">
+      <ul class="nav-sublist" x-show="open" x-cloak>
         {% for child in group.children %}
         <li>
           <a
@@ -20,6 +34,7 @@
             hx-target="#app-main"
             hx-swap="outerHTML"
             hx-push-url="true"
+            @click="if (isNavbar()) open = false"
             {% if active_slug == child.slug %}aria-current="page"{% endif %}
           >
             <i class="ti {{ child.icon or 'ti-box' }}" aria-hidden="true"></i>

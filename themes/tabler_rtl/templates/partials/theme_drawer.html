@@ -1,8 +1,11 @@
 <dialog id="aifw-theme-drawer" class="aifw-drawer-dialog" closedby="any" aria-labelledby="theme-drawer-title">
-  <div class="wizard-header">
+  <div class="wizard-header drawer-header-sticky">
     <div class="wizard-title-wrap">
       <span class="brand-badge" style="inline-size:1.9rem;block-size:1.9rem"><i class="ti ti-palette" aria-hidden="true"></i></span>
-      <h1 id="theme-drawer-title" style="margin:0;font-size:1.05rem">{{ _('theme.customize') }}</h1>
+      <div>
+        <h1 id="theme-drawer-title" style="margin:0;font-size:1.05rem">{{ _('theme.customize') }}</h1>
+        <p style="margin:0;font-size:0.76rem;color:var(--text-muted)">{{ _('theme.customize_subtitle') }}</p>
+      </div>
     </div>
     <form method="dialog" style="margin:0">
       <button type="submit" class="btn" aria-label="Close" style="padding:0.35rem 0.55rem">
@@ -11,58 +14,233 @@
     </form>
   </div>
 
-  <div class="drawer-section">
-    <h2>{{ _('theme.color_mode') }}</h2>
-    <div class="option-row">
-      <button type="button" class="choice-btn" data-pref-key="colorMode" data-pref-val="light" aria-pressed="false">
-        <i class="ti ti-sun" aria-hidden="true"></i>
-        <span>{{ _('theme.mode_light') }}</span>
-      </button>
-      <button type="button" class="choice-btn" data-pref-key="colorMode" data-pref-val="dark" aria-pressed="false">
-        <i class="ti ti-moon" aria-hidden="true"></i>
-        <span>{{ _('theme.mode_dark') }}</span>
-      </button>
-      <button type="button" class="choice-btn" data-pref-key="colorMode" data-pref-val="auto" aria-pressed="true">
-        <i class="ti ti-device-desktop" aria-hidden="true"></i>
-        <span>{{ _('theme.mode_auto') }}</span>
-      </button>
+  <div class="drawer-scroll-body">
+    <div class="drawer-section">
+      <h2>{{ _('theme.nav_layout') }}</h2>
+      <p class="drawer-hint">{{ _('theme.nav_layout_hint') }}</p>
+      <div class="thumb-grid two-col">
+        <button type="button" class="layout-thumb-card" data-pref-key="navLayout" data-pref-val="navbar" aria-pressed="true">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 88 56" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="52" rx="5" fill="var(--bg-page)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="4" y="4" width="80" height="10" rx="3" fill="var(--accent)"/>
+            <circle cx="11" cy="9" r="2.2" fill="#fff"/>
+            <rect x="17" y="7.5" width="12" height="3" rx="1.5" fill="rgba(255,255,255,0.75)"/>
+            <rect x="4" y="16" width="80" height="7" rx="2" fill="var(--bg-surface-alt)"/>
+            <rect x="10" y="27" width="68" height="22" rx="3" fill="var(--bg-surface)"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.layout_navbar') }}</span>
+        </button>
+
+        <button type="button" class="layout-thumb-card" data-pref-key="navLayout" data-pref-val="sidebar" aria-pressed="false">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 88 56" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="52" rx="5" fill="var(--bg-page)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="4" y="4" width="22" height="48" rx="3" fill="var(--accent)"/>
+            <rect x="8" y="11" width="14" height="3" rx="1.5" fill="rgba(255,255,255,0.85)"/>
+            <rect x="8" y="18" width="11" height="2.5" rx="1.2" fill="rgba(255,255,255,0.55)"/>
+            <rect x="8" y="24" width="13" height="2.5" rx="1.2" fill="rgba(255,255,255,0.55)"/>
+            <rect x="30" y="6" width="52" height="9" rx="2" fill="var(--bg-surface-alt)"/>
+            <rect x="30" y="19" width="52" height="31" rx="3" fill="var(--bg-surface)"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.layout_sidebar') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h2>{{ _('theme.container_width') }}</h2>
+      <p class="drawer-hint">{{ _('theme.container_width_hint') }}</p>
+      <div class="thumb-grid three-col">
+        <button type="button" class="layout-thumb-card" data-pref-key="containerWidth" data-pref-val="default" aria-pressed="true">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 64 46" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="60" height="42" rx="4" fill="var(--bg-page)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="11" y="9" width="42" height="28" rx="3" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.5"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.container_default') }}</span>
+        </button>
+
+        <button type="button" class="layout-thumb-card" data-pref-key="containerWidth" data-pref-val="fluid" aria-pressed="false">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 64 46" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="60" height="42" rx="4" fill="var(--bg-page)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="5" y="9" width="54" height="28" rx="3" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.5"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.container_fluid') }}</span>
+        </button>
+
+        <button type="button" class="layout-thumb-card" data-pref-key="containerWidth" data-pref-val="boxed" aria-pressed="false">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 64 46" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="60" height="42" rx="4" fill="var(--bg-surface-alt)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="10" y="4" width="44" height="38" rx="3" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="1.8"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.container_boxed') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h2>{{ _('theme.navbar_behavior') }}</h2>
+      <p class="drawer-hint">{{ _('theme.navbar_behavior_hint') }}</p>
+      <div class="thumb-grid two-col">
+        <button type="button" class="layout-thumb-card" data-pref-key="navbarBehavior" data-pref-val="default" aria-pressed="false">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 88 52" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="48" rx="5" fill="var(--bg-page)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="4" y="4" width="80" height="10" rx="2" fill="var(--bg-surface-alt)"/>
+            <rect x="10" y="18" width="68" height="26" rx="3" fill="var(--bg-surface)"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.behavior_default') }}</span>
+        </button>
+
+        <button type="button" class="layout-thumb-card" data-pref-key="navbarBehavior" data-pref-val="sticky" aria-pressed="true">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 88 52" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="48" rx="5" fill="var(--bg-page)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="4" y="4" width="80" height="11" rx="2" fill="var(--accent)"/>
+            <rect x="10" y="19" width="68" height="25" rx="3" fill="var(--bg-surface)" stroke-dasharray="3 2" stroke="var(--border-subtle)"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.behavior_sticky') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h2>{{ _('theme.nav_style') }}</h2>
+      <p class="drawer-hint">{{ _('theme.nav_style_hint') }}</p>
+      <div class="thumb-grid two-col">
+        <button type="button" class="layout-thumb-card" data-pref-key="navStyle" data-pref-val="attached" aria-pressed="true">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 88 52" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="48" rx="5" fill="var(--bg-page)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="2" y="2" width="84" height="13" rx="3" fill="var(--accent)"/>
+            <rect x="10" y="20" width="68" height="24" rx="3" fill="var(--bg-surface)"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.style_attached') }}</span>
+        </button>
+
+        <button type="button" class="layout-thumb-card" data-pref-key="navStyle" data-pref-val="floating" aria-pressed="false">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 88 52" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="48" rx="5" fill="var(--bg-page)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="8" y="7" width="72" height="11" rx="4" fill="var(--accent)"/>
+            <rect x="10" y="23" width="68" height="21" rx="3" fill="var(--bg-surface)"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.style_floating') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h2>{{ _('theme.offcanvas_style') }}</h2>
+      <p class="drawer-hint">{{ _('theme.offcanvas_style_hint') }}</p>
+      <div class="thumb-grid two-col">
+        <button type="button" class="layout-thumb-card" data-pref-key="offcanvasStyle" data-pref-val="attached" aria-pressed="true">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 88 52" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="48" rx="5" fill="var(--bg-page)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="58" y="2" width="28" height="48" rx="2" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="1.8"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.style_attached') }}</span>
+        </button>
+
+        <button type="button" class="layout-thumb-card" data-pref-key="offcanvasStyle" data-pref-val="floating" aria-pressed="false">
+          <span class="thumb-radio" aria-hidden="true"></span>
+          <svg class="thumb-svg" viewBox="0 0 88 52" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="48" rx="5" fill="var(--bg-page)" stroke="var(--border-subtle)" stroke-width="2"/>
+            <rect x="55" y="6" width="26" height="40" rx="5" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="1.8"/>
+          </svg>
+          <span class="thumb-label">{{ _('theme.style_floating') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h2>{{ _('theme.color_mode') }}</h2>
+      <div class="option-row">
+        <button type="button" class="choice-btn" data-pref-key="colorMode" data-pref-val="light" aria-pressed="false">
+          <i class="ti ti-sun" aria-hidden="true"></i>
+          <span>{{ _('theme.mode_light') }}</span>
+        </button>
+        <button type="button" class="choice-btn" data-pref-key="colorMode" data-pref-val="dark" aria-pressed="false">
+          <i class="ti ti-moon" aria-hidden="true"></i>
+          <span>{{ _('theme.mode_dark') }}</span>
+        </button>
+        <button type="button" class="choice-btn" data-pref-key="colorMode" data-pref-val="auto" aria-pressed="true">
+          <i class="ti ti-device-desktop" aria-hidden="true"></i>
+          <span>{{ _('theme.mode_auto') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h2>{{ _('theme.brand_color') }}</h2>
+      <div class="swatch-grid" role="group" aria-label="{{ _('theme.brand_color') }}">
+        <button type="button" class="swatch-btn" style="background:#066fd1" title="Blue" aria-label="Blue" data-pref-key="primaryColor" data-pref-val="blue" aria-pressed="true"></button>
+        <button type="button" class="swatch-btn" style="background:#714b67" title="Odoo Purple" aria-label="Odoo Purple" data-pref-key="primaryColor" data-pref-val="odoo" aria-pressed="false"></button>
+        <button type="button" class="swatch-btn" style="background:#2fb344" title="Emerald" aria-label="Emerald" data-pref-key="primaryColor" data-pref-val="emerald" aria-pressed="false"></button>
+        <button type="button" class="swatch-btn" style="background:#4263eb" title="Indigo" aria-label="Indigo" data-pref-key="primaryColor" data-pref-val="indigo" aria-pressed="false"></button>
+        <button type="button" class="swatch-btn" style="background:#0ca678" title="Teal" aria-label="Teal" data-pref-key="primaryColor" data-pref-val="teal" aria-pressed="false"></button>
+        <button type="button" class="swatch-btn" style="background:#f76707" title="Orange" aria-label="Orange" data-pref-key="primaryColor" data-pref-val="orange" aria-pressed="false"></button>
+        <button type="button" class="swatch-btn" style="background:#d63939" title="Rose" aria-label="Rose" data-pref-key="primaryColor" data-pref-val="rose" aria-pressed="false"></button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h2>{{ _('theme.base_color') }}</h2>
+      <div class="option-row five-col">
+        <button type="button" class="choice-btn" data-pref-key="themeBase" data-pref-val="slate" aria-pressed="true">{{ _('theme.base_slate') }}</button>
+        <button type="button" class="choice-btn" data-pref-key="themeBase" data-pref-val="gray" aria-pressed="false">{{ _('theme.base_gray') }}</button>
+        <button type="button" class="choice-btn" data-pref-key="themeBase" data-pref-val="zinc" aria-pressed="false">{{ _('theme.base_zinc') }}</button>
+        <button type="button" class="choice-btn" data-pref-key="themeBase" data-pref-val="neutral" aria-pressed="false">{{ _('theme.base_neutral') }}</button>
+        <button type="button" class="choice-btn" data-pref-key="themeBase" data-pref-val="stone" aria-pressed="false">{{ _('theme.base_stone') }}</button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h2>{{ _('theme.corner_radius') }}</h2>
+      <div class="option-row">
+        <button type="button" class="choice-btn" data-pref-key="radiusMode" data-pref-val="sharp" aria-pressed="false">{{ _('theme.radius_sharp') }}</button>
+        <button type="button" class="choice-btn" data-pref-key="radiusMode" data-pref-val="default" aria-pressed="true">{{ _('theme.radius_default') }}</button>
+        <button type="button" class="choice-btn" data-pref-key="radiusMode" data-pref-val="soft" aria-pressed="false">{{ _('theme.radius_soft') }}</button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h2>{{ _('theme.font_family') }}</h2>
+      <div class="option-row">
+        <button type="button" class="choice-btn" data-pref-key="fontFamily" data-pref-val="cairo" aria-pressed="true">{{ _('theme.font_cairo') }}</button>
+        <button type="button" class="choice-btn" data-pref-key="fontFamily" data-pref-val="system" aria-pressed="false">{{ _('theme.font_system') }}</button>
+        <button type="button" class="choice-btn" data-pref-key="fontFamily" data-pref-val="mono" aria-pressed="false">{{ _('theme.font_mono') }}</button>
+      </div>
+    </div>
+
+    <div class="drawer-section" style="border-block-end:0">
+      <h2>{{ _('theme.sidebar_style') }}</h2>
+      <div class="option-row two-col">
+        <button type="button" class="choice-btn" data-pref-key="sidebarMode" data-pref-val="light" aria-pressed="true">{{ _('theme.sidebar_light') }}</button>
+        <button type="button" class="choice-btn" data-pref-key="sidebarMode" data-pref-val="dark" aria-pressed="false">{{ _('theme.sidebar_dark') }}</button>
+      </div>
     </div>
   </div>
 
-  <div class="drawer-section">
-    <h2>{{ _('theme.brand_color') }}</h2>
-    <div class="swatch-grid" role="group" aria-label="{{ _('theme.brand_color') }}">
-      <button type="button" class="swatch-btn" style="background:#066fd1" title="Blue" aria-label="Blue" data-pref-key="primaryColor" data-pref-val="blue" aria-pressed="true"></button>
-      <button type="button" class="swatch-btn" style="background:#714b67" title="Odoo Purple" aria-label="Odoo Purple" data-pref-key="primaryColor" data-pref-val="odoo" aria-pressed="false"></button>
-      <button type="button" class="swatch-btn" style="background:#2fb344" title="Emerald" aria-label="Emerald" data-pref-key="primaryColor" data-pref-val="emerald" aria-pressed="false"></button>
-      <button type="button" class="swatch-btn" style="background:#4263eb" title="Indigo" aria-label="Indigo" data-pref-key="primaryColor" data-pref-val="indigo" aria-pressed="false"></button>
-      <button type="button" class="swatch-btn" style="background:#0ca678" title="Teal" aria-label="Teal" data-pref-key="primaryColor" data-pref-val="teal" aria-pressed="false"></button>
-      <button type="button" class="swatch-btn" style="background:#f76707" title="Orange" aria-label="Orange" data-pref-key="primaryColor" data-pref-val="orange" aria-pressed="false"></button>
-      <button type="button" class="swatch-btn" style="background:#d63939" title="Rose" aria-label="Rose" data-pref-key="primaryColor" data-pref-val="rose" aria-pressed="false"></button>
-    </div>
-  </div>
-
-  <div class="drawer-section">
-    <h2>{{ _('theme.corner_radius') }}</h2>
-    <div class="option-row">
-      <button type="button" class="choice-btn" data-pref-key="radiusMode" data-pref-val="sharp" aria-pressed="false">{{ _('theme.radius_sharp') }}</button>
-      <button type="button" class="choice-btn" data-pref-key="radiusMode" data-pref-val="default" aria-pressed="true">{{ _('theme.radius_default') }}</button>
-      <button type="button" class="choice-btn" data-pref-key="radiusMode" data-pref-val="soft" aria-pressed="false">{{ _('theme.radius_soft') }}</button>
-    </div>
-  </div>
-
-  <div class="drawer-section">
-    <h2>{{ _('theme.sidebar_style') }}</h2>
-    <div class="option-row two-col">
-      <button type="button" class="choice-btn" data-pref-key="sidebarMode" data-pref-val="light" aria-pressed="true">{{ _('theme.sidebar_light') }}</button>
-      <button type="button" class="choice-btn" data-pref-key="sidebarMode" data-pref-val="dark" aria-pressed="false">{{ _('theme.sidebar_dark') }}</button>
-    </div>
-  </div>
-
-  <div class="drawer-section" style="border-block-end:0">
+  <div class="drawer-footer">
     <button type="button" class="btn" style="width:100%" data-reset-theme>
       <i class="ti ti-rotate" aria-hidden="true"></i>
       <span>{{ _('theme.reset') }}</span>
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      style="width:100%"
+      data-save-theme
+      data-saved-title="{{ _('theme.saved_title') }}"
+      data-saved-body="{{ _('theme.saved_body') }}"
+    >
+      <i class="ti ti-device-floppy" aria-hidden="true"></i>
+      <span>{{ _('theme.save') }}</span>
     </button>
   </div>
 </dialog>

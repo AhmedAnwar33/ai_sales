@@ -29,6 +29,7 @@
 | `V18-002` | P0 | `VERIFIED` | محدّد محاولات الدخول المشترك في PostgreSQL عبر عدة عمّال (`auth_login_attempts`) + أوامر وزر النسخ الاحتياطي والاستعادة (`db-backup`, `db-restore`, `/web/database/backup`) + منح صلاحيات `NOBYPASSRLS` التلقائي في `db-upgrade` | اختبار عاملين مستقلين + اختبار `pg_dump` حي + `pilot-check` | `20270101-v180-make-check-cov.log` |
 | `V18-003` | P0 | `VERIFIED` | معالج الأخطاء الموحّد لكل الأنواع (`4xx UserError`, `422 ValidationError`, `500 Programming Error`): صفحة HTML مصممة لمتصفح الويب + حوار HTMX + معرّف تتبع `ERR-*` ونسخ التفاصيل + ترجمة 100% لـ `Ctrl+K` | `test_v18_*` + Live Chrome Beta (`v18_error_page.png`) | `20270101-v180-make-check-cov.log` |
 | `V18-004` | P0 | `VERIFIED` | نظام الإشعارات والتنبيهات داخل النظام (`core_notifications` مع `FORCE RLS` + `NotificationService` مرتبط بـ `EventBus` + `/api/v1/notifications/*` + جرس الشريط العلوي 🔔 + Toasts + ديمو إشعارات أولية) | `test_v18_*` (`99 passed`, `80%`) + Live Chrome Beta (`v18_notifications_bell.png`) | `20270101-v180-make-check-cov.log` |
+| `V18-005` | P1 | `VERIFIED` | ترقية ثيم `tabler_rtl` الكاملة لمطابقة Tabler Admin (`Navbar` الأفقي افتراضياً + `Container width` + `Navbar behavior` + `Navigation/Offcanvas style` + `Theme base` + `Font family` + بطاقات SVG + `users.ui_preferences_json` عبر `0008_v18_user_ui_prefs` و`GET/PUT /api/v1/workspace/theme-prefs`) | `test_tabler_theme_navbar_and_customizer.py` (`100 passed`, `80%`) + Live Chrome Beta (حفظ على السيرفر ومسح `localStorage`) | `20270101-v181-tabler-theme-make-check-cov.log` |
 
 ---
 
