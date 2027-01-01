@@ -6,6 +6,7 @@
     themeBase: "slate",
     radiusMode: "default",
     fontFamily: "cairo",
+    fontSize: "medium",
     sidebarMode: "light",
     navLayout: "navbar",
     containerWidth: "default",
@@ -71,6 +72,7 @@
     root.setAttribute("data-theme-base", merged.themeBase);
     root.setAttribute("data-theme-radius", merged.radiusMode);
     root.setAttribute("data-theme-font", merged.fontFamily);
+    root.setAttribute("data-theme-font-size", merged.fontSize);
     root.setAttribute("data-sidebar-mode", merged.sidebarMode);
     root.setAttribute("data-nav-layout", merged.navLayout);
     root.setAttribute("data-container-width", merged.containerWidth);

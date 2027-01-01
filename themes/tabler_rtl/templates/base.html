@@ -1,6 +1,6 @@
 <!doctype html>
 {% set tp = theme_prefs or {} %}
-<html lang="{{ locale }}" dir="{{ dir }}" data-bs-theme="{{ tp.get('colorMode', 'auto') if tp.get('colorMode', 'auto') != 'auto' else 'light' }}" data-theme-primary="{{ tp.get('primaryColor', 'blue') }}" data-theme-base="{{ tp.get('themeBase', 'slate') }}" data-theme-radius="{{ tp.get('radiusMode', 'default') }}" data-theme-font="{{ tp.get('fontFamily', 'cairo') }}" data-sidebar-mode="{{ tp.get('sidebarMode', 'light') }}" data-nav-layout="{{ tp.get('navLayout', 'navbar') }}" data-container-width="{{ tp.get('containerWidth', 'default') }}" data-navbar-behavior="{{ tp.get('navbarBehavior', 'sticky') }}" data-nav-style="{{ tp.get('navStyle', 'attached') }}" data-offcanvas-style="{{ tp.get('offcanvasStyle', 'attached') }}">
+<html lang="{{ locale }}" dir="{{ dir }}" data-bs-theme="{{ tp.get('colorMode', 'auto') if tp.get('colorMode', 'auto') != 'auto' else 'light' }}" data-theme-primary="{{ tp.get('primaryColor', 'blue') }}" data-theme-base="{{ tp.get('themeBase', 'slate') }}" data-theme-radius="{{ tp.get('radiusMode', 'default') }}" data-theme-font="{{ tp.get('fontFamily', 'cairo') }}" data-theme-font-size="{{ tp.get('fontSize', 'medium') }}" data-sidebar-mode="{{ tp.get('sidebarMode', 'light') }}" data-nav-layout="{{ tp.get('navLayout', 'navbar') }}" data-container-width="{{ tp.get('containerWidth', 'default') }}" data-navbar-behavior="{{ tp.get('navbarBehavior', 'sticky') }}" data-nav-style="{{ tp.get('navStyle', 'attached') }}" data-offcanvas-style="{{ tp.get('offcanvasStyle', 'attached') }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,6 +19,7 @@
             themeBase: "slate",
             radiusMode: "default",
             fontFamily: "cairo",
+            fontSize: "medium",
             sidebarMode: "light",
             navLayout: "navbar",
             containerWidth: "default",
@@ -41,6 +42,7 @@
         root.setAttribute("data-theme-base", p.themeBase || "slate");
         root.setAttribute("data-theme-radius", p.radiusMode || "default");
         root.setAttribute("data-theme-font", p.fontFamily || "cairo");
+        root.setAttribute("data-theme-font-size", p.fontSize || "medium");
         root.setAttribute("data-sidebar-mode", p.sidebarMode || "light");
         root.setAttribute("data-nav-layout", p.navLayout || "navbar");
         root.setAttribute("data-container-width", p.containerWidth || "default");
@@ -86,7 +88,7 @@
           <div class="topbar-start">
             <button
               type="button"
-              class="btn navbar-mobile-toggle"
+              class="btn btn-compact navbar-mobile-toggle"
               data-toggle-mobile-nav
               aria-controls="app-nav-shell"
               aria-expanded="false"
@@ -94,67 +96,133 @@
             >
               <i class="ti ti-menu-2" aria-hidden="true"></i>
             </button>
-            <a class="brand-link topbar-brand" href="/app" hx-get="/app" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+            <a
+              class="brand-link topbar-brand"
+              href="/app"
+              hx-get="/app"
+              hx-target="#app-main"
+              hx-swap="outerHTML"
+              hx-push-url="true"
+              title="{{ _('app.title') }}"
+              aria-label="{{ _('app.title') }}"
+            >
               <span class="brand-badge"><i class="ti ti-sparkles" aria-hidden="true"></i></span>
-              <span>{{ _('app.title') }}</span>
             </a>
+            {% if user_orgs and user_orgs | length > 0 %}
+            <form method="post" action="/switch-org" class="org-switcher-form">
+              <input type="hidden" name="next" value="{{ current_url }}">
+              <i class="ti ti-building" aria-hidden="true" style="color:var(--accent);font-size:1rem"></i>
+              <select
+                name="org_id"
+                aria-label="{{ _('ui.current_org') }}"
+                class="input org-switcher-select"
+                onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"
+              >
+                {% for uorg in user_orgs %}
+                <option value="{{ uorg.org_id }}" {% if ctx and uorg.org_id == (ctx.org_id | string) %}selected{% endif %}>
+                  {{ uorg.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </form>
+            {% endif %}
             <div class="topbar-breadcrumbs-wrap">
               {% include "partials/breadcrumbs.html" %}
             </div>
           </div>
 
           <div class="topbar-controls">
-            {% if user_orgs and user_orgs | length > 0 %}
-            <form method="post" action="/switch-org" style="margin:0;display:inline-flex;align-items:center;gap:0.35rem">
-              <input type="hidden" name="next" value="{{ current_url }}">
-              <i class="ti ti-building" aria-hidden="true" style="color:var(--accent)"></i>
-              <select
-                name="org_id"
-                aria-label="{{ _('ui.current_org') }}"
-                class="input"
-                style="padding:0.36rem 0.65rem;font-size:0.85rem;font-weight:600"
-                onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"
-              >
-                {% for uorg in user_orgs %}
-                <option value="{{ uorg.org_id }}" {% if ctx and uorg.org_id == (ctx.org_id | string) %}selected{% endif %}>
-                  {{ uorg.name }} ({{ uorg.role }})
-                </option>
-                {% endfor %}
-              </select>
-            </form>
-            {% endif %}
-            <button type="button" class="btn" onclick="window.dispatchEvent(new CustomEvent('open-command-palette'))" title="Ctrl+K">
+            <button
+              type="button"
+              class="btn btn-compact"
+              onclick="window.dispatchEvent(new CustomEvent('open-command-palette'))"
+              title="Ctrl+K"
+            >
               <i class="ti ti-search" aria-hidden="true"></i>
-              <span style="font-size:0.78rem;opacity:0.8">Ctrl+K</span>
+              <span class="topbar-kbd">Ctrl+K</span>
             </button>
-            <button type="button" class="btn" onclick="window.dispatchEvent(new CustomEvent('open-ai-copilot'))">
+
+            <button
+              type="button"
+              class="btn btn-compact"
+              onclick="window.dispatchEvent(new CustomEvent('open-ai-copilot'))"
+              title="{{ _('copilot.button') }}"
+            >
               <i class="ti ti-sparkles" aria-hidden="true" style="color:var(--accent)"></i>
-              <span>{{ _('copilot.button') }}</span>
+              <span class="topbar-btn-text">{{ _('copilot.button') }}</span>
             </button>
+
             {% include "partials/notification_bell.html" %}
-            <a class="btn" href="/app/profile" hx-get="/app/profile" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true" title="{{ _('workspace.profile_title') }}">
-              <i class="ti ti-user-circle" aria-hidden="true"></i>
-            </a>
-            <button type="button" class="btn" data-open-theme-drawer aria-haspopup="dialog">
+
+            <button
+              type="button"
+              class="btn btn-compact btn-icon-only"
+              data-open-theme-drawer
+              aria-haspopup="dialog"
+              title="{{ _('theme.customize') }}"
+              aria-label="{{ _('theme.customize') }}"
+            >
               <i class="ti ti-palette" aria-hidden="true"></i>
-              <span>{{ _('theme.customize') }}</span>
             </button>
-            <div class="lang-switch" role="group" aria-label="{{ _('ui.language') }}">
-              <a href="/set-lang/ar?next={{ current_url | urlencode }}" {% if locale == 'ar' %}aria-current="true"{% endif %}>العربية</a>
-              <a href="/set-lang/en?next={{ current_url | urlencode }}" {% if locale == 'en' %}aria-current="true"{% endif %}>English</a>
+
+            <div class="lang-switch lang-switch-compact" role="group" aria-label="{{ _('ui.language') }}">
+              <a href="/set-lang/ar?next={{ current_url | urlencode }}" {% if locale == 'ar' %}aria-current="true"{% endif %} title="العربية">ع</a>
+              <a href="/set-lang/en?next={{ current_url | urlencode }}" {% if locale == 'en' %}aria-current="true"{% endif %} title="English">EN</a>
             </div>
-            {% if ctx and ctx.is_superadmin %}
-            <a class="btn" href="/admin">
-              <i class="ti ti-shield-lock" aria-hidden="true"></i>
-              <span>{{ _('nav.admin_panel') }}</span>
-            </a>
-            {% endif %}
-            <form method="post" action="/auth/logout" style="margin:0">
-              <button type="submit" class="btn">
-                <i class="ti ti-logout" aria-hidden="true"></i>
-                <span>{{ _('nav.logout') }}</span>
+
+            <div class="user-menu-wrap" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+              <button
+                type="button"
+                class="btn btn-compact user-menu-trigger"
+                @click="open = !open"
+                :aria-expanded="open ? 'true' : 'false'"
+                aria-haspopup="true"
+                title="{{ _('workspace.profile_title') }}"
+              >
+                <span class="user-avatar-chip"><i class="ti ti-user" aria-hidden="true"></i></span>
+                <span class="user-role-label">{{ ctx.role if ctx else '' }}</span>
+                <i class="ti ti-chevron-down" aria-hidden="true" style="font-size:0.8rem;opacity:0.7"></i>
               </button>
-            </form>
+              <div class="user-menu-dropdown" x-show="open" x-cloak>
+                <a
+                  class="user-menu-item"
+                  href="/app/profile"
+                  hx-get="/app/profile"
+                  hx-target="#app-main"
+                  hx-swap="outerHTML"
+                  hx-push-url="true"
+                  @click="open = false"
+                >
+                  <i class="ti ti-user-circle" aria-hidden="true"></i>
+                  <span>{{ _('workspace.profile_title') }}</span>
+                </a>
+                <a
+                  class="user-menu-item"
+                  href="/app/settings"
+                  hx-get="/app/settings"
+                  hx-target="#app-main"
+                  hx-swap="outerHTML"
+                  hx-push-url="true"
+                  @click="open = false"
+                >
+                  <i class="ti ti-settings" aria-hidden="true"></i>
+                  <span>{{ _('workspace.settings_title') }}</span>
+                </a>
+                {% if ctx and ctx.is_superadmin %}
+                <a class="user-menu-item" href="/admin" @click="open = false">
+                  <i class="ti ti-shield-lock" aria-hidden="true"></i>
+                  <span>{{ _('nav.admin_panel') }}</span>
+                </a>
+                {% endif %}
+                <hr class="user-menu-sep">
+                <form method="post" action="/auth/logout" style="margin:0">
+                  <button type="submit" class="user-menu-item user-menu-danger">
+                    <i class="ti ti-logout" aria-hidden="true"></i>
+                    <span>{{ _('nav.logout') }}</span>
+                  </button>
+                </form>
+              </div>
+            </div>
           </div>
         </div>
       </header>
@@ -162,6 +230,16 @@
       <main id="app-main" class="app-main" hx-history-elt>
         {% include content_template %}
       </main>
+
+      <footer class="app-footer">
+        <div class="footer-inner">
+          <span class="footer-brand">
+            <i class="ti ti-sparkles" aria-hidden="true" style="color:var(--accent)"></i>
+            <strong>{{ _('app.title') }}</strong>
+          </span>
+          <span class="footer-credit">{{ _('footer.developed_by') }}</span>
+        </div>
+      </footer>
     </div>
   </div>
 

@@ -904,3 +904,21 @@ msgstr "Theme saved"
 
 msgid "theme.saved_body"
 msgstr "Your theme and layout preferences were saved to your account."
+
+msgid "theme.font_size"
+msgstr "Font size"
+
+msgid "theme.font_size_hint"
+msgstr "Adjust the overall typography scale across screens and menus."
+
+msgid "theme.font_size_small"
+msgstr "Small (13px)"
+
+msgid "theme.font_size_medium"
+msgstr "Standard (14px)"
+
+msgid "theme.font_size_large"
+msgstr "Large (15.5px)"
+
+msgid "footer.developed_by"
+msgstr "Developed by Micro Data"

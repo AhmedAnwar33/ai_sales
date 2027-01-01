@@ -46,16 +46,30 @@ async def test_tabler_theme_defaults_server_persistence_ssr_and_isolation() -> N
         assert prefs_a["containerWidth"] == "default"
         assert prefs_a["navStyle"] == "attached"
         assert prefs_a["offcanvasStyle"] == "attached"
+        assert prefs_a["fontSize"] == "medium"
 
-        # 2. Full SSR /app render injects default data-nav-layout="navbar" & all customizer controls
+        # 2. Full SSR /app render injects default data-nav-layout="navbar", footer credit, and ONLY highlights Dashboard
         page_default = await client.get("/app", cookies={"aifw_access_token": tok_a})
         assert page_default.status_code == 200
         assert 'data-nav-layout="navbar"' in page_default.text
+        assert 'data-theme-font-size="medium"' in page_default.text
         assert 'data-navbar-behavior="sticky"' in page_default.text
         assert 'data-pref-key="containerWidth"' in page_default.text
+        assert 'data-pref-key="fontSize"' in page_default.text
         assert 'data-pref-key="navStyle"' in page_default.text
         assert 'data-pref-key="offcanvasStyle"' in page_default.text
         assert "data-save-theme" in page_default.text
+        assert "app-footer" in page_default.text
+        # Active page highlight bug guard: inside #app-nav on /app ONLY Dashboard has aria-current="page"
+        nav_html_default = page_default.text.split('<nav id="app-nav"', 1)[1].split("</nav>", 1)[0]
+        assert nav_html_default.count('aria-current="page"') == 1
+
+        # Opening a URL-only menu screen (/app/ai-sales-dashboard) highlights ONLY that item inside #app-nav
+        page_cockpit = await client.get("/app/ai-sales-dashboard", cookies={"aifw_access_token": tok_a})
+        assert page_cockpit.status_code == 200
+        nav_html_cockpit = page_cockpit.text.split('<nav id="app-nav"', 1)[1].split("</nav>", 1)[0]
+        assert nav_html_cockpit.count('aria-current="page"') == 1
+        assert "is-group-active" in nav_html_cockpit
 
         # 3. Persist custom Tabler settings to User A's account in PostgreSQL
         custom_payload = {
@@ -64,6 +78,7 @@ async def test_tabler_theme_defaults_server_persistence_ssr_and_isolation() -> N
             "themeBase": "zinc",
             "radiusMode": "soft",
             "fontFamily": "system",
+            "fontSize": "small",
             "sidebarMode": "dark",
             "navLayout": "sidebar",
             "containerWidth": "boxed",
@@ -84,6 +99,7 @@ async def test_tabler_theme_defaults_server_persistence_ssr_and_isolation() -> N
         assert 'data-offcanvas-style="floating"' in page_saved.text
         assert 'data-theme-base="zinc"' in page_saved.text
         assert 'data-theme-font="system"' in page_saved.text
+        assert 'data-theme-font-size="small"' in page_saved.text
 
         # 5. User B remains completely isolated with default Navbar settings
         get_b = await client.get("/api/v1/workspace/theme-prefs", headers=hdr_b)

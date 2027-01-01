@@ -46,6 +46,7 @@ class ThemePrefsPayload(BaseModel):
     themeBase: Literal["slate", "gray", "zinc", "neutral", "stone"] = "slate"
     radiusMode: Literal["sharp", "default", "soft"] = "default"
     fontFamily: Literal["cairo", "system", "mono"] = "cairo"
+    fontSize: Literal["small", "medium", "large"] = "medium"
     sidebarMode: Literal["light", "dark"] = "light"
     navLayout: Literal["navbar", "sidebar"] = "navbar"
     containerWidth: Literal["default", "fluid", "boxed"] = "default"

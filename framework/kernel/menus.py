@@ -22,6 +22,15 @@ class MenuItem:
     permission: str | None = None
 
 
+def _slug_from_url(url: str) -> str:
+    clean_path = url.split("?", 1)[0].rstrip("/")
+    if clean_path == "/app":
+        return ""
+    if clean_path.startswith("/app/"):
+        return clean_path[len("/app/") :]
+    return clean_path.lstrip("/")
+
+
 class MenuRegistry:
     """
     Clean-room hierarchical Menu Registry allowing Core and business modules
@@ -55,6 +64,8 @@ class MenuRegistry:
                 url = f"/app/{act.resolved_path}"
                 slug = act.resolved_path
                 attached_action_ids.add(act.id)
+            elif url:
+                slug = _slug_from_url(url)
             return {
                 "id": item.id,
                 "label": item.label,

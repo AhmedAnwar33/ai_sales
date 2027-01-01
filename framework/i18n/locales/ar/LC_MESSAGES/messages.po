@@ -904,3 +904,21 @@ msgstr "تم حفظ المظهر"
 
 msgid "theme.saved_body"
 msgstr "تم حفظ تفضيلات الثيم والتخطيط في حسابك بنجاح."
+
+msgid "theme.font_size"
+msgstr "حجم الخط"
+
+msgid "theme.font_size_hint"
+msgstr "اضبط مقياس الخط العام للشاشات والقوائم."
+
+msgid "theme.font_size_small"
+msgstr "صغير (13px)"
+
+msgid "theme.font_size_medium"
+msgstr "قياسي (14px)"
+
+msgid "theme.font_size_large"
+msgstr "كبير (15.5px)"
+
+msgid "footer.developed_by"
+msgstr "تم التطوير بواسطة ميكرو داتا"

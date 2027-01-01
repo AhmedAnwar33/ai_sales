@@ -2,6 +2,12 @@
   <ul class="nav-list">
     {% for group in menu_tree %}
     {% if group.children %}
+    {% set ns = namespace(has_active=false) %}
+    {% for child in group.children %}
+      {% if active_slug == child.slug and child.slug != '' %}
+        {% set ns.has_active = true %}
+      {% endif %}
+    {% endfor %}
     <li
       class="nav-group"
       x-data="{
@@ -14,7 +20,7 @@
     >
       <button
         type="button"
-        class="nav-group-toggle"
+        class="nav-group-toggle{% if ns.has_active %} is-group-active{% endif %}"
         @click="open = !open"
         :aria-expanded="open ? 'true' : 'false'"
       >
@@ -22,7 +28,7 @@
           <i class="ti {{ group.icon }}" aria-hidden="true"></i>
           <span>{{ tr_label(group.label, group.label_en) }}</span>
         </span>
-        <i class="ti nav-chevron" :class="open ? 'ti-chevron-down' : 'ti-chevron-left'" aria-hidden="true" style="font-size:0.85rem;opacity:0.7"></i>
+        <i class="ti nav-chevron" :class="isNavbar() ? (open ? 'ti-chevron-up' : 'ti-chevron-down') : (open ? 'ti-chevron-down' : 'ti-chevron-left')" aria-hidden="true" style="font-size:0.8rem;opacity:0.7"></i>
       </button>
       <ul class="nav-sublist" x-show="open" x-cloak>
         {% for child in group.children %}
@@ -35,7 +41,7 @@
             hx-swap="outerHTML"
             hx-push-url="true"
             @click="if (isNavbar()) open = false"
-            {% if active_slug == child.slug %}aria-current="page"{% endif %}
+            {% if active_slug == child.slug and (child.slug != '' or child.url == '/app') %}aria-current="page"{% endif %}
           >
             <i class="ti {{ child.icon or 'ti-box' }}" aria-hidden="true"></i>
             <span>{{ _(child.title_key) if child.get('title_key') else tr_label(child.label, child.label_en) }}</span>
@@ -53,7 +59,7 @@
         hx-target="#app-main"
         hx-swap="outerHTML"
         hx-push-url="true"
-        {% if active_slug == group.slug %}aria-current="page"{% endif %}
+        {% if active_slug == group.slug and (group.slug != '' or group.url == '/app') %}aria-current="page"{% endif %}
       >
         <i class="ti {{ group.icon }}" aria-hidden="true"></i>
         <span>{{ tr_label(group.label, group.label_en) }}</span>
