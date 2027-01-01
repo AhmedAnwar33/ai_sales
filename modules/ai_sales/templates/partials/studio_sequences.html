@@ -1,0 +1,75 @@
+<!-- TAB 3: Multi-Step Follow-up Sequences & Domain Deliverability -->
+<div x-show="tab === 'sequences'">
+  <div class="card" style="padding:1rem;margin-block-end:1rem">
+    <h2 style="margin:0 0 0.65rem;font-size:1rem">{{ _('ai_sales.create_sequence_title') }}</h2>
+    <form method="post" action="/app/ai-sales-studio/sequences" style="display:flex;gap:0.6rem;flex-wrap:wrap">
+      <input class="input" type="text" name="name" required placeholder="{{ _('ai_sales.sequence_name_ph') }}" style="flex:1;min-inline-size:14rem">
+      <select class="input" name="channel" style="min-inline-size:9rem">
+        <option value="email">Email (Day 0 / 3 / 7)</option>
+        <option value="linkedin">LinkedIn Assisted</option>
+        <option value="whatsapp">WhatsApp (Opt-in)</option>
+      </select>
+      <button type="submit" class="btn btn-primary">
+        <i class="ti ti-plus" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.create_sequence_btn') }}</span>
+      </button>
+    </form>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:0.85rem;margin-block-end:1rem">
+    {% for seq in sequences %}
+    <div class="card" style="padding:1rem;display:flex;flex-direction:column;gap:0.65rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
+        <strong>{{ seq.name }}</strong>
+        <span class="badge">{{ seq.channel }}</span>
+      </div>
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+        <span class="badge">{{ seq.enrolled_count }} {{ _('ai_sales.seq_enrolled') }}</span>
+        <span class="badge">{{ seq.active_count }} {{ _('ai_sales.seq_active') }}</span>
+        <span class="badge">{{ seq.replied_count }} {{ _('ai_sales.seq_replied') }}</span>
+        {% if seq.stop_on_reply %}<span class="badge">Auto-Stop Reply</span>{% endif %}
+        {% if seq.stop_on_pdpl %}<span class="badge">PDPL Guard</span>{% endif %}
+      </div>
+      <ol style="margin:0;padding-inline-start:1.25rem;font-size:0.82rem;color:var(--text-muted)">
+        {% for step in seq.steps %}
+        <li><strong>Day +{{ step.delay_days }}</strong>: {{ step.subject_tpl }}</li>
+        {% endfor %}
+      </ol>
+      <form method="post" action="/app/ai-sales-studio/sequences/{{ seq.id }}/enroll" style="margin:0">
+        <button type="submit" class="btn" style="width:100%;justify-content:center">
+          <i class="ti ti-users-plus" aria-hidden="true"></i>
+          <span>{{ _('ai_sales.enroll_qualified_btn') }}</span>
+        </button>
+      </form>
+    </div>
+    {% else %}
+    <div class="card" style="padding:1rem;color:var(--text-muted)">{{ _('ui.no_records') }}</div>
+    {% endfor %}
+  </div>
+
+  <!-- Domain Deliverability Health Card -->
+  <div class="card" style="padding:1rem">
+    <h2 style="margin:0 0 0.5rem;font-size:1rem">
+      <i class="ti ti-shield-check" aria-hidden="true" style="color:var(--success)"></i>
+      <span>{{ _('ai_sales.domain_health_title') }}</span>
+    </h2>
+    <form method="get" action="/app/ai-sales-studio" style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-block-end:0.65rem">
+      <input type="hidden" name="tab" value="sequences">
+      <input class="input" type="text" name="check_domain" value="{{ checked_domain }}" placeholder="sales@yourcompany.com" style="flex:1;min-inline-size:14rem">
+      <button type="submit" class="btn">
+        <i class="ti ti-radar-2" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.domain_health_btn') }}</span>
+      </button>
+    </form>
+    {% if domain_report %}
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
+      <strong>{{ domain_report.domain }}</strong>
+      <span class="badge">{{ domain_report.score }}% ({{ domain_report.status }})</span>
+      <span class="badge">MX: {{ 'OK' if domain_report.mx_ok else '—' }}</span>
+      <span class="badge">SPF: {{ 'OK' if domain_report.spf_ok else '—' }}</span>
+      <span class="badge">DMARC: {{ 'OK' if domain_report.dmarc_ok else '—' }}</span>
+      <span class="badge">DKIM: {{ 'OK' if domain_report.dkim_ok else '—' }}</span>
+    </div>
+    {% endif %}
+  </div>
+</div>

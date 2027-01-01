@@ -1,24 +1,19 @@
-# سجل المهام ببوابات التحقق — Task Ledger (`ai_first_platform` — `v1.9.0-dev`)
+# سجل المهام ببوابات التحقق — Task Ledger (`ai_first_platform` — `v2.0.0-sales`)
 
-> **الهدف المعتمد:** منصة قوية ومستقرة بتكامل CI وDocker حي، ووحدة `ai_sales` مفككة ونظيفة، جاهزة لتشغيل اختبارات `smoke_live` وأول حملة تجارية حقيقية.
+> **الهدف المعتمد:** إكمال تفكيك وتقوية `ai_sales` وإغلاق دورة الحملات التجارية الـ 8 مراحل مع بوابة Preflight وتقرير ROI تمهيداً لإطلاق أول حملة تجارية حقيقية.
 
-## المرحلة الأولى والثانية (منجزة وموثّقة)
+## المراحل المنجزة والموثّقة (1–4)
 
 | ID | الأولوية | الحالة | المهمة | بوابة القبول | الدليل |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `PH1-001` | P0 | `VERIFIED` | ربط المستودع بـ GitHub (`AhmedAnwar33/ai_sales`) وتشغيل CI فعلياً (`verify` + `docker-smoke`) | GitHub Actions Run Green | `045ee40` / Run `53155283715` |
-| `PH1-002` | P0 | `VERIFIED` | إصلاح `Dockerfile` (editable install، نسخ `.mo`، `HEALTHCHECK` ديناميكي، `postgresql-client`) والتحقق الحي من Docker Compose في CI | `docker-smoke` (`/health` + `aifw pilot-check`) | Run `53155283715` (`success`) |
-| `PH1-003` | P0 | `VERIFIED` | تعطيل `/web/database/manager` في الإنتاج (`list_db`) وحفظ `admin_passwd` كـ Argon2id hash (`aifw hash-master-password`) | `test_phase1_hardening_assets_and_master_pw.py` + `test_db_manager_routes_and_security.py` | `routes_db_manager.py` **100%** |
-| `PH1-004` | P0 | `VERIFIED` | تفكيك 7 ملفات اختبارات عملاقة إلى اختبارات مركّزة ورفع تغطية `security/service.py` و`routes_db_manager.py` فوق 85% | `pytest --cov` | `security/service.py` **96%**, `routes_db_manager.py` **100%** |
-| `PH1-005` | P1 | `VERIFIED` | أتمتة بصمة كسر الكاش `SHA-256` للملفات الثابتة عبر `TemplateEngine.asset_url()` | `test_template_engine_asset_url_auto_hashes_and_recomputes_on_change` | `045ee40` |
-| `PH2-001` | P0 | `VERIFIED` | تفكيك الملفات الخمسة الضخمة في `modules/ai_sales` (`adapters`, `workers`, `service`, `studio_service`, `studio_routes`) مع الحفاظ على التوافق الكامل | `ruff` + `lint-imports` (3/3) + `mypy` (108 files) + `136 passed` (`84%` cov) | المرحلة الثانية (`v1.9.0-dev`) |
-| `PH2-002` | P0 | `VERIFIED` (كود الاختبارات) | بناء حزمة اختبارات `smoke_live` الحقيقية بدون mocks (SMTP, IMAP, LiteLLM, Odoo 19, DNS) + هدف `make test-smoke-live` وأداة قياس الحملة `make pilot-metrics` | `pytest -o addopts="" -m smoke_live --collect-only` + `make pilot-metrics` | `tests/smoke_live/test_live_external_services.py` + `scripts/pilot_campaign_metrics.py` |
-| `PH2-003` | P1 | `VERIFIED` | تدقيق وتصحيح تصنيفات `.sdm/` بصدق (`VERIFIED_WITH_MOCKS` للتكاملات غير المختبرة حياً) | مراجعة `.sdm/STATUS_REPORT.md` و`state.json` | `221bbc3` |
-| `PH3-001` | P1 | `VERIFIED` | الحقول المحسوبة (`compute`/`depends`/`store`/`inverse`/`related`) و`@constrains` | `test_phase3_computed_onchange_extensions_unit.py` + `test_phase3_framework_gaps_e2e.py` | `model_logic.py` **86%** |
-| `PH3-002` | P1 | `VERIFIED` | التحديث الفوري `@onchange` (`POST /api/v1/models/{model}/onchange` + ربط `app_router.js`) | `test_phase3_computed_inverse_constraints_and_onchange_rest_api` | `crud.py` **84%** |
-| `PH3-003` | P1 | `VERIFIED` | امتداد النماذج بين الوحدات (`ModelExtension`, `core_model_extensions` بـ `FORCE RLS`, hook `extend_models`) | `test_phase3_cross_module_model_extension_with_force_rls_and_hooks` | `extensions.py` **90%** |
-| `PH3-004` | P1 | `VERIFIED` | بيانات الوحدة بمعرّفات ثابتة (`ExternalDataService`, `core_external_ids` بـ `FORCE RLS`, `noupdate`, `is_demo`, `ref:`) | `test_phase3_external_ids_noupdate_demo_ref_rls_and_purge` | `module_data.py` **85%** |
-| `PH3-005` | P1 | `VERIFIED` | دورة حياة الوحدة (`install`/`upgrade`/`uninstall`, `core_module_states`, حارس الاعتماديات `409`, CLI, `/app/apps`, `/api/v1/modules`) | `test_phase3_module_lifecycle_install_upgrade_uninstall_and_dependency_guard` + `144 passed` | `module_lifecycle.py` **85%** |
+| `PH1-001..005` | P0 | `VERIFIED` | تقوية الأساس: GitHub CI + `docker-smoke` حي، `list_db` + Argon2id `admin_passwd`، `asset_url()` تلقائي، تفكيك الاختبارات | `045ee40` | `security/service.py` **96%**، `routes_db_manager.py` **100%** |
+| `PH2-001..003` | P0 | `VERIFIED` | تفكيك الملفات الخمسة الضخمة في `ai_sales` إلى 19 وحدة + `smoke_live` + `pilot-metrics` + تقارير `.sdm/` الصادقة | `221bbc3` | `136 passed` |
+| `PH3-001..005` | P1 | `VERIFIED` | فجوات الإطار P1: `compute`/`inverse`/`related`/`@constrains`، `@onchange`، `ModelExtension`، `ExternalData`، و`ModuleLifecycle` | `ca682bd` | `144 passed`، `28 FORCE RLS tables` |
+| `PH4-001` | P0 | `VERIFIED` | ترحيل `ai_sales_0005_campaigns` + تفكيك `providers.py` إلى 3 وحدات + تقسيم `ai_sales_studio.html` و`ai_sales_settings.html` إلى 7 partials | `aifw db-upgrade && pilot-check` + `lint-imports` (3/3) | `ai_sales_0005_campaigns` مطبّق |
+| `PH4-002` | P0 | `VERIFIED` | `multipart/alternative` MIME + تذييل إلغاء اشتراك مرئي + فحص سجل PDPL العام + تسخين تدريجي (`warmup_daily_increment`) + `In-Reply-To`/`References` + رسائل متابعة اليوم 3/7 | `test_ai_sales_commercial_engine_unit.py` + `test_ai_sales_full_8stage_commercial_loop.py` | `adapters_outreach.py` **92%** |
+| `PH4-003` | P0 | `VERIFIED` | إغلاق حلقة Stages 6→7→8: منع تكرار الدومين عبر التشغيلات + ملء الموافقات تلقائياً (`copilot`) والإرسال التلقائي (`hybrid`) + قرار «موافقة وإرسال» والموافقة الجماعية | `test_ai_sales_full_8stage_commercial_loop.py` + Chrome Beta live check | `brain_routes.py` **91%**، `studio_pipeline.py` **85%** |
+| `PH4-004` | P0 | `VERIFIED` | بوابة Preflight وتقرير Campaign ROI (عامة لكل القنوات وCRMs) عبر REST API + Studio modal + CLI `aifw pilot-preflight` | `GET /campaigns/{id}/preflight`, `/roi`, `aifw pilot-preflight --help` + Chrome Beta | `preflight.py` **83%**، `studio_api_routes.py` **96%** |
+| `PH4-005` | P1 | `VERIFIED` | اختبارات الحالات الحدية وتغطية `ai_sales` (`152 passed`، `85%` إجمالي، `85.03%` في `ai_sales`) + فحص Chrome Beta الحي بدون أخطاء Console | `ruff` + `lint-imports` + `mypy` + `pytest --cov` | `152 passed, 0 failed` |
 
 ---
 
@@ -26,5 +21,5 @@
 
 | ID | الأولوية | الحالة | المهمة | بوابة القبول / الشرط |
 | :--- | :--- | :--- | :--- | :--- |
-| `PH2-LIVE` | P0 | `BLOCKED_NEEDS_SANDBOX_KEYS` | تشغيل `make test-smoke-live` بمفاتيح SMTP/IMAP/LLM/Odoo حقيقية وإطلاق أول حملة بعميل واحد | تزويد متغيرات `SMOKE_*` وتشغيل `make test-smoke-live` + `make pilot-metrics` |
+| `PH2-LIVE` | P0 | `BLOCKED_NEEDS_SANDBOX_KEYS` | تشغيل `make test-smoke-live` بمفاتيح SMTP/IMAP/LLM/Odoo حقيقية وإطلاق أول حملة بعميل واحد | تزويد متغيرات `SMOKE_*` وتشغيل `make test-smoke-live` + `aifw pilot-preflight` + `make pilot-metrics` |
 | `PH2-VIS` | P1 | `USER_ACTION_REQUIRED` | تحويل مستودع `AhmedAnwar33/ai_sales` على GitHub من `Public` إلى `Private` إذا كان المطلوب مستودعاً خاصاً | GitHub Settings → Danger Zone |

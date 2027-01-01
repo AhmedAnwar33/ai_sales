@@ -43,6 +43,7 @@ class _FakeSMTPServer:
     def send_message(self, msg: Any) -> None:
         if self.should_fail:
             raise RuntimeError("SMTP 554 relay rejected")
+        plain_part = msg.get_body(preferencelist=("plain",)) if msg.is_multipart() else msg
         self.sent_messages.append(
             {
                 "host": self.host,
@@ -50,7 +51,7 @@ class _FakeSMTPServer:
                 "to": str(msg["To"]),
                 "from": str(msg["From"]),
                 "subject": str(msg["Subject"]),
-                "body": msg.get_content(),
+                "body": plain_part.get_content() if plain_part is not None else "",
                 "started_tls": self.started_tls,
                 "logged_in": self.logged_in,
             }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -29,7 +30,7 @@ from modules.ai_sales.engine import (
     lint_outreach_copy,
 )
 from modules.ai_sales.models import OutreachMessage, SalesLead, SalesPDPLRecord
-from modules.ai_sales.providers import check_business_hours_window
+from modules.ai_sales.providers import check_business_hours_window, compute_effective_daily_cap
 from modules.ai_sales.settings_service import AISalesSettingsService
 from modules.ai_sales.unsubscribe import make_unsubscribe_token, verify_unsubscribe_token
 
@@ -72,6 +73,44 @@ class AISalesOutreachMixin:
         @staticmethod
         def _serialize_outreach(msg: OutreachMessage) -> dict[str, Any]: ...
 
+    @staticmethod
+    def _prior_outbound_emails(lead: dict[str, Any]) -> list[dict[str, Any]]:
+        outbound = [
+            m
+            for m in lead.get("outreach_messages", [])
+            if m.get("direction") == "outbound"
+            and m.get("channel") == "email"
+            and m.get("status") in {"sent", "dry_run_logged"}
+        ]
+        return sorted(outbound, key=lambda m: str(m.get("created_at") or ""))
+
+    async def _is_pdpl_registry_suppressed(self, *, org_id: UUID, lead: dict[str, Any], channel: str) -> bool:
+        identifiers: set[str] = set()
+        for dm in lead.get("decision_makers", []):
+            email = str(dm.get("official_email") or "").strip().lower()
+            phone = str(dm.get("phone") or "").strip().lower()
+            if email:
+                identifiers.add(email)
+            if phone:
+                identifiers.add(phone)
+        if lead.get("domain"):
+            identifiers.add(f"contact@{str(lead['domain']).strip().lower()}")
+        if not identifiers:
+            return False
+        async with tenant_transaction(org_id, self._sf) as session:
+            hit = (
+                await session.execute(
+                    select(SalesPDPLRecord.id)
+                    .where(
+                        func.lower(SalesPDPLRecord.contact_identifier).in_(identifiers),
+                        SalesPDPLRecord.status == "suppressed",
+                        SalesPDPLRecord.channel.in_((channel, "email")),
+                    )
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+        return hit is not None
+
     async def _draft_outreach_copy(
         self,
         *,
@@ -81,9 +120,15 @@ class AISalesOutreachMixin:
         subject: str,
         body: str,
         secrets: dict[str, str],
-    ) -> tuple[str, str, str]:
+        step_number: int = 1,
+        step_angle: str = "",
+    ) -> tuple[str, str, str, int, float]:
         if subject.strip() and body.strip():
-            return subject.strip(), body.strip(), "manual"
+            return subject.strip(), body.strip(), "manual", 0, 0.0
+
+        prior_emails = self._prior_outbound_emails(lead)
+        is_followup = step_number > 1 or bool(prior_emails)
+        prior_subject = str(prior_emails[0].get("subject") or "").strip() if prior_emails else ""
 
         rag_snippets: list[str] = []
         if self._rag_service is not None:
@@ -107,14 +152,22 @@ class AISalesOutreachMixin:
         if can_call_llm and self._llm_gateway is not None:
             try:
                 rag_ctx = "\n".join(f"- {s}" for s in rag_snippets) if rag_snippets else "لا توجد مستندات إضافية."
-                prompt = (
-                    f"اكتب رسالة تواصل B2B عربية احترافية ومختصرة (50 إلى 110 كلمة، بدون أي روابط URL) "
-                    f"إلى شركة {lead['company_name']} في قطاع {lead['sector']} ({lead['country']}).\n"
-                    f"النظام الحالي: {lead['current_erp'] or 'الأنظمة التقليدية'}.\n"
-                    f"الإشارات المرصودة: {', '.join(evidence_refs) or 'توسع ونمو'}.\n"
-                    f"سياق شركتنا المعتمد (RAG):\n{rag_ctx}"
-                )
-                draft, _ = await self._llm_gateway.complete_structured(
+                if is_followup:
+                    prompt = (
+                        f"اكتب رسالة متابعة B2B عربية مختصرة ولطيفة (الخطوة رقم {step_number}، الزاوية: {step_angle or 'متابعة عملية'}، "
+                        f"من 35 إلى 85 كلمة بدون تكرار المقدمة الأولى أو روابط URL) لشركة {lead['company_name']} في قطاع {lead['sector']}.\n"
+                        f"الموضوع السابق: {prior_subject or 'تطوير النظام المالي والتشغيلي'}.\n"
+                        f"سياق شركتنا المعتمد (RAG):\n{rag_ctx}"
+                    )
+                else:
+                    prompt = (
+                        f"اكتب رسالة تواصل B2B عربية احترافية ومختصرة (50 إلى 110 كلمة، بدون أي روابط URL) "
+                        f"إلى شركة {lead['company_name']} في قطاع {lead['sector']} ({lead['country']}).\n"
+                        f"النظام الحالي: {lead['current_erp'] or 'الأنظمة التقليدية'}.\n"
+                        f"الإشارات المرصودة: {', '.join(evidence_refs) or 'توسع ونمو'}.\n"
+                        f"سياق شركتنا المعتمد (RAG):\n{rag_ctx}"
+                    )
+                draft, usage_meta = await self._llm_gateway.complete_structured(
                     [{"role": "user", "content": prompt}],
                     _OutreachDraftSchema,
                     org_id=actor.org_id,
@@ -122,10 +175,16 @@ class AISalesOutreachMixin:
                     max_retries=1,
                     api_key=vault_gemini_key,
                 )
-                cand_subj = subject.strip() or draft.subject.strip()
+                tokens = int(usage_meta.get("total_tokens") or 0)
+                cost = float(usage_meta.get("estimated_cost_usd") or 0.0)
+                cand_subj = subject.strip() or (
+                    (prior_subject if prior_subject.lower().startswith("re:") else f"Re: {prior_subject}")
+                    if is_followup and prior_subject
+                    else draft.subject.strip()
+                )
                 cand_body = body.strip() or draft.body.strip()
-                if not lint_outreach_copy(cand_body, evidence_refs=evidence_refs, is_first_touch=True):
-                    return cand_subj, cand_body, "litellm_rag"
+                if not lint_outreach_copy(cand_body, evidence_refs=evidence_refs, is_first_touch=not is_followup):
+                    return cand_subj, cand_body, "litellm_rag", tokens, cost
             except Exception as exc:  # noqa: BLE001
                 logger.warning("outreach_llm_draft_fallback", lead_id=str(lead.get("id")), error=str(exc))
         elif self._llm_gateway is not None:
@@ -133,6 +192,27 @@ class AISalesOutreachMixin:
 
         sector_label = _SECTOR_AR_LABELS.get(str(lead.get("sector") or "").lower(), str(lead.get("sector") or "الأعمال"))
         rag_note = f" بناءً على خبراتنا الموثّقة ({rag_snippets[0][:90].strip()})." if rag_snippets else ""
+        if is_followup:
+            reply_subj = (
+                (prior_subject if prior_subject.lower().startswith("re:") else f"Re: {prior_subject}")
+                if prior_subject
+                else f"متابعة سريعة مع فريق {lead['company_name']}"
+            )
+            final_subject = subject.strip() or reply_subj
+            if step_number >= 3 or step_angle == "polite_breakup":
+                final_body = body.strip() or (
+                    f"مرحباً فريق {lead['company_name']}، أقدّر انشغالكم تماماً ولن أزعجكم برسائل متكررة. "
+                    f"في حال كان تطوير الأنظمة المالية والتشغيلية لقطاع {sector_label} ضمن أولوياتكم القادمة، "
+                    f"يسعدني الرد في أي وقت مناسب لترتيب جلسة سريعة."
+                )
+            else:
+                final_body = body.strip() or (
+                    f"أهلاً مجدداً فريق {lead['company_name']}، أتابع رسالتي السابقة بخصوص رفع كفاءة العمليات والتقارير "
+                    f"في قطاع {sector_label}{rag_note} ساعدنا شركات مشابهة في تقليل وقت المراجعة المالية بشكل ملموس؛ "
+                    f"هل يناسبكم عشر دقائق هذا الأسبوع لاستعراض مثال عملي؟"
+                )
+            return final_subject, final_body, "followup_template", 0, 0.0
+
         final_subject = subject.strip() or f"تحسين الكفاءة التشغيلية والربط المالي في {lead['company_name']}"
         final_body = body.strip() or (
             f"مرحباً فريق {lead['company_name']}، لاحظنا نمو أعمالكم في قطاع {sector_label} "
@@ -140,7 +220,7 @@ class AISalesOutreachMixin:
             f"نساعد الشركات في قطاع {sector_label} على توحيد العمليات والتقارير المالية والتنفيذية بدقة وسرعة عالية{rag_note} "
             f"هل يناسبكم اجتماع قصير لمدة عشر دقائق هذا الأسبوع لاستعراض نموذج عملي مناسب لشركتكم؟"
         )
-        return final_subject, final_body, "sector_template"
+        return final_subject, final_body, "sector_template", 0, 0.0
 
     async def _enforce_email_guardrails(
         self,
@@ -148,8 +228,21 @@ class AISalesOutreachMixin:
         actor: OrgContext,
         tenant_cfg: dict[str, Any],
         now_utc: datetime | None,
+        effective_dry_run: bool | None = None,
     ) -> None:
-        daily_cap = int(tenant_cfg.get("daily_email_cap") or 20)
+        warmup_started_raw = str(tenant_cfg.get("warmup_started_at") or "").strip()
+        warmup_started: datetime | None = None
+        if warmup_started_raw:
+            try:
+                warmup_started = datetime.fromisoformat(warmup_started_raw)
+            except ValueError:
+                warmup_started = None
+        daily_cap = compute_effective_daily_cap(
+            base_cap=int(tenant_cfg.get("daily_email_cap") or 20),
+            warmup_daily_increment=int(tenant_cfg.get("warmup_daily_increment") or 0),
+            warmup_started_at=warmup_started,
+            now_utc=now_utc,
+        )
         day_start = (now_utc or datetime.now(UTC)).replace(hour=0, minute=0, second=0, microsecond=0)
         async with tenant_transaction(actor.org_id, self._sf) as session:
             sent_today = int(
@@ -172,7 +265,8 @@ class AISalesOutreachMixin:
                 params={"cap": daily_cap, "sent_today": sent_today},
             )
 
-        if not bool(tenant_cfg.get("email_dry_run", True)):
+        is_dry_run = bool(tenant_cfg.get("email_dry_run", True)) if effective_dry_run is None else effective_dry_run
+        if not is_dry_run:
             ok_win, reason = check_business_hours_window(
                 now_utc,
                 tz_name=str(tenant_cfg.get("timezone_name") or "Africa/Cairo"),
@@ -195,13 +289,14 @@ class AISalesOutreachMixin:
         body: str,
         tenant_cfg: dict[str, Any],
         secrets: dict[str, str],
+        effective_dry_run: bool | None = None,
     ) -> dict[str, Any]:
         if channel == "email":
             recipient = next(
                 (str(dm.get("official_email") or "").strip() for dm in lead["decision_makers"] if "@" in str(dm.get("official_email") or "")),
                 f"contact@{lead['domain']}" if lead.get("domain") else "",
             )
-            is_dry_run = bool(tenant_cfg.get("email_dry_run", True))
+            is_dry_run = bool(tenant_cfg.get("email_dry_run", True)) if effective_dry_run is None else effective_dry_run
             if not is_dry_run and not recipient:
                 raise AppError("ai_sales.missing_recipient_email", status_code=422)
             dispatcher = Email1to1Dispatcher(
@@ -224,20 +319,20 @@ class AISalesOutreachMixin:
             if not base_url:
                 base_url = f"http://{cfg.app_host}:{cfg.app_port}"
             unsub_url = f"{base_url}/public/ai-sales/unsubscribe/{unsub_tok}"
-            prior_msg_id = next(
-                (
-                    str(m.get("classification_reason") or "").strip()
-                    for m in lead.get("outreach_messages", [])
-                    if m.get("direction") == "outbound" and str(m.get("classification_reason") or "").startswith("<")
-                ),
-                "",
-            )
+            prior_msg_ids = [
+                str(m.get("provider_message_id") or "").strip()
+                for m in self._prior_outbound_emails(lead)
+                if str(m.get("provider_message_id") or "").strip().startswith("<")
+            ]
+            in_reply_to = prior_msg_ids[-1] if prior_msg_ids else ""
+            references = " ".join(prior_msg_ids) if prior_msg_ids else ""
             return await dispatcher.send(
                 to_email=recipient or "dry-run@example.local",
                 subject=subject,
                 body_text=body,
                 unsubscribe_url=unsub_url,
-                in_reply_to=prior_msg_id,
+                in_reply_to=in_reply_to,
+                references=references,
             )
         if channel == "linkedin":
             return await LinkedInAssistedAdapter().send(to_profile=str(lead.get("domain") or ""), body_text=body)
@@ -267,12 +362,19 @@ class AISalesOutreachMixin:
         subject: str = "",
         body: str = "",
         now_utc: datetime | None = None,
+        step_number: int = 1,
+        step_angle: str = "",
+        dry_run_override: bool | None = None,
     ) -> dict[str, Any]:
         lead = await self.get_lead(actor.org_id, lead_id)
         has_wa_optin = any(dm.get("whatsapp_opt_in") for dm in lead["decision_makers"])
         compliance_errors = check_channel_compliance(
             channel=channel, suppressed=lead["suppressed"], whatsapp_opt_in=has_wa_optin
         )
+        if not compliance_errors and await self._is_pdpl_registry_suppressed(
+            org_id=actor.org_id, lead=lead, channel=channel
+        ):
+            compliance_errors.append("pdpl_registry_suppressed")
         if compliance_errors:
             raise AppError(
                 "ai_sales.pdpl_blocked",
@@ -283,20 +385,36 @@ class AISalesOutreachMixin:
         settings_svc = AISalesSettingsService(self._sf)
         tenant_cfg = await settings_svc.get_settings(actor.org_id, self._auth_service)
         secrets = await settings_svc.load_provider_secrets(actor.org_id, self._auth_service)
+        effective_dry_run = (
+            bool(tenant_cfg.get("email_dry_run", True)) or bool(dry_run_override)
+            if dry_run_override is not None
+            else bool(tenant_cfg.get("email_dry_run", True))
+        )
 
         if channel == "email":
-            await self._enforce_email_guardrails(actor=actor, tenant_cfg=tenant_cfg, now_utc=now_utc)
+            await self._enforce_email_guardrails(
+                actor=actor,
+                tenant_cfg=tenant_cfg,
+                now_utc=now_utc,
+                effective_dry_run=effective_dry_run,
+            )
 
         evidence_refs = [str(s.get("code")) for s in lead["signals"]]
-        final_subject, final_body, draft_source = await self._draft_outreach_copy(
+        final_subject, final_body, draft_source, llm_tokens, llm_cost = await self._draft_outreach_copy(
             actor=actor,
             lead=lead,
             evidence_refs=evidence_refs,
             subject=subject,
             body=body,
             secrets=secrets,
+            step_number=step_number,
+            step_angle=step_angle,
         )
-        linter_errors = lint_outreach_copy(final_body, evidence_refs=evidence_refs, is_first_touch=True)
+        linter_errors = lint_outreach_copy(
+            final_body,
+            evidence_refs=evidence_refs,
+            is_first_touch=(step_number <= 1),
+        )
         if linter_errors:
             raise AppError(
                 "ai_sales.copy_linter_failed",
@@ -305,6 +423,7 @@ class AISalesOutreachMixin:
             )
 
         dispatch_error: Exception | None = None
+        dispatch_res: dict[str, Any] = {}
         try:
             dispatch_res = await self._dispatch_outreach_channel(
                 channel=channel,
@@ -313,6 +432,7 @@ class AISalesOutreachMixin:
                 body=final_body,
                 tenant_cfg=tenant_cfg,
                 secrets=secrets,
+                effective_dry_run=effective_dry_run,
             )
             persisted_status = str(dispatch_res.get("status") or "dry_run_logged")
         except AppError:
@@ -322,26 +442,45 @@ class AISalesOutreachMixin:
             dispatch_error = exc
             persisted_status = "failed"
 
+        provider_msg_id = str(
+            dispatch_res.get("message_id") or dispatch_res.get("provider_message_id") or ""
+        ).strip()[:255]
+        lead_campaign_id = UUID(str(lead["campaign_id"])) if lead.get("campaign_id") else None
+
         async with tenant_transaction(actor.org_id, self._sf) as session:
             msg = OutreachMessage(
                 org_id=actor.org_id,
                 lead_id=lead_id,
+                campaign_id=lead_campaign_id,
                 direction="outbound",
                 channel=channel,
                 subject=final_subject,
                 body=final_body,
                 status=persisted_status,
+                provider_message_id=provider_msg_id,
+                step_number=max(1, int(step_number)),
+                llm_tokens_used=max(0, int(llm_tokens)),
+                estimated_cost_usd=Decimal(f"{max(0.0, float(llm_cost)):.6f}"),
                 evidence_refs_json=evidence_refs,
                 linter_errors_json=[str(dispatch_error)] if dispatch_error else [],
             )
             session.add(msg)
-            if persisted_status == "sent":
+            if persisted_status in {"sent", "dry_run_logged"}:
                 lead_row = (await session.execute(select(SalesLead).where(SalesLead.id == lead_id))).scalar_one()
-                if lead_row.stage in {"discovered", "enriched", "scored"}:
-                    lead_row.stage = "outreach_sent"
+                if persisted_status == "sent" and lead_row.stage in {"discovered", "enriched", "scored", "interested"}:
+                    has_inbound = any(
+                        m.get("direction") == "inbound" and m.get("status") == "replied"
+                        for m in lead.get("outreach_messages", [])
+                    )
+                    if not has_inbound:
+                        lead_row.stage = "outreach_sent"
             await session.flush()
             out = self._serialize_outreach(msg)
             out["draft_source"] = draft_source
+            if dispatch_res.get("in_reply_to"):
+                out["in_reply_to"] = str(dispatch_res["in_reply_to"])
+            if dispatch_res.get("references"):
+                out["references"] = str(dispatch_res["references"])
 
         if self._chatter is not None:
             await self._chatter.post_message(
@@ -384,10 +523,12 @@ class AISalesOutreachMixin:
             hitl_thread_id = run["thread_id"]
 
         msg_status = "suppressed" if intent == "suppression" else ("blocked" if intent == "prompt_injection" else "replied")
+        lead_campaign_id = UUID(str(lead["campaign_id"])) if lead.get("campaign_id") else None
         async with tenant_transaction(actor.org_id, self._sf) as session:
             msg = OutreachMessage(
                 org_id=actor.org_id,
                 lead_id=lead_id,
+                campaign_id=lead_campaign_id,
                 direction="inbound",
                 channel=channel,
                 subject=f"Inbound Reply ({intent})",
@@ -512,6 +653,30 @@ class AISalesOutreachMixin:
             await session.flush()
             await session.refresh(rec, attribute_names=["owner", "decision_maker_ids", "outreach_ids"])
             payload = self._serialize_lead(rec)
+
+        if payload.get("campaign_id"):
+            from modules.ai_sales.models import SalesWorkflowRun
+
+            async with tenant_transaction(actor.org_id, self._sf) as session:
+                run = (
+                    await session.execute(
+                        select(SalesWorkflowRun)
+                        .where(SalesWorkflowRun.campaign_id == UUID(str(payload["campaign_id"])))
+                        .order_by(SalesWorkflowRun.created_at.desc())
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
+                if run is not None:
+                    run.handed_off_count = int(run.handed_off_count or 0) + 1
+                    steps = [dict(s) for s in (run.steps_json or [])]
+                    for st in steps:
+                        if int(st.get("stage_number") or 0) == 8:
+                            st["items_in"] = max(int(st.get("items_in") or 0), run.handed_off_count)
+                            st["items_out"] = run.handed_off_count
+                            st["status"] = "completed"
+                    run.steps_json = steps
+                    run.current_stage = 8
+                    await session.flush()
 
         if self._chatter is not None:
             await self._chatter.post_message(

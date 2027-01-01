@@ -1,0 +1,69 @@
+<!-- TAB 2: Reactive Feature Flags + Pluggable Adapter Switchboard -->
+<div x-show="tab === 'features'">
+  <div class="card" style="padding:1rem;margin-block-end:1rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-block-end:0.85rem">
+      <h2 style="margin:0;font-size:1.02rem">
+        <i class="ti ti-adjustments" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('ai_sales.settings_flags_title') }}</span>
+      </h2>
+      <button type="submit" class="btn btn-primary">
+        <i class="ti ti-device-floppy" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.settings_save_btn') }}</span>
+      </button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:0.7rem;margin-block-end:0.85rem">
+      {% for fkey in bool_flag_keys %}
+      <label class="card" style="padding:0.8rem 0.9rem;display:flex;align-items:flex-start;gap:0.65rem;cursor:pointer">
+        <input type="checkbox" name="flag_{{ fkey }}" value="1" {% if settings.flags.get(fkey) %}checked{% endif %} style="margin-top:0.2rem">
+        <span>
+          <div style="font-size:0.9rem;font-weight:700">{{ _('ai_sales.' ~ fkey) }}</div>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    <div class="o-field-row" style="max-inline-size:28rem">
+      <label for="cfg_autonomy">{{ _('ai_sales.field_autonomy') }}</label>
+      <select id="cfg_autonomy" class="input" name="feat_autonomy_mode">
+        <option value="copilot" {% if settings.flags.get('feat_autonomy_mode') == 'copilot' %}selected{% endif %}>{{ _('ai_sales.autonomy_copilot') }}</option>
+        <option value="hybrid" {% if settings.flags.get('feat_autonomy_mode') == 'hybrid' %}selected{% endif %}>{{ _('ai_sales.autonomy_hybrid') }}</option>
+        <option value="sandbox" {% if settings.flags.get('feat_autonomy_mode') == 'sandbox' %}selected{% endif %}>{{ _('ai_sales.autonomy_sandbox') }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card" style="padding:1rem">
+    <h2 style="margin:0 0 0.3rem;font-size:1.02rem">
+      <i class="ti ti-plug" aria-hidden="true" style="color:var(--accent)"></i>
+      <span>{{ _('ai_sales.settings_adapters_title') }}</span>
+    </h2>
+    <p style="margin:0 0 0.85rem;font-size:0.83rem;color:var(--text-muted)">{{ _('ai_sales.settings_adapters_subtitle') }}</p>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ _('ai_sales.settings_col_enabled') }}</th>
+            <th scope="col">{{ _('ai_sales.settings_col_stage') }}</th>
+            <th scope="col">{{ _('ai_sales.settings_col_tool') }}</th>
+            <th scope="col">{{ _('ai_sales.settings_col_tier') }}</th>
+            <th scope="col">{{ _('ai_sales.settings_col_status') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for adp in settings.adapters %}
+          <tr>
+            <td><input type="checkbox" name="enabled_adapters" value="{{ adp.id }}" {% if not adp.explicitly_disabled %}checked{% endif %}></td>
+            <td><span class="badge">{{ _('ai_sales.stage_' ~ adp.stage) }}</span></td>
+            <th scope="row">{{ _(adp.label_key) }} <span style="font-size:0.76rem;color:var(--text-muted)">({{ adp.id }})</span></th>
+            <td><span class="badge">{{ adp.tier }}</span></td>
+            <td>
+              {% if adp.ready %}<span class="badge" style="color:var(--success)">{{ _('ai_sales.status_ready') }}</span>
+              {% elif not adp.enabled %}<span class="badge" style="color:var(--danger)">{{ _('ai_sales.status_disabled') }}</span>
+              {% else %}<span class="badge">{{ _('ai_sales.status_needs_key') }}</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

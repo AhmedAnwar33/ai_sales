@@ -259,6 +259,7 @@ async def ai_sales_settings_save_web(request: Request) -> Response:
         flags=flags,
         disabled_adapters=disabled_adapters,
         daily_email_cap=int(str(form.get("daily_email_cap") or 20)),
+        warmup_daily_increment=int(str(form.get("warmup_daily_increment") or 0)),
         email_dry_run=str(form.get("email_dry_run") or "") == "1",
         timezone_name=str(form.get("timezone_name") or "Africa/Cairo"),
         sending_start_hour=int(str(form.get("sending_start_hour") or 9)),

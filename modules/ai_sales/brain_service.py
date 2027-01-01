@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -11,6 +12,7 @@ import httpx
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from framework.ai.llm_gateway import LiteLLMGateway
 from framework.ai.models import AgentRun
 from framework.ai.rag import HybridRAGService
 from framework.kernel.context import OrgContext
@@ -20,6 +22,7 @@ from framework.runtime.chatter import ChatterService
 from framework.runtime.db import tenant_transaction
 from framework.runtime.sequences import SequenceService
 from framework.security.service import AuthService
+from modules.ai_sales.campaign_execution import PostApprovalExecutor
 from modules.ai_sales.models import (
     OutreachMessage,
     SalesCampaign,
@@ -48,6 +51,9 @@ class AISalesBrainService:
         chatter: ChatterService | None = None,
         sequences: SequenceService | None = None,
         auth_service: AuthService | None = None,
+        llm_gateway: LiteLLMGateway | None = None,
+        smtp_factory: Callable[[str, int], Any] | None = None,
+        http_transport: Any | None = None,
     ) -> None:
         self._sf = session_factory
         self._rag = rag_service or HybridRAGService(session_factory)
@@ -55,6 +61,9 @@ class AISalesBrainService:
         self._chatter = chatter
         self._sequences = sequences
         self._auth = auth_service
+        self._llm_gateway = llm_gateway
+        self._smtp_factory = smtp_factory
+        self._http_transport = http_transport
         self._settings = AISalesSettingsService(session_factory)
 
     async def _resolve_embedding_key(self, org_id: UUID) -> str:
@@ -273,9 +282,12 @@ class AISalesBrainService:
         lead_id: UUID,
         decision: str,
         note: str = "",
+        mode: str = "approve_and_send",
+        now_utc: datetime | None = None,
     ) -> dict[str, Any]:
         if decision not in {"approved", "deferred", "rejected"}:
             raise AppError("ai_sales.invalid_approval_decision", status_code=422)
+        clean_mode = mode if mode in {"approve_and_send", "approve_draft"} else "approve_and_send"
         async with tenant_transaction(actor.org_id, self._sf) as session:
             lead = (await session.execute(select(SalesLead).where(SalesLead.id == lead_id))).scalar_one_or_none()
             if lead is None:
@@ -289,14 +301,40 @@ class AISalesBrainService:
                 lead.temperature = "disqualified"
             comp_name = lead.company_name
 
+        stage7_result: dict[str, Any] | None = None
+        if decision == "approved":
+            sales_svc = AISalesService(
+                self._sf,
+                event_bus=self._bus,
+                chatter=self._chatter,
+                sequences=self._sequences,
+                auth_service=self._auth,
+                llm_gateway=self._llm_gateway,
+                rag_service=self._rag,
+                smtp_factory=self._smtp_factory,
+                http_transport=self._http_transport,
+            )
+            executor = PostApprovalExecutor(self._sf, sales_service=sales_svc)
+            stage7_result = await executor.execute_approved_lead(
+                actor=actor,
+                lead_id=lead_id,
+                execute_stage7=(clean_mode == "approve_and_send"),
+                now_utc=now_utc,
+            )
+
         if self._chatter is not None:
+            s7_note = ""
+            if stage7_result and stage7_result.get("executed"):
+                s7_note = f" | Stage 7 ({stage7_result.get('channel')}): {stage7_result.get('status')}"
+            elif stage7_result and stage7_result.get("status") == "blocked":
+                s7_note = f" | Stage 7 blocked: {stage7_result.get('error_code')}"
             await self._chatter.post_message(
                 org_id=actor.org_id,
                 model_name="ai_sales.lead",
                 record_id=str(lead_id),
                 author_id=actor.user_id,
                 author_name="HITL Approval Center",
-                body=f"Human review decision: {decision}" + (f" — {note.strip()}" if note.strip() else ""),
+                body=f"Human review decision: {decision}" + (f" — {note.strip()}" if note.strip() else "") + s7_note,
                 message_type="ai_note",
             )
         if self._bus is not None:
@@ -304,10 +342,60 @@ class AISalesBrainService:
                 DomainEvent(
                     name=f"ai_sales.approval.{decision}",
                     org_id=actor.org_id,
-                    payload={"lead_id": str(lead_id), "company_name": comp_name, "decision": decision},
+                    payload={
+                        "lead_id": str(lead_id),
+                        "company_name": comp_name,
+                        "decision": decision,
+                        "mode": clean_mode,
+                        "stage7_status": (stage7_result or {}).get("status", ""),
+                    },
                 )
             )
-        return {"lead_id": str(lead_id), "decision": decision, "note": note.strip()}
+        return {
+            "lead_id": str(lead_id),
+            "decision": decision,
+            "note": note.strip(),
+            "mode": clean_mode,
+            "stage7": stage7_result,
+        }
+
+    async def bulk_decide_approvals(
+        self,
+        *,
+        actor: OrgContext,
+        lead_ids: list[UUID],
+        decision: str,
+        note: str = "",
+        mode: str = "approve_and_send",
+        now_utc: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Process multiple approval decisions cleanly without aborting the batch on a single failure."""
+        if decision not in {"approved", "deferred", "rejected"}:
+            raise AppError("ai_sales.invalid_approval_decision", status_code=422)
+        results: list[dict[str, Any]] = []
+        succeeded = 0
+        failed = 0
+        for lid in lead_ids:
+            try:
+                res = await self.decide_approval(
+                    actor=actor,
+                    lead_id=lid,
+                    decision=decision,
+                    note=note,
+                    mode=mode,
+                    now_utc=now_utc,
+                )
+                results.append({"ok": True, **res})
+                succeeded += 1
+            except AppError as exc:
+                results.append({"ok": False, "lead_id": str(lid), "error_code": exc.code})
+                failed += 1
+        return {
+            "processed": len(lead_ids),
+            "succeeded": succeeded,
+            "failed": failed,
+            "results": results,
+        }
 
     # ------------------------------------------------------------------
     # 5. Executive Cockpit Dashboard (Screenshot 7)

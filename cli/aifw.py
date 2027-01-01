@@ -469,6 +469,10 @@ def _build_parser() -> argparse.ArgumentParser:
     mod_uninst = sub.add_parser("module-uninstall", help="Uninstall a module safely (checks dependents & cleans data)")
     mod_uninst.add_argument("name", help="Module name to uninstall")
     mod_uninst.add_argument("--downgrade-schema", action="store_true", help="Also downgrade module Alembic branch to base")
+
+    pf_p = sub.add_parser("pilot-preflight", help="Run AI Sales campaign pre-launch readiness & ROI report")
+    pf_p.add_argument("campaign_id", help="Campaign UUID")
+    pf_p.add_argument("--org-slug", default="pilot", help="Tenant organization slug")
     return parser
 
 
@@ -638,6 +642,9 @@ def main(argv: list[str] | None = None) -> int:
         ok = bool(report["pgvector_installed"] and report["alembic_up_to_date"] and not report["runtime_role_bypassrls"])
         return 0 if ok else 2
 
+    if args.command == "pilot-preflight":
+        return _cmd_pilot_preflight(args.campaign_id, org_slug=args.org_slug)
+
     if args.command == "shell":
         return _cmd_shell(args.eval_code)
 
@@ -667,6 +674,48 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_module_lifecycle(args)
 
     return 1
+
+
+def _cmd_pilot_preflight(campaign_id_str: str, *, org_slug: str = "pilot") -> int:
+    from uuid import UUID
+
+    from sqlalchemy import select
+
+    from framework.security.models import Organization
+    from modules.ai_sales.preflight import get_campaign_roi, run_campaign_preflight
+
+    cfg = get_settings()
+
+    async def _run() -> int:
+        engine = make_async_engine(cfg=cfg)
+        try:
+            sf = make_session_factory(engine)
+            auth = AuthService(sf, cfg=cfg)
+            async with sf() as session:
+                org = (
+                    await session.execute(select(Organization).where(Organization.slug == org_slug))
+                ).scalar_one_or_none()
+            if org is None:
+                print(f"Error: organization '{org_slug}' not found.")
+                return 2
+            cid = UUID(campaign_id_str.strip())
+            pf = await run_campaign_preflight(sf, org_id=org.id, campaign_id=cid, auth_service=auth)
+            roi = await get_campaign_roi(sf, org_id=org.id, campaign_id=cid)
+            print(f"Campaign: {pf['campaign_name']} ({pf['campaign_id']})")
+            print(f"Channel: {pf['channel']} | CRM: {pf['crm_provider']} | Dry-Run: {pf['dry_run']}")
+            print(f"Preflight Score: {pf['score']}/100 | Ready: {pf['ready_to_launch']}")
+            for chk in pf["checks"]:
+                print(f"  [{chk['status'].upper():7s}] {chk['label']}: {chk['detail']}")
+            print(
+                f"ROI: discovered={roi['discovered']} qualified={roi['qualified']} "
+                f"sent_live={roi['sent_live']} dry_run={roi['dry_run']} "
+                f"reply_rate={roi['reply_rate_pct']}% cost_usd=${roi['estimated_cost_usd']:.4f}"
+            )
+            return 0 if pf["ready_to_launch"] else 2
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(_run())
 
 
 def _cmd_module_lifecycle(args: argparse.Namespace) -> int:

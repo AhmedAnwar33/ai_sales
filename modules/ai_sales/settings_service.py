@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import time
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -237,6 +238,8 @@ class AISalesSettingsService:
             "disabled_adapters": sorted(disabled),
             "adapters": adapters_info,
             "daily_email_cap": int(row.daily_email_cap) if row else 20,
+            "warmup_daily_increment": int(row.warmup_daily_increment or 0) if row else 0,
+            "warmup_started_at": row.warmup_started_at.isoformat() if row and row.warmup_started_at else "",
             "email_dry_run": bool(row.email_dry_run) if row else True,
             "timezone_name": row.timezone_name if row else "Africa/Cairo",
             "sending_start_hour": int(row.sending_start_hour) if row else 9,
@@ -264,6 +267,7 @@ class AISalesSettingsService:
             )
         bounds = {
             "daily_email_cap": (1, 500),
+            "warmup_daily_increment": (0, 100),
             "sending_start_hour": (0, 23),
             "sending_end_hour": (1, 24),
             "smtp_port": (1, 65535),
@@ -272,6 +276,12 @@ class AISalesSettingsService:
         for key, (lo, hi) in bounds.items():
             if updates.get(key) is not None:
                 setattr(row, key, max(lo, min(int(updates[key]), hi)))
+        if updates.get("warmup_daily_increment") is not None:
+            inc_val = max(0, min(int(updates["warmup_daily_increment"]), 100))
+            if inc_val > 0 and row.warmup_started_at is None:
+                row.warmup_started_at = datetime.now(UTC)
+            elif inc_val == 0:
+                row.warmup_started_at = None
         if updates.get("email_dry_run") is not None:
             row.email_dry_run = bool(updates["email_dry_run"])
         if updates.get("timezone_name") is not None:
@@ -318,6 +328,7 @@ class AISalesSettingsService:
         flags: dict[str, Any] | None = None,
         disabled_adapters: list[str] | None = None,
         daily_email_cap: int | None = None,
+        warmup_daily_increment: int | None = None,
         email_dry_run: bool | None = None,
         timezone_name: str | None = None,
         sending_start_hour: int | None = None,
@@ -335,6 +346,7 @@ class AISalesSettingsService:
             "flags": flags,
             "disabled_adapters": disabled_adapters,
             "daily_email_cap": daily_email_cap,
+            "warmup_daily_increment": warmup_daily_increment,
             "email_dry_run": email_dry_run,
             "timezone_name": timezone_name,
             "sending_start_hour": sending_start_hour,

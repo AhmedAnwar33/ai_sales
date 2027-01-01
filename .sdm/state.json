@@ -1,28 +1,31 @@
 {
   "project": "ai_first_platform",
-  "version": "1.9.0",
-  "target_goal": "phases_1_2_3_complete_ready_for_live_sandbox_smoke_and_first_customer_pilot",
+  "version": "2.0.0-sales",
+  "target_goal": "v2_commercial_campaign_engine_complete_ready_for_live_sandbox_smoke_and_first_customer_pilot",
   "last_audit_commit": "HEAD",
-  "last_audit_at": "2027-01-01T17:32:00+02:00",
+  "last_audit_at": "2027-01-01T18:06:00+02:00",
   "verification_baseline": {
     "command": "ruff check && lint-imports && mypy && pytest --cov",
-    "tests_passed": 144,
+    "tests_passed": 152,
     "tests_failed": 0,
     "tests_skipped": 0,
     "smoke_live_collected": 5,
-    "coverage_percent": 84,
+    "coverage_percent": 85,
+    "ai_sales_aggregate_coverage_percent": 85.03,
     "force_rls_table_count": 28,
     "key_file_coverage": {
       "framework/security/service.py": 96,
       "framework/web/routes_db_manager.py": 100,
       "framework/runtime/db_manager.py": 93,
       "framework/runtime/extensions.py": 90,
-      "framework/runtime/model_logic.py": 86,
-      "framework/runtime/module_data.py": 85,
-      "framework/runtime/module_lifecycle.py": 85,
-      "framework/runtime/crud.py": 84,
       "modules/ai_sales/studio_api_routes.py": 96,
-      "modules/ai_sales/studio_web_routes.py": 91
+      "modules/ai_sales/worker_imap.py": 93,
+      "modules/ai_sales/adapters_outreach.py": 92,
+      "modules/ai_sales/brain_routes.py": 91,
+      "modules/ai_sales/studio_web_routes.py": 91,
+      "modules/ai_sales/routes.py": 88,
+      "modules/ai_sales/studio_pipeline.py": 85,
+      "modules/ai_sales/preflight.py": 83
     }
   },
   "components": {
@@ -38,7 +41,8 @@
     "unified_error_page_and_htmx_wizard": "VERIFIED_WORKING",
     "in_app_notifications_force_rls_and_bell_ui": "VERIFIED_WORKING",
     "tabler_navbar_layout_and_server_saved_theme_customizer": "VERIFIED_WORKING",
-    "ai_sales_modular_refactor_and_pilot_metrics": "VERIFIED_WORKING",
+    "ai_sales_8stage_commercial_loop_preflight_roi_and_bulk_approvals": "VERIFIED_WORKING",
+    "ai_sales_multipart_mime_pdpl_registry_warmup_and_email_threading": "VERIFIED_WORKING",
     "docker_compose_live_ci_smoke": "VERIFIED_WORKING",
     "github_actions_ci_verify_and_docker_smoke": "VERIFIED_WORKING",
     "odoo19_bidirectional_sync": "VERIFIED_WITH_MOCKS",
@@ -56,7 +60,7 @@
       "watched_paths": ["framework/", "modules/", "cli/", "themes/", "pyproject.toml"],
       "commit_sha": "89630d9",
       "updated_at": "2026-12-31T18:40:00+02:00",
-      "verification": "stale_after_v18_v19_refactor"
+      "verification": "stale_after_v20_refactor"
     },
     {
       "id": "platform-erd-v16",
@@ -74,7 +78,7 @@
       ],
       "commit_sha": "89630d9",
       "updated_at": "2026-12-31T18:40:00+02:00",
-      "verification": "stale_after_0007_0008_migrations"
+      "verification": "stale_after_0009_and_ai_sales_0005_migrations"
     },
     {
       "id": "platform-code-analysis-v17",
@@ -84,7 +88,7 @@
       "watched_paths": ["framework/", "modules/", "cli/"],
       "commit_sha": "89630d9",
       "updated_at": "2026-12-31T18:40:00+02:00",
-      "verification": "stale_after_v19_ai_sales_refactor"
+      "verification": "stale_after_v20_ai_sales_refactor"
     }
   ]
 }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import html as html_lib
 import os
 import re
 import smtplib
@@ -58,6 +59,35 @@ class Email1to1Dispatcher:
             else (lambda host, port: smtplib.SMTP(host, port, timeout=15))
         )
 
+    @staticmethod
+    def _compose_bodies(body_text: str, unsubscribe_url: str) -> tuple[str, str]:
+        clean_text = (body_text or "").strip()
+        if unsubscribe_url:
+            plain = f"{clean_text}\n\n---\nلإلغاء الاشتراك / Unsubscribe: {unsubscribe_url}"
+        else:
+            plain = clean_text
+        paragraphs = "".join(
+            f"<p style='margin:0 0 12px;line-height:1.6'>{html_lib.escape(line)}</p>"
+            for line in clean_text.splitlines()
+            if line.strip()
+        )
+        footer = (
+            f"<hr style='border:0;border-top:1px solid #e2e8f0;margin:16px 0'>"
+            f"<p style='font-size:12px;color:#64748b;margin:0'>"
+            f"<a href='{html_lib.escape(unsubscribe_url, quote=True)}' style='color:#64748b'>"
+            f"لإلغاء الاشتراك / Unsubscribe</a></p>"
+            if unsubscribe_url
+            else ""
+        )
+        is_rtl = bool(re.search(r"[\u0600-\u06FF]", clean_text))
+        direction = "rtl" if is_rtl else "ltr"
+        html_body = (
+            f"<!doctype html><html><body dir='{direction}' "
+            f"style='font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;color:#0f172a'>"
+            f"{paragraphs}{footer}</body></html>"
+        )
+        return plain, html_body
+
     async def send(
         self,
         *,
@@ -70,6 +100,8 @@ class Email1to1Dispatcher:
     ) -> dict[str, Any]:
         from_dom = self.from_email.split("@", 1)[1] if "@" in self.from_email else "example.local"
         msg_id = make_msgid(domain=from_dom)
+        plain_body, html_body = self._compose_bodies(body_text, unsubscribe_url)
+        effective_refs = references or in_reply_to
         if self.dry_run or not self.smtp_host:
             return {
                 "status": "dry_run_logged",
@@ -78,6 +110,7 @@ class Email1to1Dispatcher:
                 "message_id": msg_id,
                 "unsubscribe_url": unsubscribe_url,
                 "in_reply_to": in_reply_to,
+                "references": effective_refs,
             }
 
         msg = EmailMessage()
@@ -87,11 +120,12 @@ class Email1to1Dispatcher:
         msg["Message-ID"] = msg_id
         if in_reply_to:
             msg["In-Reply-To"] = in_reply_to
-            msg["References"] = references or in_reply_to
+            msg["References"] = effective_refs
         if unsubscribe_url:
             msg["List-Unsubscribe"] = f"<{unsubscribe_url}>"
             msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-        msg.set_content(body_text)
+        msg.set_content(plain_body)
+        msg.add_alternative(html_body, subtype="html")
 
         def _sync_send() -> None:
             with self._smtp_factory(self.smtp_host, self.smtp_port) as server:
@@ -110,6 +144,7 @@ class Email1to1Dispatcher:
             "smtp_mode": "ssl_465" if int(self.smtp_port) == 465 else "starttls",
             "unsubscribe_url": unsubscribe_url,
             "in_reply_to": in_reply_to,
+            "references": effective_refs,
         }
 
 

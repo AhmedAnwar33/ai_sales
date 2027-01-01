@@ -47,6 +47,14 @@ class UpsertPdplReq(BaseModel):
 class DecideApprovalReq(BaseModel):
     decision: str  # approved | deferred | rejected
     note: str = ""
+    mode: str = "approve_and_send"  # approve_and_send | approve_draft
+
+
+class BulkDecideApprovalReq(BaseModel):
+    lead_ids: list[str] = Field(min_length=1, max_length=100)
+    decision: str  # approved | deferred | rejected
+    note: str = ""
+    mode: str = "approve_and_send"
 
 
 class CaptureLeadReq(BaseModel):
@@ -66,6 +74,9 @@ def _get_brain(request: Request) -> AISalesBrainService:
         chatter=getattr(request.app.state, "chatter_service", None),
         sequences=getattr(request.app.state, "sequence_service", None),
         auth_service=getattr(request.app.state, "auth_service", None),
+        llm_gateway=getattr(request.app.state, "llm_gateway", None),
+        smtp_factory=getattr(request.app.state, "ai_sales_test_smtp_factory", None),
+        http_transport=getattr(request.app.state, "ai_sales_test_transport", None),
     )
 
 
@@ -156,6 +167,22 @@ async def list_approvals_api(
     return await _get_brain(request).list_approvals(ctx.org_id)
 
 
+@brain_api_router.post("/approvals/bulk-decide")
+async def bulk_decide_approvals_api(
+    req: BulkDecideApprovalReq,
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "handoff")),
+) -> dict[str, Any]:
+    parsed_ids = [_parse_uuid(raw) for raw in req.lead_ids]
+    return await _get_brain(request).bulk_decide_approvals(
+        actor=ctx,
+        lead_ids=parsed_ids,
+        decision=req.decision,
+        note=req.note,
+        mode=req.mode,
+    )
+
+
 @brain_api_router.post("/approvals/{lead_id}/decide")
 async def decide_approval_api(
     lead_id: str,
@@ -164,7 +191,11 @@ async def decide_approval_api(
     ctx: OrgContext = Depends(require_permission("ai_sales", "handoff")),
 ) -> dict[str, Any]:
     return await _get_brain(request).decide_approval(
-        actor=ctx, lead_id=_parse_uuid(lead_id), decision=req.decision, note=req.note
+        actor=ctx,
+        lead_id=_parse_uuid(lead_id),
+        decision=req.decision,
+        note=req.note,
+        mode=req.mode,
     )
 
 
@@ -236,19 +267,39 @@ async def approvals_web_page(request: Request) -> Response:
     )
 
 
+@brain_web_router.post("/app/ai-sales-approvals/bulk")
+async def approvals_bulk_decide_web(request: Request) -> Response:
+    ctx = await _try_resolve_web_ctx(request)
+    if ctx is None:
+        return _redirect_to_login(request)
+    await _require_web_perm(request, ctx, "ai_sales", "handoff")
+    form = await request.form()
+    raw_ids = [str(v) for v in form.getlist("lead_ids") if str(v).strip()]
+    if raw_ids:
+        await _get_brain(request).bulk_decide_approvals(
+            actor=ctx,
+            lead_ids=[_parse_uuid(rid) for rid in raw_ids],
+            decision=str(form.get("decision") or "approved"),
+            note=str(form.get("note") or ""),
+            mode=str(form.get("mode") or "approve_and_send"),
+        )
+    return _web_redirect(request, "/app/ai-sales-approvals")
+
+
 @brain_web_router.post("/app/ai-sales-approvals/{lead_id}/decide")
 async def approvals_decide_web(
     lead_id: str,
     request: Request,
     decision: str = Form("approved"),
     note: str = Form(""),
+    mode: str = Form("approve_and_send"),
 ) -> Response:
     ctx = await _try_resolve_web_ctx(request)
     if ctx is None:
         return _redirect_to_login(request)
     await _require_web_perm(request, ctx, "ai_sales", "handoff")
     await _get_brain(request).decide_approval(
-        actor=ctx, lead_id=_parse_uuid(lead_id), decision=decision, note=note
+        actor=ctx, lead_id=_parse_uuid(lead_id), decision=decision, note=note, mode=mode
     )
     return _web_redirect(request, "/app/ai-sales-approvals")
 

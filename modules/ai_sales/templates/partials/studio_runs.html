@@ -1,0 +1,61 @@
+<!-- TAB 2: Live 8-Stage Execution Runs & Telemetry -->
+<div x-show="tab === 'runs'">
+  {% for run in runs %}
+  <div class="card" style="padding:1rem;margin-block-end:0.9rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-block-end:0.75rem">
+      <div>
+        <strong>{{ run.campaign_name }}</strong>
+        {% if run.status == 'completed' %}
+        <span class="badge badge-soft-success">{{ _('ai_sales.status_completed') }}</span>
+        {% elif run.status == 'waiting_human' %}
+        <span class="badge badge-soft-warning">{{ _('ai_sales.camp_status_hitl') }}</span>
+        {% elif run.status == 'partial' %}
+        <span class="badge badge-soft-warning">{{ _('ai_sales.status_partial') }}</span>
+        {% elif run.status == 'failed' %}
+        <span class="badge badge-soft-danger">{{ _('ai_sales.status_failed') }}</span>
+        {% else %}
+        <span class="badge badge-soft-info">{{ run.status }}</span>
+        {% endif %}
+        <span class="badge">{{ run.autonomy_mode }}</span>
+      </div>
+      <div style="font-size:0.82rem;color:var(--text-muted)">
+        {{ run.discovered_count }} {{ _('ai_sales.unit_leads') }} · {{ run.qualified_count }} {{ _('ai_sales.unit_qualified') }}
+        {% if run.sent_count %}· {{ run.sent_count }} {{ tr_label('مُرسل', 'sent') }}{% endif %}
+        {% if run.skipped_duplicates %}· {{ run.skipped_duplicates }} {{ tr_label('مكرر مُتخطى', 'deduped') }}{% endif %}
+        · {{ run.created_at }}
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:0.5rem;margin-block-end:0.75rem">
+      {% for st in run.steps %}
+      <div style="padding:0.6rem;border:1px solid var(--border);border-radius:var(--radius);font-size:0.8rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-block-end:0.25rem">
+          <i class="ti {{ st.icon }}" aria-hidden="true" style="color:var(--accent)"></i>
+          {% if st.status == 'completed' %}
+          <span class="badge badge-soft-success">{{ _('ai_sales.status_completed') }}</span>
+          {% elif st.status == 'waiting_human' %}
+          <span class="badge badge-soft-warning">{{ _('ai_sales.camp_status_hitl') }}</span>
+          {% elif st.status == 'not_configured' %}
+          <span class="badge badge-soft-info">{{ _('ai_sales.status_not_configured') }}</span>
+          {% elif st.status == 'skipped' %}
+          <span class="badge">{{ _('ai_sales.status_skipped') }}</span>
+          {% elif st.status == 'failed' %}
+          <span class="badge badge-soft-danger">{{ _('ai_sales.status_failed') }}</span>
+          {% else %}
+          <span class="badge">{{ st.status }}</span>
+          {% endif %}
+        </div>
+        <div style="font-weight:700">{{ _('ai_sales.stage_' ~ st.stage_number) }}</div>
+        <div style="color:var(--text-muted)">{{ st.items_in }} → {{ st.items_out }} · {{ st.duration_ms }}ms</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="font-size:0.8rem;color:var(--text-muted);display:flex;flex-direction:column;gap:0.2rem">
+      {% for ev in run.events %}
+      <div><strong>#{{ ev.stage }}</strong> — {{ ev.message }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="padding:1.25rem;color:var(--text-muted)">{{ _('ui.no_records') }}</div>
+  {% endfor %}
+</div>

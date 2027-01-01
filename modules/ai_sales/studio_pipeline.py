@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -351,23 +352,26 @@ class AISalesStudioPipelineMixin:
         stage1_ms: int,
         stage2_ms: int,
         stage5_ms: int,
+        stage6_status: str = "",
+        stage6_out: int | None = None,
+        stage7_status: str = "",
+        stage7_out: int = 0,
+        stage7_tools: list[str] | None = None,
+        stage7_ms: int = 0,
     ) -> list[dict[str, Any]]:
         """Build forensic per-stage telemetry reflecting ONLY stages that actually executed."""
         is_copilot = autonomy_mode == "copilot"
+        eff_s6_status = stage6_status or ("waiting_human" if is_copilot else "skipped")
+        eff_s6_out = (0 if is_copilot else qualified_count) if stage6_out is None else stage6_out
+        eff_s7_status = stage7_status or ("pending" if is_copilot else "not_configured")
         stage_specs: dict[int, tuple[str, int, int, list[str], int]] = {
             1: ("completed", 1, queries_count, ["icp_query_engine"], stage1_ms),
             2: ("completed", queries_count, discovered_count, providers_used, stage2_ms),
             3: (stage3_status, discovered_count, stage3_out, stage3_tools, stage3_ms),
             4: (stage4_status, discovered_count, stage4_out, stage4_tools, stage4_ms),
             5: ("completed", discovered_count, qualified_count, ["3axis_scoring_engine"], stage5_ms),
-            6: (
-                "waiting_human" if is_copilot else "skipped",
-                qualified_count,
-                0 if is_copilot else qualified_count,
-                [],
-                0,
-            ),
-            7: ("pending" if is_copilot else "not_configured", qualified_count, 0, [], 0),
+            6: (eff_s6_status, qualified_count, eff_s6_out, [], 0),
+            7: (eff_s7_status, qualified_count, stage7_out, list(stage7_tools or []), stage7_ms),
             8: ("pending" if is_copilot else "not_configured", 0, 0, [], 0),
         }
         steps: list[dict[str, Any]] = []
@@ -388,6 +392,166 @@ class AISalesStudioPipelineMixin:
             )
         return steps
 
+    async def _create_deduped_leads_from_live(
+        self,
+        *,
+        actor: OrgContext,
+        campaign_id: UUID,
+        live_results: list[LiveSearchResult],
+        sector: str,
+        country: str,
+        default_city: str,
+        max_companies: int,
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Persist Stage 2 live search results while deduplicating against existing tenant domains."""
+        async with tenant_transaction(actor.org_id, self._sf) as session:
+            existing_domains = {
+                str(d or "").strip().lower()
+                for d in (await session.execute(select(SalesLead.domain))).scalars().all()
+                if d
+            }
+        created: list[dict[str, Any]] = []
+        skipped_dupes = 0
+        for item in live_results:
+            if len(created) >= max_companies:
+                break
+            norm_dom = str(item.domain or "").strip().lower()
+            if norm_dom and norm_dom in existing_domains:
+                skipped_dupes += 1
+                continue
+            lead = await self._base.create_lead(
+                actor=actor,
+                campaign_id=campaign_id,
+                company_name=item.company_name or item.title[:120],
+                domain=norm_dom,
+                sector=sector,
+                country=country,
+                city=item.city or default_city,
+                source_provider=item.source_provider,
+                source_url=item.url,
+                signal_text=f"{item.title} {item.snippet}",
+                notes=item.snippet[:400],
+            )
+            if norm_dom:
+                existing_domains.add(norm_dom)
+            created.append(lead)
+        return created, skipped_dupes
+
+    async def _run_stage6_and_7_gate(
+        self,
+        *,
+        actor: OrgContext,
+        autonomy_mode: str,
+        qualified: list[dict[str, Any]],
+        wf_cfg: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Populate Stage 6 HITL approvals (copilot) or auto-dispatch high-score leads (hybrid)."""
+        if autonomy_mode == "copilot":
+            if qualified:
+                q_ids = [UUID(str(lead["id"])) for lead in qualified]
+                async with tenant_transaction(actor.org_id, self._sf) as session:
+                    rows = (
+                        await session.execute(select(SalesLead).where(SalesLead.id.in_(q_ids)))
+                    ).scalars().all()
+                    for row in rows:
+                        if row.approval_status in {"none", ""}:
+                            row.approval_status = "pending"
+            return {
+                "final_status": "waiting_human",
+                "final_stage": 6,
+                "stage6_status": "waiting_human",
+                "stage6_out": 0,
+                "stage7_status": "pending",
+                "stage7_out": 0,
+                "stage7_tools": [],
+                "stage7_ms": 0,
+                "sent_count": 0,
+                "llm_tokens": 0,
+                "llm_cost": 0.0,
+            }
+
+        if autonomy_mode == "hybrid":
+            hybrid_thresh = int(wf_cfg.get("hybrid_auto_approve_score") or 80)
+            channel = str(wf_cfg.get("outreach_channel") or "email").strip().lower()
+            dry_run_ov = bool(wf_cfg.get("outreach_dry_run", True))
+            auto_leads: list[dict[str, Any]] = []
+            review_leads: list[dict[str, Any]] = []
+            for lead in qualified:
+                has_verified_dm = any(
+                    bool(dm.get("domain_anchored")) and bool(dm.get("official_email"))
+                    for dm in (lead.get("decision_makers") or [])
+                )
+                if int(lead.get("total_score") or 0) >= hybrid_thresh and has_verified_dm:
+                    auto_leads.append(lead)
+                else:
+                    review_leads.append(lead)
+
+            if review_leads:
+                rev_ids = [UUID(str(lead["id"])) for lead in review_leads]
+                async with tenant_transaction(actor.org_id, self._sf) as session:
+                    rows = (
+                        await session.execute(select(SalesLead).where(SalesLead.id.in_(rev_ids)))
+                    ).scalars().all()
+                    for row in rows:
+                        if row.approval_status in {"none", ""}:
+                            row.approval_status = "pending"
+
+            if auto_leads:
+                t_s7 = time.monotonic()
+                sent_count = 0
+                llm_tokens = 0
+                llm_cost = 0.0
+                auto_ids = [UUID(str(lead["id"])) for lead in auto_leads]
+                async with tenant_transaction(actor.org_id, self._sf) as session:
+                    rows = (
+                        await session.execute(select(SalesLead).where(SalesLead.id.in_(auto_ids)))
+                    ).scalars().all()
+                    for row in rows:
+                        row.approval_status = "approved"
+                        row.approval_note = f"Hybrid auto-approved (score >= {hybrid_thresh})"
+                for lead in auto_leads:
+                    try:
+                        msg = await self._base.send_outreach(
+                            actor=actor,
+                            lead_id=UUID(str(lead["id"])),
+                            channel=channel,
+                            step_number=1,
+                            dry_run_override=dry_run_ov,
+                        )
+                        sent_count += 1
+                        llm_tokens += int(msg.get("llm_tokens_used") or 0)
+                        llm_cost += float(msg.get("estimated_cost_usd") or 0.0)
+                    except AppError as exc:
+                        logger.warning("hybrid_stage7_blocked", lead_id=str(lead["id"]), code=exc.code)
+                s7_ms = max(1, int((time.monotonic() - t_s7) * 1000))
+                return {
+                    "final_status": "waiting_human" if review_leads else "partial",
+                    "final_stage": 7,
+                    "stage6_status": "completed",
+                    "stage6_out": len(auto_leads),
+                    "stage7_status": "completed" if sent_count > 0 else "skipped",
+                    "stage7_out": sent_count,
+                    "stage7_tools": [channel] if sent_count > 0 else [],
+                    "stage7_ms": s7_ms,
+                    "sent_count": sent_count,
+                    "llm_tokens": llm_tokens,
+                    "llm_cost": llm_cost,
+                }
+
+        return {
+            "final_status": "partial",
+            "final_stage": 5,
+            "stage6_status": "skipped",
+            "stage6_out": len(qualified),
+            "stage7_status": "not_configured",
+            "stage7_out": 0,
+            "stage7_tools": [],
+            "stage7_ms": 0,
+            "sent_count": 0,
+            "llm_tokens": 0,
+            "llm_cost": 0.0,
+        }
+
     async def execute_workflow_run(
         self,
         *,
@@ -397,7 +561,7 @@ class AISalesStudioPipelineMixin:
         use_live_search: bool = True,
         http_transport: httpx.AsyncBaseTransport | None = None,
     ) -> dict[str, Any]:
-        """Execute wired AI Sales workflow stages (1–5) and persist honest per-stage telemetry."""
+        """Execute wired AI Sales workflow stages (1–7) with domain dedup and honest per-stage telemetry."""
         async with tenant_transaction(actor.org_id, self._sf) as session:
             camp = (
                 await session.execute(select(SalesCampaign).where(SalesCampaign.id == campaign_id))
@@ -442,23 +606,18 @@ class AISalesStudioPipelineMixin:
             )
 
         created_leads: list[dict[str, Any]] = []
+        skipped_duplicates = 0
         max_companies = max(1, min(int(wf_cfg.get("max_companies") or 8), 20))
         if live_results:
-            for item in live_results[:max_companies]:
-                lead = await self._base.create_lead(
-                    actor=actor,
-                    campaign_id=campaign_id,
-                    company_name=item.company_name or item.title[:120],
-                    domain=item.domain,
-                    sector=sector,
-                    country=country,
-                    city=item.city or cities[0],
-                    source_provider=item.source_provider,
-                    source_url=item.url,
-                    signal_text=f"{item.title} {item.snippet}",
-                    notes=item.snippet[:400],
-                )
-                created_leads.append(lead)
+            created_leads, skipped_duplicates = await self._create_deduped_leads_from_live(
+                actor=actor,
+                campaign_id=campaign_id,
+                live_results=live_results,
+                sector=sector,
+                country=country,
+                default_city=cities[0],
+                max_companies=max_companies,
+            )
         else:
             providers_used.append("icp_discovery_pack")
             created_leads = await self._base.run_campaign_discovery(actor=actor, campaign_id=campaign_id)
@@ -494,8 +653,17 @@ class AISalesStudioPipelineMixin:
         qualified = [lead for lead in refreshed_leads if int(lead.get("total_score", 0)) >= min_score]
         stage5_ms = max(1, int((time.monotonic() - t_s5) * 1000))
 
-        final_status = "waiting_human" if autonomy_mode == "copilot" else "partial"
-        final_stage = 6 if autonomy_mode == "copilot" else 5
+        gate_res = await self._run_stage6_and_7_gate(
+            actor=actor,
+            autonomy_mode=autonomy_mode,
+            qualified=qualified,
+            wf_cfg=wf_cfg,
+        )
+        final_status = str(gate_res["final_status"])
+        final_stage = int(gate_res["final_stage"])
+        sent_count = int(gate_res["sent_count"])
+        llm_tokens = int(gate_res["llm_tokens"])
+        llm_cost = float(gate_res["llm_cost"])
         steps_summary = self._build_honest_stage_steps(
             autonomy_mode=autonomy_mode,
             queries_count=len(queries),
@@ -513,15 +681,33 @@ class AISalesStudioPipelineMixin:
             stage1_ms=stage1_ms,
             stage2_ms=stage2_ms,
             stage5_ms=stage5_ms,
+            stage6_status=str(gate_res["stage6_status"]),
+            stage6_out=int(gate_res["stage6_out"]),
+            stage7_status=str(gate_res["stage7_status"]),
+            stage7_out=int(gate_res["stage7_out"]),
+            stage7_tools=list(gate_res["stage7_tools"]),
+            stage7_ms=int(gate_res["stage7_ms"]),
         )
 
         events = [
             {"stage": 1, "message": f"Generated {len(queries)} ICP queries for {sector} ({country}) in {stage1_ms}ms"},
-            {"stage": 2, "message": f"Discovered {len(created_leads)} companies via {', '.join(providers_used)} in {stage2_ms}ms"},
+            {
+                "stage": 2,
+                "message": (
+                    f"Discovered {len(created_leads)} new companies ({skipped_duplicates} duplicate domains skipped) "
+                    f"via {', '.join(providers_used)} in {stage2_ms}ms"
+                ),
+            },
             {"stage": 3, "message": f"Web profiling ({s3_status}): profiled {s3_out}/{len(created_leads)} sites via {', '.join(s3_tools) or 'none'} in {stage3_ms}ms"},
             {"stage": 4, "message": f"Decision-maker enrichment ({s4_status}): added {s4_out} verified contacts via {', '.join(s4_tools) or 'none'} in {stage4_ms}ms"},
             {"stage": 5, "message": f"3-Axis AI Scoring qualified {len(qualified)}/{len(refreshed_leads)} leads (threshold {min_score}) in {stage5_ms}ms"},
-            {"stage": final_stage, "message": f"Autonomy mode '{autonomy_mode}' -> status '{final_status}'"},
+            {
+                "stage": final_stage,
+                "message": (
+                    f"Autonomy mode '{autonomy_mode}' -> status '{final_status}'"
+                    + (f" ({sent_count} outreach dispatched)" if sent_count else "")
+                ),
+            },
         ]
 
         async with tenant_transaction(actor.org_id, self._sf) as session:
@@ -535,6 +721,11 @@ class AISalesStudioPipelineMixin:
                 current_stage=final_stage,
                 discovered_count=len(created_leads),
                 qualified_count=len(qualified),
+                sent_count=sent_count,
+                handed_off_count=0,
+                skipped_duplicates=skipped_duplicates,
+                llm_tokens_used=llm_tokens,
+                estimated_cost_usd=Decimal(f"{max(0.0, llm_cost):.6f}"),
                 providers_used_json=providers_used,
                 steps_json=steps_summary,
                 events_json=events,
@@ -552,6 +743,11 @@ class AISalesStudioPipelineMixin:
             "current_stage": final_stage,
             "discovered_count": len(created_leads),
             "qualified_count": len(qualified),
+            "sent_count": sent_count,
+            "handed_off_count": 0,
+            "skipped_duplicates": skipped_duplicates,
+            "llm_tokens_used": llm_tokens,
+            "estimated_cost_usd": round(llm_cost, 6),
             "providers_used": providers_used,
             "steps": steps_summary,
             "events": events,
@@ -572,6 +768,11 @@ class AISalesStudioPipelineMixin:
                 "current_stage": r.current_stage,
                 "discovered_count": r.discovered_count,
                 "qualified_count": r.qualified_count,
+                "sent_count": int(r.sent_count or 0),
+                "handed_off_count": int(r.handed_off_count or 0),
+                "skipped_duplicates": int(r.skipped_duplicates or 0),
+                "llm_tokens_used": int(r.llm_tokens_used or 0),
+                "estimated_cost_usd": float(r.estimated_cost_usd or 0),
                 "providers_used": list(r.providers_used_json or []),
                 "steps": list(r.steps_json or []),
                 "events": list(r.events_json or []),

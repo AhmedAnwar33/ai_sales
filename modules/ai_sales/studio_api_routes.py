@@ -13,6 +13,7 @@ from framework.kernel.context import OrgContext
 from framework.kernel.errors import AppError
 from framework.web.auth_deps import require_permission
 from modules.ai_sales.brain_service import AISalesBrainService
+from modules.ai_sales.preflight import get_campaign_roi, run_campaign_preflight
 from modules.ai_sales.service import AISalesService
 from modules.ai_sales.settings_service import AISalesSettingsService
 from modules.ai_sales.studio_service import AISalesStudioService
@@ -42,6 +43,7 @@ class StudioCampaignReq(BaseModel):
     autonomy_mode: str = "copilot"
     schedule_interval: str = "manual"
     source_website_url: str = ""
+    workflow_config: dict[str, Any] = Field(default_factory=dict)
     run_now: bool = False
 
 
@@ -59,6 +61,7 @@ class UpdateSettingsReq(BaseModel):
     flags: dict[str, Any] = Field(default_factory=dict)
     disabled_adapters: list[str] = Field(default_factory=list)
     daily_email_cap: int = 20
+    warmup_daily_increment: int | None = None
     email_dry_run: bool = True
     timezone_name: str = "Africa/Cairo"
     sending_start_hour: int | None = None
@@ -67,6 +70,7 @@ class UpdateSettingsReq(BaseModel):
     imap_host: str | None = None
     imap_port: int | None = None
     imap_user: str | None = None
+    company_profile: dict[str, Any] | None = None
     alert_settings: dict[str, Any] | None = None
     provider_keys: dict[str, str] = Field(default_factory=dict)
     odoo: dict[str, str] = Field(default_factory=dict)
@@ -139,6 +143,7 @@ async def create_studio_campaign_api(
         autonomy_mode=req.autonomy_mode,
         schedule_interval=req.schedule_interval,
         source_website_url=req.source_website_url,
+        workflow_config=req.workflow_config or None,
     )
     scheduler = getattr(request.app.state, "scheduler_service", None)
     if scheduler is not None and req.schedule_interval in {"daily", "weekly"}:
@@ -188,6 +193,34 @@ async def run_studio_workflow_api(
         campaign_id=_parse_uuid(campaign_id),
         auth_service=request.app.state.auth_service,
         http_transport=getattr(request.app.state, "ai_sales_test_transport", None),
+    )
+
+
+@studio_api_router.get("/campaigns/{campaign_id}/preflight")
+async def campaign_preflight_api(
+    campaign_id: str,
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "read")),
+) -> dict[str, Any]:
+    return await run_campaign_preflight(
+        request.app.state.session_factory,
+        org_id=ctx.org_id,
+        campaign_id=_parse_uuid(campaign_id),
+        auth_service=request.app.state.auth_service,
+        dns_lookup_fn=getattr(request.app.state, "ai_sales_test_dns_lookup", None),
+    )
+
+
+@studio_api_router.get("/campaigns/{campaign_id}/roi")
+async def campaign_roi_api(
+    campaign_id: str,
+    request: Request,
+    ctx: OrgContext = Depends(require_permission("ai_sales", "read")),
+) -> dict[str, Any]:
+    return await get_campaign_roi(
+        request.app.state.session_factory,
+        org_id=ctx.org_id,
+        campaign_id=_parse_uuid(campaign_id),
     )
 
 
@@ -365,6 +398,7 @@ async def update_settings_api(
         flags=req.flags,
         disabled_adapters=req.disabled_adapters,
         daily_email_cap=req.daily_email_cap,
+        warmup_daily_increment=req.warmup_daily_increment,
         email_dry_run=req.email_dry_run,
         timezone_name=req.timezone_name,
         sending_start_hour=req.sending_start_hour,
@@ -373,6 +407,7 @@ async def update_settings_api(
         imap_host=req.imap_host,
         imap_port=req.imap_port,
         imap_user=req.imap_user,
+        company_profile=req.company_profile,
         alert_settings=req.alert_settings,
         provider_keys=req.provider_keys,
         odoo_vals=req.odoo,

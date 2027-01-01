@@ -1,0 +1,178 @@
+<!-- Saved Campaigns (Kanban Cards + List View Switcher) -->
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.65rem;margin-block:0.5rem 0.85rem">
+  <h2 style="margin:0;font-size:1.05rem">{{ _('ai_sales.saved_campaigns_title') }} ({{ campaigns | length }})</h2>
+  <div class="view-toggle-group" role="group" aria-label="{{ _('ai_sales.saved_campaigns_title') }}">
+    <button type="button" class="view-toggle-btn" :aria-pressed="String(campaignsView === 'kanban')" @click="campaignsView = 'kanban'">
+      <i class="ti ti-layout-grid" aria-hidden="true"></i>
+      <span>{{ _('ui.view_kanban') }}</span>
+    </button>
+    <button type="button" class="view-toggle-btn" :aria-pressed="String(campaignsView === 'list')" @click="campaignsView = 'list'">
+      <i class="ti ti-list" aria-hidden="true"></i>
+      <span>{{ _('ui.view_list') }}</span>
+    </button>
+  </div>
+</div>
+
+<!-- KANBAN CARDS VIEW -->
+<div x-show="campaignsView === 'kanban'" class="campaign-kanban-grid">
+  {% for c in campaigns %}
+  <article class="campaign-card">
+    <div class="campaign-card-head">
+      <div>
+        <h3 class="campaign-card-title">
+          {% if c.is_lookalike %}<i class="ti ti-sparkles" aria-hidden="true" style="color:var(--warning)"></i>{% endif %}
+          {{ c.name }}
+        </h3>
+        <div class="campaign-card-meta">
+          <span>{{ c.sector }} · {{ c.country }}</span>
+          <span class="badge badge-soft-info">{{ c.autonomy_mode }}</span>
+          {% if c.schedule_interval != 'manual' %}<span class="badge badge-soft-neutral">{{ c.schedule_interval }}</span>{% endif %}
+        </div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-block-start:0.25rem">
+          {{ _('ai_sales.card_sources_prefix') }}: {{ c.discovery_sources | join(' + ') }}
+        </div>
+      </div>
+      {% if c.status == 'completed' %}
+      <span class="badge badge-soft-success">{{ _('ai_sales.camp_status_completed') }}</span>
+      {% elif c.status == 'waiting_human' %}
+      <span class="badge badge-soft-warning">{{ _('ai_sales.camp_status_hitl') }}</span>
+      {% elif c.status == 'partial' %}
+      <span class="badge badge-soft-warning">{{ _('ai_sales.status_partial') }}</span>
+      {% else %}
+      <span class="badge badge-soft-info">{{ _('ai_sales.camp_status_ready') }}</span>
+      {% endif %}
+    </div>
+
+    <div class="smart-pills-row">
+      <span class="o-smart-pill"><i class="ti ti-activity" aria-hidden="true"></i> <strong>{{ c.runs_count }}</strong> {{ _('ai_sales.unit_runs') }}</span>
+      <span class="o-smart-pill"><i class="ti ti-building" aria-hidden="true"></i> <strong>{{ c.leads_count }}</strong> {{ _('ai_sales.unit_leads') }}</span>
+      <span class="o-smart-pill"><i class="ti ti-shield-check" aria-hidden="true"></i> <strong>{{ c.approvals_count }}</strong> {{ _('ai_sales.unit_approvals') }}</span>
+      <span class="o-smart-pill"><i class="ti ti-mail" aria-hidden="true"></i> <strong>{{ c.inbox_count }}</strong> {{ _('ai_sales.unit_inbox') }}</span>
+      <span class="o-smart-pill"><i class="ti ti-building-skyscraper" aria-hidden="true"></i> <strong>{{ c.odoo_count }}</strong> Odoo</span>
+    </div>
+
+    <div class="campaign-card-actions">
+      <form method="post" action="/app/ai-sales-studio/campaigns/{{ c.id }}/run" style="margin:0">
+        <button type="submit" class="btn btn-sm btn-success">
+          <i class="ti ti-player-play" aria-hidden="true"></i>
+          <span>{{ _('ai_sales.run_campaign_now') }}</span>
+        </button>
+      </form>
+      <a class="btn btn-sm btn-outline-primary" href="/app/ai-sales-studio?edit_campaign={{ c.id }}" hx-get="/app/ai-sales-studio?edit_campaign={{ c.id }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+        <i class="ti ti-adjustments-horizontal" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.edit_8_stages') }}</span>
+      </a>
+      <button type="button" class="btn btn-sm" @click="openPreflight('{{ c.id }}', '{{ c.name | e }}')">
+        <i class="ti ti-shield-check" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ tr_label('فحص الجاهزية و ROI', 'Preflight & ROI') }}</span>
+      </button>
+      {% if c.runs_count > 0 %}
+      <button type="button" class="btn btn-sm" @click="tab = 'runs'">{{ _('ai_sales.last_run_link') }}</button>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <div class="card" style="color:var(--text-muted)">{{ _('ui.no_records') }}</div>
+  {% endfor %}
+</div>
+
+<!-- LIST TABLE VIEW -->
+<div x-show="campaignsView === 'list'" class="card" style="padding:1rem">
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ _('ai_sales.field_campaign_name') }}</th>
+          <th scope="col">{{ _('ai_sales.pdf_sector') }}</th>
+          <th scope="col">{{ _('ai_sales.field_autonomy') }}</th>
+          <th scope="col">{{ _('ai_sales.field_schedule') }}</th>
+          <th scope="col">{{ _('ai_sales.col_smart_counts') }}</th>
+          <th scope="col">{{ _('ui.actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in campaigns %}
+        <tr>
+          <th scope="row">
+            {{ c.name }}
+            {% if c.is_lookalike %}<span class="badge badge-soft-info">Lookalike</span>{% endif %}
+          </th>
+          <td><span class="badge badge-soft-neutral">{{ c.sector }}</span> · {{ c.country }}</td>
+          <td><span class="badge badge-soft-info">{{ c.autonomy_mode }}</span></td>
+          <td>{{ c.schedule_interval }}</td>
+          <td>
+            <span class="badge badge-soft-neutral">{{ c.leads_count }} {{ _('ai_sales.unit_leads') }}</span>
+            <span class="badge badge-soft-neutral">{{ c.runs_count }} {{ _('ai_sales.unit_runs') }}</span>
+            <span class="badge badge-soft-success">{{ c.odoo_count }} Odoo</span>
+          </td>
+          <td>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+              <a class="btn btn-sm btn-outline-primary" href="/app/ai-sales-studio?edit_campaign={{ c.id }}" hx-get="/app/ai-sales-studio?edit_campaign={{ c.id }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">
+                <i class="ti ti-edit" aria-hidden="true"></i>
+                <span>{{ _('ai_sales.edit_8_stages') }}</span>
+              </a>
+              <button type="button" class="btn btn-sm" @click="openPreflight('{{ c.id }}', '{{ c.name | e }}')">
+                <i class="ti ti-shield-check" aria-hidden="true"></i>
+                <span>ROI</span>
+              </button>
+              <form method="post" action="/app/ai-sales-studio/campaigns/{{ c.id }}/run" style="margin:0">
+                <button type="submit" class="btn btn-sm btn-success">
+                  <i class="ti ti-player-play" aria-hidden="true"></i>
+                  <span>{{ _('ai_sales.run_8_stages') }}</span>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Native <dialog> Preflight Readiness & Campaign ROI Drawer -->
+<dialog id="campaign-preflight-dialog" class="aifw-wizard-dialog" closedby="any" aria-labelledby="preflight-dlg-title">
+  <div class="wizard-header">
+    <div class="wizard-title-wrap">
+      <i class="ti ti-shield-check" aria-hidden="true" style="color:var(--accent);font-size:1.3rem"></i>
+      <div>
+        <h2 id="preflight-dlg-title" style="margin:0;font-size:1.02rem" x-text="preflightTitle"></h2>
+        <div style="font-size:0.78rem;color:var(--text-muted)">{{ tr_label('فحص الجاهزية قبل الإطلاق ومؤشرات العائد ROI', 'Pre-Launch Readiness Gate & Campaign ROI') }}</div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-sm" onclick="document.getElementById('campaign-preflight-dialog').close()">×</button>
+  </div>
+  <div class="wizard-body">
+    <div x-show="preflightLoading" style="color:var(--text-muted)">...</div>
+    <template x-if="!preflightLoading && preflightData">
+      <div style="display:flex;flex-direction:column;gap:0.8rem">
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+          <span class="badge" :class="preflightData.ready_to_launch ? 'badge-soft-success' : 'badge-soft-warning'" x-text="preflightData.ready_to_launch ? 'READY' : 'BLOCKED / CHECK'"></span>
+          <span class="badge badge-soft-info" x-text="'Score: ' + preflightData.score + '/100'"></span>
+          <span class="badge badge-soft-neutral" x-text="'Channel: ' + (preflightData.channel || 'email')"></span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.35rem;font-size:0.84rem">
+          <template x-for="chk in (preflightData.checks || [])" :key="chk.code">
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;padding:0.4rem 0.6rem;border:1px solid var(--border);border-radius:var(--radius)">
+              <span x-text="chk.label + (chk.detail ? ' — ' + chk.detail : '')"></span>
+              <span class="badge" :class="chk.status === 'pass' ? 'badge-soft-success' : (chk.status === 'blocker' ? 'badge-soft-danger' : 'badge-soft-warning')" x-text="chk.status"></span>
+            </div>
+          </template>
+        </div>
+        <template x-if="roiData">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0.5rem;padding-top:0.5rem;border-top:1px solid var(--border)">
+            <div class="card" style="padding:0.5rem"><div style="font-size:0.72rem;color:var(--text-muted)">Sent / Dry-Run</div><strong x-text="(roiData.sent_live || 0) + ' / ' + (roiData.dry_run || 0)"></strong></div>
+            <div class="card" style="padding:0.5rem"><div style="font-size:0.72rem;color:var(--text-muted)">Reply Rate</div><strong x-text="(roiData.reply_rate_pct || 0) + '%'"></strong></div>
+            <div class="card" style="padding:0.5rem"><div style="font-size:0.72rem;color:var(--text-muted)">Handed Off</div><strong x-text="roiData.handed_off || 0"></strong></div>
+            <div class="card" style="padding:0.5rem"><div style="font-size:0.72rem;color:var(--text-muted)">LLM Cost (USD)</div><strong x-text="'$' + Number(roiData.estimated_cost_usd || 0).toFixed(4)"></strong></div>
+          </div>
+        </template>
+      </div>
+    </template>
+  </div>
+  <div class="wizard-footer">
+    <button type="button" class="btn btn-primary" onclick="document.getElementById('campaign-preflight-dialog').close()">{{ _('ai_sales.close_builder') }}</button>
+  </div>
+</dialog>

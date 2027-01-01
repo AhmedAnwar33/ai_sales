@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -150,6 +152,11 @@ class OutreachMessage(CoreBase, TenantMixin):
     evidence_refs_json: Mapped[list[str]] = fields.Json(default_factory=list)
     linter_errors_json: Mapped[list[str]] = fields.Json(default_factory=list)
     hitl_thread_id: Mapped[str] = fields.Char(160, default="")
+    provider_message_id: Mapped[str] = fields.Char(255, index=True, default="")
+    step_number: Mapped[int] = fields.Integer(default=1)
+    campaign_id: Mapped[UUID | None] = fields.Many2one("mod_ai_sales_campaigns", required=False, ondelete="SET NULL")
+    llm_tokens_used: Mapped[int] = fields.Integer(default=0)
+    estimated_cost_usd: Mapped[Decimal] = fields.Monetary(precision=10, scale=6, default=Decimal("0"))
 
     lead = fields.Many2oneRel("SalesLead", back_populates="outreach_ids")
 
@@ -171,6 +178,11 @@ class SalesWorkflowRun(CoreBase, TenantMixin):
     current_stage: Mapped[int] = fields.Integer(default=1)
     discovered_count: Mapped[int] = fields.Integer(default=0)
     qualified_count: Mapped[int] = fields.Integer(default=0)
+    sent_count: Mapped[int] = fields.Integer(default=0)
+    handed_off_count: Mapped[int] = fields.Integer(default=0)
+    skipped_duplicates: Mapped[int] = fields.Integer(default=0)
+    llm_tokens_used: Mapped[int] = fields.Integer(default=0)
+    estimated_cost_usd: Mapped[Decimal] = fields.Monetary(precision=10, scale=6, default=Decimal("0"))
     providers_used_json: Mapped[list[str]] = fields.Json(default_factory=list)
     steps_json: Mapped[list[dict[str, Any]]] = fields.Json(default_factory=list)
     events_json: Mapped[list[dict[str, Any]]] = fields.Json(default_factory=list)
@@ -205,6 +217,8 @@ class SalesTenantSettings(CoreBase, TenantMixin):
     feature_flags_json: Mapped[dict[str, Any]] = fields.Json(default_factory=dict)
     disabled_adapters_json: Mapped[list[str]] = fields.Json(default_factory=list)
     daily_email_cap: Mapped[int] = fields.Integer(default=20)
+    warmup_daily_increment: Mapped[int] = fields.Integer(default=0)
+    warmup_started_at: Mapped[datetime | None] = fields.Datetime(required=False)
     email_dry_run: Mapped[bool] = fields.Boolean(default=True)
     timezone_name: Mapped[str] = fields.Char(64, default="Africa/Cairo")
     sending_start_hour: Mapped[int] = fields.Integer(default=9)

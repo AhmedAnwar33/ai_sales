@@ -1,0 +1,173 @@
+<!-- TAB 1: Company Brain, 100% DB RAG Document Library & PDPL Registry -->
+<div x-show="tab === 'brain'">
+  <div class="card" style="padding:1rem;margin-block-end:1rem">
+    <h2 style="margin:0 0 0.65rem;font-size:1rem">
+      <i class="ti ti-world" aria-hidden="true" style="color:var(--accent)"></i>
+      <span>{{ _('ai_sales.brain_company_title') }}</span>
+    </h2>
+    <form method="post" action="/app/ai-sales-settings/company-profile" style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-block-end:0.65rem">
+      <input class="input" type="url" name="website_url" required value="{{ settings.company_profile.get('website_url', '') }}" placeholder="https://yourcompany.com" style="flex:1;min-inline-size:16rem">
+      <button type="submit" class="btn btn-primary">
+        <i class="ti ti-sparkles" aria-hidden="true"></i>
+        <span>{{ _('ai_sales.brain_analyze_btn') }}</span>
+      </button>
+    </form>
+    {% if settings.company_profile.get('company_name') %}
+    <div style="font-size:0.84rem;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
+      <strong>{{ settings.company_profile.get('company_name') }}</strong>
+      <span class="badge">{{ settings.company_profile.get('sector') }}</span>
+      <span>{{ settings.company_profile.get('summary') }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem;margin-block-end:1rem">
+    <div class="card" style="padding:1rem">
+      <h2 style="margin:0 0 0.65rem;font-size:1rem">
+        <i class="ti ti-file-plus" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('ai_sales.brain_add_doc_title') }}</span>
+      </h2>
+      <form method="post" action="/app/ai-sales-settings/docs" style="display:flex;flex-direction:column;gap:0.6rem">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.55rem">
+          <input class="input" type="text" name="title" required placeholder="{{ _('ai_sales.brain_doc_title_ph') }}">
+          <select class="input" name="visibility">
+            <option value="team">{{ _('ai_sales.brain_vis_team') }}</option>
+            <option value="admin_only">{{ _('ai_sales.brain_vis_admin') }}</option>
+          </select>
+        </div>
+        <input class="input" type="text" name="sector" placeholder="{{ _('ai_sales.brain_doc_sector_ph') }}">
+        <textarea class="input" name="content" rows="4" required placeholder="{{ _('ai_sales.brain_doc_content_ph') }}"></textarea>
+        <button type="submit" class="btn btn-primary" style="align-self:flex-start">
+          <i class="ti ti-database-plus" aria-hidden="true"></i>
+          <span>{{ _('ai_sales.brain_save_doc_btn') }}</span>
+        </button>
+      </form>
+    </div>
+
+    <div class="card" style="padding:1rem">
+      <h2 style="margin:0 0 0.65rem;font-size:1rem">
+        <i class="ti ti-search" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('ai_sales.brain_rag_test_title') }}</span>
+      </h2>
+      <form method="get" action="/app/ai-sales-settings" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-block-end:0.75rem">
+        <input type="hidden" name="tab" value="brain">
+        <input class="input" type="text" name="rag_q" value="{{ rag_q }}" placeholder="{{ _('ai_sales.brain_rag_q_ph') }}" style="flex:1;min-inline-size:11rem">
+        <select class="input" name="rag_role">
+          <option value="member" {% if rag_role == 'member' %}selected{% endif %}>{{ _('ai_sales.brain_role_sales') }}</option>
+          <option value="admin" {% if rag_role == 'admin' %}selected{% endif %}>{{ _('ai_sales.brain_role_admin') }}</option>
+        </select>
+        <button type="submit" class="btn btn-primary">{{ _('ai_sales.brain_rag_test_btn') }}</button>
+      </form>
+      {% if rag_result %}
+      <div style="display:flex;flex-direction:column;gap:0.45rem;font-size:0.83rem">
+        {% for hit in rag_result.hits %}
+        <div style="padding:0.55rem;border:1px solid var(--border);border-radius:var(--radius)">
+          <strong>{{ hit.title }}</strong> <span class="badge">{{ hit.allowed_roles | join(', ') }}</span>
+          <div style="color:var(--text-muted);margin-top:0.2rem">{{ hit.content[:180] }}</div>
+        </div>
+        {% else %}
+        <div style="color:var(--danger);font-weight:600">{{ _('ai_sales.brain_rag_no_hits') }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem">
+    <div class="card" style="padding:1rem">
+      <h2 style="margin:0 0 0.7rem;font-size:1rem">
+        <i class="ti ti-books" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('ai_sales.brain_docs_library_title') }}</span>
+      </h2>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ _('ai_sales.brain_col_doc') }}</th>
+              <th scope="col">{{ _('ai_sales.pdf_sector') }}</th>
+              <th scope="col">{{ _('ai_sales.brain_col_acl') }}</th>
+              <th scope="col">{{ _('ui.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in docs %}
+            <tr>
+              <th scope="row" style="white-space:normal;word-break:break-word">
+                <div>{{ d.title }}</div>
+                <div style="font-size:0.76rem;color:var(--text-muted)">{{ d.excerpt[:110] }}</div>
+              </th>
+              <td>{{ d.sector or '—' }}</td>
+              <td><span class="badge">{{ d.allowed_roles | join(', ') }}</span></td>
+              <td>
+                <form method="post" action="/app/ai-sales-settings/docs/{{ d.id }}/delete" style="margin:0">
+                  <button type="submit" class="btn" style="padding:0.25rem 0.55rem;color:var(--danger)">
+                    <i class="ti ti-trash" aria-hidden="true"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="padding:1rem">
+      <h2 style="margin:0 0 0.7rem;font-size:1rem">
+        <i class="ti ti-scale" aria-hidden="true" style="color:var(--danger)"></i>
+        <span>{{ _('ai_sales.pdpl_registry_title') }}</span>
+      </h2>
+      <form method="post" action="/app/ai-sales-settings/pdpl" style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-block-end:0.75rem">
+        <input class="input" type="text" name="contact_identifier" required placeholder="blocked@domain.eg / +2010..." style="flex:1;min-inline-size:10rem">
+        <select class="input" name="channel">
+          <option value="email">email</option>
+          <option value="whatsapp">whatsapp</option>
+          <option value="linkedin">linkedin</option>
+        </select>
+        <select class="input" name="status">
+          <option value="suppressed">{{ _('ai_sales.pdpl_suppressed') }}</option>
+          <option value="allowed">{{ _('ai_sales.pdpl_allowed') }}</option>
+        </select>
+        <input class="input" type="text" name="reason" placeholder="{{ _('ai_sales.pdpl_reason_ph') }}" style="min-inline-size:8rem">
+        <button type="submit" class="btn btn-primary">+</button>
+      </form>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ _('ai_sales.pdpl_col_contact') }}</th>
+              <th scope="col">{{ _('ai_sales.pdpl_col_channel') }}</th>
+              <th scope="col">{{ _('ai_sales.inbox_col_status') }}</th>
+              <th scope="col">{{ _('ui.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in pdpl_entries %}
+            <tr>
+              <th scope="row">
+                {{ p.contact_identifier }}
+                {% if p.reason %}<div style="font-size:0.76rem;color:var(--text-muted)">{{ p.reason }}</div>{% endif %}
+              </th>
+              <td><span class="badge">{{ p.channel }}</span></td>
+              <td>
+                <span class="badge" style="color:{{ 'var(--danger)' if p.status == 'suppressed' else 'var(--success)' }}">
+                  {{ _('ai_sales.pdpl_' ~ p.status) }}
+                </span>
+              </td>
+              <td>
+                <form method="post" action="/app/ai-sales-settings/pdpl/{{ p.id }}/delete" style="margin:0">
+                  <button type="submit" class="btn" style="padding:0.25rem 0.55rem;color:var(--danger)"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

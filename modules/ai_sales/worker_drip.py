@@ -73,9 +73,9 @@ class AISalesSequenceDripWorker:
         stop_on_reply: bool,
         stop_on_pdpl: bool,
         now: datetime,
-    ) -> tuple[str, dict[str, Any] | None]:
+    ) -> tuple[str, dict[str, Any] | None, int]:
         if stop_on_pdpl and await self._is_pdpl_suppressed(org_id, lead_id):
-            return "stopped_pdpl", None
+            return "stopped_pdpl", None, 0
 
         async with tenant_transaction(org_id, self._sf) as session:
             msgs = (
@@ -89,12 +89,12 @@ class AISalesSequenceDripWorker:
         if stop_on_reply and any(
             m.direction == "inbound" and m.status in {"replied", "suppressed", "bounced"} for m in msgs
         ):
-            return "stopped_reply", None
+            return "stopped_reply", None, 0
 
         outbound = [m for m in msgs if m.direction == "outbound" and m.status in {"sent", "dry_run_logged"}]
         next_idx = len(outbound)
         if next_idx >= len(steps):
-            return "finished", None
+            return "finished", None, 0
 
         step_def = steps[next_idx]
         required_days = int(step_def.get("delay_days") or step_def.get("day") or 0)
@@ -104,8 +104,9 @@ class AISalesSequenceDripWorker:
                 if first_sent_at.tzinfo is None:
                     first_sent_at = first_sent_at.replace(tzinfo=UTC)
                 if now < first_sent_at + timedelta(days=required_days):
-                    return "not_due_yet", None
-        return "due", step_def
+                    return "not_due_yet", None, 0
+        step_num = int(step_def.get("step_number") or (next_idx + 1))
+        return "due", step_def, step_num
 
     async def run_org_drip(
         self,
@@ -156,7 +157,7 @@ class AISalesSequenceDripWorker:
             for lead_id in lead_ids:
                 if sent_count >= max_sends:
                     break
-                verdict, step_def = await self._evaluate_lead_step(
+                verdict, step_def, step_num = await self._evaluate_lead_step(
                     org_id=org_id,
                     lead_id=lead_id,
                     channel=channel,
@@ -182,6 +183,8 @@ class AISalesSequenceDripWorker:
                         lead_id=lead_id,
                         channel=channel,
                         now_utc=now,
+                        step_number=step_num,
+                        step_angle=str(step_def.get("angle") or ""),
                     )
                     sent_count += 1
                 except AppError as exc:
