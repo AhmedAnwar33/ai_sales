@@ -1,0 +1,42 @@
+<section aria-labelledby="apps-heading">
+  <div class="toolbar">
+    <div>
+      <h1 id="apps-heading" style="margin:0;font-size:1.35rem">
+        <i class="ti ti-apps" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('workspace.apps_title') }}</span>
+      </h1>
+      <p style="margin:0.25rem 0 0;color:var(--text-muted);font-size:0.88rem">{{ _('workspace.apps_subtitle') }}</p>
+    </div>
+    <span class="badge">{{ apps | length }}</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1rem">
+    {% for app in apps %}
+    <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.75rem">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
+          <h2 style="margin:0;font-size:1.08rem;direction:ltr">{{ app.name }}</h2>
+          {% if app.status == 'installed' %}
+          <span class="badge" style="background:rgba(47,179,68,0.14);color:var(--success)">{{ _('workspace.app_installed') }}</span>
+          {% else %}
+          <span class="badge">{{ _('workspace.app_disabled') }}</span>
+          {% endif %}
+        </div>
+        <div style="margin-top:0.45rem;font-size:0.84rem;color:var(--text-muted);display:flex;flex-direction:column;gap:0.25rem">
+          <div><strong>{{ _('workspace.app_version') }}:</strong> <span style="direction:ltr">{{ app.version }}</span></div>
+          <div><strong>{{ _('workspace.app_actions') }}:</strong> {{ app.actions_count }}</div>
+          {% if app.depends %}
+          <div><strong>{{ _('workspace.app_depends') }}:</strong> <span style="direction:ltr">{{ app.depends | join(', ') }}</span></div>
+          {% endif %}
+        </div>
+      </div>
+      {% if app.open_url %}
+      <a class="btn btn-primary" href="{{ app.open_url }}" hx-get="{{ app.open_url }}" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true" style="align-self:flex-start">
+        <i class="ti ti-arrow-up-right" aria-hidden="true"></i>
+        <span>{{ _('workspace.open_app') }}</span>
+      </a>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>

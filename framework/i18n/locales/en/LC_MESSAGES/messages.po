@@ -660,3 +660,118 @@ msgstr "Drop Database Permanently"
 
 msgid "db_mgr.run_with_db_hint"
 msgstr "Start the server on your new database with:"
+
+
+msgid "ui.columns"
+msgstr "Columns"
+
+msgid "ui.toggle_columns"
+msgstr "Show / Hide Columns"
+
+msgid "ui.export_csv"
+msgstr "Export CSV"
+
+msgid "ui.export_selected"
+msgstr "Export Selected"
+
+msgid "ui.select_all"
+msgstr "Select all"
+
+msgid "ui.select_row"
+msgstr "Select row"
+
+msgid "ui.duplicate"
+msgstr "Duplicate"
+
+msgid "ui.confirm_delete"
+msgstr "Are you sure you want to permanently delete this record?"
+
+msgid "workspace.profile_title"
+msgstr "My Profile"
+
+msgid "workspace.profile_saved"
+msgstr "Profile preferences saved."
+
+msgid "workspace.full_name"
+msgstr "Full Name"
+
+msgid "workspace.phone"
+msgstr "Phone"
+
+msgid "workspace.timezone"
+msgstr "Timezone"
+
+msgid "workspace.save_profile"
+msgstr "Save Profile"
+
+msgid "workspace.apps_title"
+msgstr "Apps & Modules"
+
+msgid "workspace.apps_subtitle"
+msgstr "Installed and discovered modules across configured addons_path directories."
+
+msgid "workspace.app_installed"
+msgstr "Installed"
+
+msgid "workspace.app_disabled"
+msgstr "Disabled"
+
+msgid "workspace.app_version"
+msgstr "Version"
+
+msgid "workspace.app_actions"
+msgstr "Actions"
+
+msgid "workspace.app_depends"
+msgstr "Depends on"
+
+msgid "workspace.open_app"
+msgstr "Open App"
+
+msgid "workspace.settings_title"
+msgstr "General Settings"
+
+msgid "workspace.settings_subtitle"
+msgstr "Unified settings hub for core runtime, active database, AI/MCP engine, and security."
+
+msgid "workspace.settings_core"
+msgstr "Core & Active Database"
+
+msgid "workspace.settings_ai"
+msgstr "AI Engine, MCP & Auto-API"
+
+msgid "workspace.settings_security"
+msgstr "Zero-Trust Security"
+
+msgid "workspace.configured"
+msgstr "Configured"
+
+msgid "workspace.local_fallback"
+msgstr "Local Fallback"
+
+msgid "workspace.open_ai_sales_settings"
+msgstr "AI Sales Settings & Vault"
+
+msgid "cmd.title"
+msgstr "Quick Command Palette"
+
+msgid "cmd.placeholder"
+msgstr "Jump to any screen or command (e.g. Sales, Settings, Apps)..."
+
+msgid "copilot.button"
+msgstr "AI Copilot"
+
+msgid "copilot.title"
+msgstr "Record-Aware AI Copilot"
+
+msgid "copilot.general_context"
+msgstr "General workspace context — open any record for record-aware analysis"
+
+msgid "copilot.placeholder"
+msgstr "Ask about the open record or company knowledge..."
+
+msgid "copilot.ask_btn"
+msgstr "Ask"
+
+msgid "copilot.suggested_actions"
+msgstr "Suggested actions:"

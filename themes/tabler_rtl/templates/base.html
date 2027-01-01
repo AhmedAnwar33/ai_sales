@@ -71,6 +71,17 @@
             </select>
           </form>
           {% endif %}
+          <button type="button" class="btn" onclick="window.dispatchEvent(new CustomEvent('open-command-palette'))" title="Ctrl+K">
+            <i class="ti ti-search" aria-hidden="true"></i>
+            <span style="font-size:0.78rem;opacity:0.8">Ctrl+K</span>
+          </button>
+          <button type="button" class="btn" onclick="window.dispatchEvent(new CustomEvent('open-ai-copilot'))">
+            <i class="ti ti-sparkles" aria-hidden="true" style="color:var(--accent)"></i>
+            <span>{{ _('copilot.button') }}</span>
+          </button>
+          <a class="btn" href="/app/profile" hx-get="/app/profile" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true" title="{{ _('workspace.profile_title') }}">
+            <i class="ti ti-user-circle" aria-hidden="true"></i>
+          </a>
           <button type="button" class="btn" data-open-theme-drawer aria-haspopup="dialog">
             <i class="ti ti-palette" aria-hidden="true"></i>
             <span>{{ _('theme.customize') }}</span>
@@ -100,6 +111,8 @@
     </div>
   </div>
 
+  {% include "partials/command_palette.html" %}
+  {% include "partials/ai_copilot_drawer.html" %}
   {% include "partials/theme_drawer.html" %}
   {% include "partials/error_wizard.html" %}
 </body>

@@ -21,13 +21,29 @@ class ChoiceOption:
 
 @dataclass(slots=True)
 class ColumnDef:
-    """Column specification for `one2many_table` inline tables."""
+    """Column specification for `ListView` and `one2many_table` inline tables."""
 
     name: str
     label: str
     label_en: str = ""
     widget: str = "char"
     value_map: dict[str, str] = field(default_factory=dict)
+    sortable: bool = True
+    sum_footer: bool = False
+
+
+def evaluate_field_condition(rule: dict[str, Any] | None, record: dict[str, Any]) -> bool:
+    """Evaluate a safe JSON field condition dict (`{"stage": "done"}` or `{"stage": ["a", "b"]}`) without eval."""
+    if not rule:
+        return False
+    for key, expected in rule.items():
+        actual = record.get(key)
+        if isinstance(expected, (list, tuple, set)):
+            if actual not in expected:
+                return False
+        elif actual != expected:
+            return False
+    return True
 
 
 @dataclass(slots=True)
@@ -64,12 +80,42 @@ class Field:
     add_button_label_en: str = "Add"
     empty_create_hint: str = "احفظ السجل أولاً لإضافة العناصر المرتبطة."
     empty_create_hint_en: str = "Save the record first to add linked items."
+    # Conditional rules & server-enforced field permissions (ZERO eval)
+    invisible_when: dict[str, Any] = field(default_factory=dict)
+    readonly_when: dict[str, Any] = field(default_factory=dict)
+    required_when: dict[str, Any] = field(default_factory=dict)
+    permission: str = ""
     # Monetary / Progressbar / Textarea / AI options
     currency_symbol: str = "EGP"
     max_value: int = 100
     rows: int = 5
     ai_endpoint: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
+
+
+def resolve_field_state(
+    field_def: Field,
+    record: dict[str, Any],
+    *,
+    actor_permissions: set[str] | frozenset[str] | None = None,
+    is_superadmin: bool = False,
+) -> dict[str, bool]:
+    """Compute effective server + UI visibility/readonly/required flags for a Field."""
+    has_perm = True
+    if field_def.permission and not is_superadmin:
+        perms = actor_permissions or frozenset()
+        res = field_def.permission.split(":", 1)[0]
+        has_perm = (
+            "*:*" in perms
+            or field_def.permission in perms
+            or f"{res}:*" in perms
+        )
+    invisible = (not has_perm) or evaluate_field_condition(field_def.invisible_when, record)
+    readonly = field_def.readonly or (not has_perm) or evaluate_field_condition(field_def.readonly_when, record)
+    required = (not invisible) and (
+        field_def.required or evaluate_field_condition(field_def.required_when, record)
+    )
+    return {"invisible": invisible, "readonly": readonly, "required": required}
 
 
 @dataclass(slots=True)
@@ -94,6 +140,7 @@ class ActionButton:
     style: str = "secondary"  # "primary" | "secondary" | "success" | "danger"
     confirm: str = ""
     confirm_en: str = ""
+    permission: str = ""
 
 
 @dataclass(slots=True)
@@ -164,6 +211,8 @@ class FormView:
     chatter_timeline_label: str = "الأنشطة"
     chatter_timeline_label_en: str = "Activities"
     pdf_url_template: str = ""
+    duplicate_url_template: str = ""
+    delete_url_template: str = ""
     code_field: str = ""
     action_buttons: list[ActionButton] = field(default_factory=list)
 
@@ -248,6 +297,35 @@ class FormView:
         return self
 
 
+def enforce_form_view_rules(
+    view: FormView,
+    current_record: dict[str, Any],
+    submitted: dict[str, Any],
+    *,
+    actor_permissions: set[str] | frozenset[str] | None = None,
+    is_superadmin: bool = False,
+) -> None:
+    """Server-side enforcement of conditional readonly/required rules and field permissions."""
+    merged = {**current_record, **submitted}
+    all_fields: list[Field] = []
+    for grp in view.groups:
+        all_fields.extend(grp.fields)
+    for tab in view.notebook:
+        all_fields.extend(tab.fields)
+
+    for fld in all_fields:
+        state = resolve_field_state(
+            fld, merged, actor_permissions=actor_permissions, is_superadmin=is_superadmin
+        )
+        if state["readonly"] and fld.name in submitted:
+            if submitted[fld.name] != current_record.get(fld.name):
+                raise AppError("view.field_readonly", status_code=403, params={"field": fld.name})
+        if state["required"] and not state["readonly"]:
+            val = merged.get(fld.name)
+            if val is None or (isinstance(val, str) and not val.strip()):
+                raise AppError("view.field_required", status_code=422, params={"field": fld.name})
+
+
 @dataclass(slots=True)
 class ListView:
     """Declarative Python List/Table View with typed columns, widgets, and quick filters."""
@@ -263,6 +341,7 @@ class ListView:
     group_by_options: list[ChoiceOption] = field(default_factory=list)
     supports_favorites: bool = True
     searchable: bool = True
+    bulk_export_csv: bool = True
 
     def clone(self) -> ListView:
         return copy.deepcopy(self)

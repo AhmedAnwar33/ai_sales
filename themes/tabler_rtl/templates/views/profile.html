@@ -1,0 +1,50 @@
+<section aria-labelledby="profile-heading" style="max-width:720px">
+  <div class="toolbar">
+    <h1 id="profile-heading" style="margin:0;font-size:1.35rem">
+      <i class="ti ti-user-circle" aria-hidden="true" style="color:var(--accent)"></i>
+      <span>{{ _('workspace.profile_title') }}</span>
+    </h1>
+  </div>
+
+  {% if saved %}
+  <div class="card" role="status" style="margin-block-end:1rem;border-color:var(--success);background:rgba(47,179,68,0.08)">
+    <strong>{{ _('workspace.profile_saved') }}</strong>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <form method="post" action="/app/profile" style="display:flex;flex-direction:column;gap:0.9rem">
+      <div class="form-field">
+        <label for="prof_email">{{ _('auth.email') }}</label>
+        <input class="input" type="email" id="prof_email" value="{{ profile.email }}" disabled style="direction:ltr;opacity:0.75">
+      </div>
+      <div class="form-field">
+        <label for="prof_name">{{ _('workspace.full_name') }}</label>
+        <input class="input" type="text" id="prof_name" name="full_name" value="{{ profile.full_name }}" required>
+      </div>
+      <div class="form-field">
+        <label for="prof_phone">{{ _('workspace.phone') }}</label>
+        <input class="input" type="tel" id="prof_phone" name="phone" value="{{ profile.phone }}" style="direction:ltr">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+        <div class="form-field">
+          <label for="prof_locale">{{ _('ui.language') }}</label>
+          <select class="input" id="prof_locale" name="locale">
+            <option value="ar" {% if profile.locale == 'ar' %}selected{% endif %}>العربية (RTL)</option>
+            <option value="en" {% if profile.locale == 'en' %}selected{% endif %}>English (LTR)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="prof_tz">{{ _('workspace.timezone') }}</label>
+          <input class="input" type="text" id="prof_tz" name="timezone" value="{{ profile.timezone }}" style="direction:ltr">
+        </div>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">
+          <i class="ti ti-device-floppy" aria-hidden="true"></i>
+          <span>{{ _('workspace.save_profile') }}</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</section>

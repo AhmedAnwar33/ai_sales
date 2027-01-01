@@ -50,6 +50,7 @@ from framework.web.routes_db_manager import router as db_manager_router
 from framework.web.routes_users_web import router as users_web_router
 from framework.web.routes_web import register_core_actions, register_core_menus
 from framework.web.routes_web import router as web_router
+from framework.web.routes_workspace import router as workspace_router
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -201,6 +202,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auto_crud_router)
     app.include_router(automation_router)
     app.include_router(users_web_router)
+    app.include_router(workspace_router)
     module_loader.register_routes(app)
     for spec in app.state.model_registry.list_specs():
         if spec.expose_mcp:

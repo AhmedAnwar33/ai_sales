@@ -8,7 +8,7 @@ from jinja2 import ChoiceLoader, Environment, FileSystemLoader, select_autoescap
 from framework.i18n.catalogs import I18nService
 from framework.i18n.context import current_locale_var
 from framework.kernel.manifest import ActionRegistry
-from framework.kernel.views import WidgetRegistry
+from framework.kernel.views import WidgetRegistry, evaluate_field_condition, resolve_field_state
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _CORE_UI_TEMPLATES = Path(__file__).resolve().parent / "ui"
@@ -104,6 +104,8 @@ class TemplateEngine:
         env.globals["action_url"] = _action_url
         env.globals["widget_template"] = _widget_template
         env.globals["tr_label"] = _bilingual
+        env.globals["resolve_field_state"] = resolve_field_state
+        env.globals["evaluate_field_condition"] = evaluate_field_condition
         env.filters["format_date"] = lambda val, fmt="medium": self.i18n.format_date(val, fmt=fmt)
         env.filters["format_currency"] = lambda val, cur="EGP": self.i18n.format_currency(val, cur)
 

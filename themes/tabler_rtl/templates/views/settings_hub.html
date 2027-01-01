@@ -1,0 +1,55 @@
+<section aria-labelledby="settings-hub-heading">
+  <div class="toolbar">
+    <div>
+      <h1 id="settings-hub-heading" style="margin:0;font-size:1.35rem">
+        <i class="ti ti-settings" aria-hidden="true" style="color:var(--accent)"></i>
+        <span>{{ _('workspace.settings_title') }}</span>
+      </h1>
+      <p style="margin:0.25rem 0 0;color:var(--text-muted);font-size:0.88rem">{{ _('workspace.settings_subtitle') }}</p>
+    </div>
+    <span class="badge" style="direction:ltr">v{{ platform_version }}</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem">
+    <article class="card">
+      <h2 style="margin-top:0;font-size:1.05rem"><i class="ti ti-database" aria-hidden="true"></i> {{ _('workspace.settings_core') }}</h2>
+      <div style="display:flex;flex-direction:column;gap:0.4rem;font-size:0.88rem;color:var(--text-muted)">
+        <div><strong>{{ _('db_mgr.active_db_label') }}</strong> <code style="direction:ltr">{{ active_db }}</code></div>
+        <div><strong>ENV:</strong> <code style="direction:ltr">{{ app_env }}</code></div>
+        <div><strong>Config:</strong> <code style="direction:ltr">{{ config_file }}</code></div>
+      </div>
+      <div style="margin-top:0.85rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <a class="btn" href="/web/database/manager">{{ _('db_mgr.manage_link') }}</a>
+        <a class="btn" href="/app/apps" hx-get="/app/apps" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">{{ _('workspace.apps_title') }}</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2 style="margin-top:0;font-size:1.05rem"><i class="ti ti-sparkles" aria-hidden="true"></i> {{ _('workspace.settings_ai') }}</h2>
+      <div style="display:flex;flex-direction:column;gap:0.4rem;font-size:0.88rem;color:var(--text-muted)">
+        <div><strong>LiteLLM Model:</strong> <code style="direction:ltr">{{ llm_model }}</code></div>
+        <div><strong>API Key:</strong> <span class="badge">{{ _('workspace.configured') if llm_configured else _('workspace.local_fallback') }}</span></div>
+        <div><strong>MCP Tools:</strong> <span class="badge">{{ mcp_tools_count }}</span></div>
+        <div><strong>Auto-API Models:</strong> <span style="direction:ltr">{{ registered_models | join(', ') }}</span></div>
+      </div>
+      <div style="margin-top:0.85rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <a class="btn btn-primary" href="/app/ai-sales-settings">{{ _('workspace.open_ai_sales_settings') }}</a>
+        <a class="btn" href="/app/approvals" hx-get="/app/approvals" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">{{ _('nav.approvals') }}</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2 style="margin-top:0;font-size:1.05rem"><i class="ti ti-shield-lock" aria-hidden="true"></i> {{ _('workspace.settings_security') }}</h2>
+      <div style="display:flex;flex-direction:column;gap:0.4rem;font-size:0.88rem;color:var(--text-muted)">
+        <div>PostgreSQL 16 <code>ENABLE + FORCE RLS</code></div>
+        <div>PyCasbin RBAC (REST + Web POST + Auto-MCP)</div>
+        <div>Double-Submit CSRF + SSRF Guard + MultiFernet Vault</div>
+      </div>
+      <div style="margin-top:0.85rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <a class="btn" href="/app/users" hx-get="/app/users" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">{{ _('nav.users') }}</a>
+        <a class="btn" href="/app/api-keys" hx-get="/app/api-keys" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">{{ _('nav.api_keys') }}</a>
+        <a class="btn" href="/app/audit-logs" hx-get="/app/audit-logs" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true">{{ _('nav.audit_logs') }}</a>
+      </div>
+    </article>
+  </div>
+</section>

@@ -23,6 +23,8 @@
 | `WAVE1-002` | P0 | `VERIFIED` | إدارة القاعدة الواحدة بأسلوب Odoo (`-d <db>`, `db-list`, `db-create --with-demo`, `db-drop`, `/web/database/manager`) + إثراء `seed-demo` بـ `contacts_demo` + دليل [`docs/DATABASE_AND_DEMO_GUIDE.md`](../docs/DATABASE_AND_DEMO_GUIDE.md) | `test_wave1_switch_org_and_db_manager.py` + Chrome Beta | `20270101-wave1-wave2-make-check-cov.log` |
 | `WAVE2-001` | P1 | `VERIFIED` | نواة المطور بأسلوب Odoo: محرك `Domain` الآمن بلا `eval`، `BaseCRUDService` (hooks + أرشفة + نسخ + صلاحيات الحقول + `ctx.sudo(reason)` المسجّل)، وحقول `Date`/`Binary`/`Image`/`Html`/`ActiveMixin` | `test_wave2_domain_fields_and_sudo.py` | `20270101-wave1-wave2-make-check-cov.log` |
 | `WAVE2-002` | P1 | `VERIFIED` | `ModelRegistry` + `Auto-CRUD REST API` (`/api/v1/models/*`) + `Auto-MCP` المقيد بصلاحيات المستخدم (`/api/v1/ai/mcp/invoke`) + طرفية المطور `aifw shell` | `test_wave2_auto_crud_mcp_and_shell.py` + `make test-cov` (`89 passed`, `80%`) | `20270101-wave1-wave2-make-check-cov.log` |
+| `WAVE3-001` | P1 | `VERIFIED` | شروط الحقول (`invisible_when`, `readonly_when`, `required_when`, `permission`) المفروضة على السيرفر والواجهة + ترقية `ListView` (ترتيب + تحديد جماعي + تصدير CSV + إخفاء أعمدة + إجماليات) و`FormView` (تكرار/حذف وصلاحية الأزرار) | `test_wave3_conditional_fields_and_sorting.py` + `test_wave3_workspace_copilot_and_list_ux.py` | `20270101-wave3-make-check-cov.log` |
+| `WAVE3-002` | P1 | `VERIFIED` | شاشات `/app/profile` و`/app/apps` و`/app/settings` الموحّدة + لوحة الأوامر السريعة `Ctrl+K` (`/api/v1/workspace/commands`) + درج المساعد الذكي الفاهم للسجل المفتوح (`/api/v1/ai/copilot/ask` مع RLS & RAG ACL) | `make test-cov` (`92 passed`, `80%`) + Live Chrome Beta | `20270101-wave3-make-check-cov.log` |
 
 ---
 

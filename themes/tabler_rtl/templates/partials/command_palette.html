@@ -1,0 +1,73 @@
+<div
+  x-data="{
+    open: false,
+    query: '',
+    commands: [],
+    loaded: false,
+    async openPalette() {
+      this.open = true;
+      if (!this.loaded) {
+        try {
+          const r = await fetch('/api/v1/workspace/commands');
+          if (r.ok) {
+            const d = await r.json();
+            this.commands = d.commands || [];
+            this.loaded = true;
+          }
+        } catch (e) {}
+      }
+      this.$nextTick(() => { const inp = this.$refs.cmdInput; if (inp) inp.focus(); });
+    },
+    filtered() {
+      const q = this.query.trim().toLowerCase();
+      if (!q) return this.commands.slice(0, 14);
+      return this.commands.filter(c =>
+        (c.title || '').toLowerCase().includes(q) ||
+        (c.url || '').toLowerCase().includes(q) ||
+        (c.group || '').toLowerCase().includes(q)
+      ).slice(0, 14);
+    }
+  }"
+  @keydown.window.ctrl.k.prevent="openPalette()"
+  @keydown.window.meta.k.prevent="openPalette()"
+  @open-command-palette.window="openPalette()"
+  @keydown.escape.window="open = false"
+>
+  <div
+    x-show="open"
+    style="position:fixed;inset:0;z-index:90;background:rgba(15,23,42,0.55);display:flex;align-items:flex-start;justify-content:center;padding-top:12vh"
+    @click.self="open = false"
+  >
+    <div class="card" role="dialog" aria-modal="true" aria-label="{{ _('cmd.title') }}" style="width:min(580px,92vw);padding:0.85rem;background:var(--bg-surface);box-shadow:0 20px 50px rgba(0,0,0,0.35)">
+      <div style="display:flex;align-items:center;gap:0.5rem;margin-block-end:0.65rem">
+        <i class="ti ti-search" aria-hidden="true" style="color:var(--accent)"></i>
+        <input
+          x-ref="cmdInput"
+          type="search"
+          class="input"
+          x-model="query"
+          placeholder="{{ _('cmd.placeholder') }}"
+          style="flex:1"
+        >
+        <button type="button" class="btn" @click="open = false" style="padding:0.3rem 0.55rem">Esc</button>
+      </div>
+      <ul style="list-style:none;margin:0;padding:0;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:0.25rem">
+        <template x-for="item in filtered()" :key="item.url">
+          <li>
+            <a
+              :href="item.url"
+              @click="open = false"
+              style="display:flex;align-items:center;justify-content:space-between;padding:0.55rem 0.7rem;border-radius:8px;text-decoration:none;color:var(--text)"
+            >
+              <span style="display:inline-flex;align-items:center;gap:0.55rem">
+                <i class="ti" :class="item.icon" aria-hidden="true" style="color:var(--accent)"></i>
+                <span x-text="item.title" style="font-weight:600"></span>
+              </span>
+              <span class="badge" x-text="item.group" style="font-size:0.72rem"></span>
+            </a>
+          </li>
+        </template>
+      </ul>
+    </div>
+  </div>
+</div>

@@ -660,3 +660,118 @@ msgstr "حذف القاعدة نهائياً"
 
 msgid "db_mgr.run_with_db_hint"
 msgstr "لتشغيل السيرفر على القاعدة الجديدة فوراً نفّذ هذا الأمر:"
+
+
+msgid "ui.columns"
+msgstr "الأعمدة"
+
+msgid "ui.toggle_columns"
+msgstr "إظهار / إخفاء الأعمدة"
+
+msgid "ui.export_csv"
+msgstr "تصدير CSV"
+
+msgid "ui.export_selected"
+msgstr "تصدير المحدد"
+
+msgid "ui.select_all"
+msgstr "تحديد الكل"
+
+msgid "ui.select_row"
+msgstr "تحديد الصف"
+
+msgid "ui.duplicate"
+msgstr "تكرار"
+
+msgid "ui.confirm_delete"
+msgstr "هل أنت متأكد من حذف هذا السجل نهائياً؟"
+
+msgid "workspace.profile_title"
+msgstr "الملف الشخصي"
+
+msgid "workspace.profile_saved"
+msgstr "تم حفظ إعدادات ملفك الشخصي بنجاح."
+
+msgid "workspace.full_name"
+msgstr "الاسم الكامل"
+
+msgid "workspace.phone"
+msgstr "رقم الهاتف"
+
+msgid "workspace.timezone"
+msgstr "المنطقة الزمنية"
+
+msgid "workspace.save_profile"
+msgstr "حفظ الملف الشخصي"
+
+msgid "workspace.apps_title"
+msgstr "التطبيقات والوحدات"
+
+msgid "workspace.apps_subtitle"
+msgstr "جميع الوحدات المكتشفة عبر addons_path وحالة تثبيتها وإجراءاتها."
+
+msgid "workspace.app_installed"
+msgstr "مثبّت"
+
+msgid "workspace.app_disabled"
+msgstr "معطّل"
+
+msgid "workspace.app_version"
+msgstr "الإصدار"
+
+msgid "workspace.app_actions"
+msgstr "عدد الشاشات"
+
+msgid "workspace.app_depends"
+msgstr "يعتمد على"
+
+msgid "workspace.open_app"
+msgstr "فتح التطبيق"
+
+msgid "workspace.settings_title"
+msgstr "الإعدادات العامة"
+
+msgid "workspace.settings_subtitle"
+msgstr "مركز تحكم موحّد لإعدادات المنصة، قاعدة البيانات، الذكاء الاصطناعي، والأمان."
+
+msgid "workspace.settings_core"
+msgstr "النواة وقاعدة البيانات"
+
+msgid "workspace.settings_ai"
+msgstr "محرك الذكاء وMCP وAuto-API"
+
+msgid "workspace.settings_security"
+msgstr "الأمان وعزل الشركات"
+
+msgid "workspace.configured"
+msgstr "مُفعّل"
+
+msgid "workspace.local_fallback"
+msgstr "وضع محلي آمن"
+
+msgid "workspace.open_ai_sales_settings"
+msgstr "إعدادات المبيعات الذكية والخزنة"
+
+msgid "cmd.title"
+msgstr "البحث السريع والأوامر"
+
+msgid "cmd.placeholder"
+msgstr "ابحث عن أي شاشة أو أمر (مثل: المبيعات، الإعدادات، القواعد)..."
+
+msgid "copilot.button"
+msgstr "المساعد الذكي"
+
+msgid "copilot.title"
+msgstr "المساعد الذكي داخل الشاشة"
+
+msgid "copilot.general_context"
+msgstr "سياق عام — افتح أي سجل لتحليله مباشرةً"
+
+msgid "copilot.placeholder"
+msgstr "اسأل المساعد عن السجل المفتوح أو مستندات شركتك..."
+
+msgid "copilot.ask_btn"
+msgstr "اسأل"
+
+msgid "copilot.suggested_actions"
+msgstr "إجراءات مقترحة:"

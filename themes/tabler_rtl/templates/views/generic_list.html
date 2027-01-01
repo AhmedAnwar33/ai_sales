@@ -4,8 +4,45 @@
   aria-labelledby="view-heading"
   data-view-id="{{ list_view.id }}"
   data-action-id="{{ action.id }}"
+  data-record-model="{{ list_view.model }}"
   data-view-mode="list"
-  x-data="{ favOpen: false }"
+  x-data="{
+    favOpen: false,
+    colMenuOpen: false,
+    hiddenCols: {},
+    selectedIds: [],
+    allIds: [{% for rec in dict_records %}'{{ rec.get('id', '') }}'{% if not loop.last %},{% endif %}{% endfor %}],
+    toggleAll(checked) { this.selectedIds = checked ? [...this.allIds] : []; },
+    toggleRow(id, checked) {
+      if (checked) { if (!this.selectedIds.includes(id)) this.selectedIds.push(id); }
+      else { this.selectedIds = this.selectedIds.filter(x => x !== id); }
+    },
+    exportSelectedCsv() {
+      const table = this.$el.querySelector('table.data-table');
+      if (!table) return;
+      const rows = Array.from(table.querySelectorAll('tbody tr')).filter(tr => {
+        const rid = tr.getAttribute('data-record-id');
+        return rid && (!this.selectedIds.length || this.selectedIds.includes(rid));
+      });
+      const headers = Array.from(table.querySelectorAll('thead th[data-col-name]'))
+        .filter(th => !this.hiddenCols[th.getAttribute('data-col-name')])
+        .map(th => th.innerText.trim());
+      const lines = [headers.map(h => '&quot;' + h.replace(/&quot;/g, '&quot;&quot;') + '&quot;').join(',')];
+      rows.forEach(tr => {
+        const cells = Array.from(tr.querySelectorAll('[data-col-name]'))
+          .filter(td => !this.hiddenCols[td.getAttribute('data-col-name')])
+          .map(td => '&quot;' + td.innerText.trim().replace(/\s+/g, ' ').replace(/&quot;/g, '&quot;&quot;') + '&quot;');
+        lines.push(cells.join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '{{ action.resolved_path }}.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  }"
 >
   <div class="toolbar">
     <h1 id="view-heading" style="margin:0;font-size:1.35rem">{{ _(action.title_key) }}</h1>
@@ -121,6 +158,29 @@
       </div>
       {% endif %}
 
+      <div class="o-fav-wrap">
+        <button type="button" class="btn" @click="colMenuOpen = !colMenuOpen" :aria-expanded="colMenuOpen ? 'true' : 'false'">
+          <i class="ti ti-columns-3" aria-hidden="true"></i>
+          <span>{{ _('ui.columns') }}</span>
+        </button>
+        <div class="o-fav-menu" x-show="colMenuOpen" @click.outside="colMenuOpen = false" style="min-inline-size:200px">
+          <div style="font-weight:800;font-size:0.84rem;margin-block-end:0.45rem">{{ _('ui.toggle_columns') }}</div>
+          {% for col in list_view.columns %}
+          <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.82rem;padding:0.2rem 0;cursor:pointer">
+            <input type="checkbox" :checked="!hiddenCols['{{ col.name }}']" @change="hiddenCols['{{ col.name }}'] = !$event.target.checked">
+            <span>{{ tr_label(col.label, col.label_en) }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if list_view.bulk_export_csv %}
+      <button type="button" class="btn" @click="exportSelectedCsv()" title="{{ _('ui.export_csv') }}">
+        <i class="ti ti-download" aria-hidden="true"></i>
+        <span x-text="selectedIds.length ? '{{ _('ui.export_selected') }} (' + selectedIds.length + ')' : '{{ _('ui.export_csv') }}'">{{ _('ui.export_csv') }}</span>
+      </button>
+      {% endif %}
+
       <div class="lang-switch" role="group" aria-label="{{ _('ui.view_mode') }}">
         <a
           href="{{ base_path }}?view=list{% if search_query %}&q={{ search_query | urlencode }}{% endif %}{% if active_filter %}&stage={{ active_filter | urlencode }}{% endif %}{% if active_group_by %}&group_by={{ active_group_by | urlencode }}{% endif %}{% if mine_only %}&mine=1{% endif %}"
@@ -197,11 +257,19 @@
   {% macro render_rows(rows_subset) %}
   {% for rec in rows_subset %}
   {% set rec_url = list_view.record_url_template.replace('{id}', rec.get('id', '')) %}
-  <tr>
+  <tr data-record-id="{{ rec.get('id', '') }}">
+    <td style="width:36px;text-align:center">
+      <input
+        type="checkbox"
+        aria-label="{{ _('ui.select_row') }}"
+        :checked="selectedIds.includes('{{ rec.get('id', '') }}')"
+        @change="toggleRow('{{ rec.get('id', '') }}', $event.target.checked)"
+      >
+    </td>
     {% for col in list_view.columns %}
     {% set val = rec.get(col.name, '') %}
     {% if col.widget == 'link' %}
-    <th scope="row">
+    <th scope="row" data-col-name="{{ col.name }}" x-show="!hiddenCols['{{ col.name }}']">
       <a
         href="{{ rec_url }}"
         hx-get="{{ rec_url }}"
@@ -211,9 +279,9 @@
       >{{ val }}</a>
     </th>
     {% elif col.widget == 'badge' %}
-    <td><span class="badge">{{ col.value_map.get(val, val) if (locale == 'ar' and col.value_map) else val }}</span></td>
+    <td data-col-name="{{ col.name }}" x-show="!hiddenCols['{{ col.name }}']"><span class="badge">{{ col.value_map.get(val, val) if (locale == 'ar' and col.value_map) else val }}</span></td>
     {% elif col.widget == 'tags' %}
-    <td>
+    <td data-col-name="{{ col.name }}" x-show="!hiddenCols['{{ col.name }}']">
       <div class="o-tag-pills">
         {% for t in (val or []) %}
         <span class="o-tag-mini" style="--chip-color: {{ tag_colors.get(t.get('color', 'blue'), '#066fd1') }}">{{ t.get('name') }}</span>
@@ -223,17 +291,55 @@
       </div>
     </td>
     {% elif col.widget == 'count' %}
-    <td><span class="badge">{{ (val or []) | length }}</span></td>
+    <td data-col-name="{{ col.name }}" x-show="!hiddenCols['{{ col.name }}']"><span class="badge">{{ (val or []) | length }}</span></td>
     {% else %}
-    <td>{{ val if val else '—' }}</td>
+    <td data-col-name="{{ col.name }}" x-show="!hiddenCols['{{ col.name }}']">{{ val if val else '—' }}</td>
     {% endif %}
     {% endfor %}
   </tr>
   {% else %}
   <tr>
-    <td colspan="{{ list_view.columns | length }}" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td>
+    <td colspan="{{ (list_view.columns | length) + 1 }}" style="color:var(--text-muted)">{{ _('ui.no_records') }}</td>
   </tr>
   {% endfor %}
+  {% endmacro %}
+
+  {% macro render_thead() %}
+  <thead>
+    <tr>
+      <th scope="col" style="width:36px;text-align:center">
+        <input
+          type="checkbox"
+          aria-label="{{ _('ui.select_all') }}"
+          :checked="allIds.length > 0 && selectedIds.length === allIds.length"
+          @change="toggleAll($event.target.checked)"
+        >
+      </th>
+      {% for col in list_view.columns %}
+      {% set next_dir = 'desc' if (sort_field == col.name and sort_dir == 'asc') else 'asc' %}
+      {% set sort_url = base_path ~ '?view=list&sort=' ~ col.name ~ ':' ~ next_dir ~ ('&q=' ~ (search_query | urlencode) if search_query else '') ~ ('&stage=' ~ (active_filter | urlencode) if active_filter else '') ~ ('&group_by=' ~ (active_group_by | urlencode) if active_group_by else '') ~ ('&mine=1' if mine_only else '') %}
+      <th scope="col" data-col-name="{{ col.name }}" x-show="!hiddenCols['{{ col.name }}']">
+        {% if col.sortable %}
+        <a
+          href="{{ sort_url }}"
+          hx-get="{{ sort_url }}"
+          hx-target="#app-main"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+          style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:0.25rem"
+        >
+          <span>{{ tr_label(col.label, col.label_en) }}</span>
+          {% if sort_field == col.name %}
+          <i class="ti {{ 'ti-arrow-up' if sort_dir == 'asc' else 'ti-arrow-down' }}" aria-hidden="true"></i>
+          {% endif %}
+        </a>
+        {% else %}
+        {{ tr_label(col.label, col.label_en) }}
+        {% endif %}
+      </th>
+      {% endfor %}
+    </tr>
+  </thead>
   {% endmacro %}
 
   {% if grouped_records %}
@@ -246,13 +352,7 @@
       </summary>
       <div tabindex="0" role="region" aria-label="{{ grp_label }}" class="table-wrapper" style="border:0;border-radius:0;box-shadow:none">
         <table class="data-table">
-          <thead>
-            <tr>
-              {% for col in list_view.columns %}
-              <th scope="col">{{ tr_label(col.label, col.label_en) }}</th>
-              {% endfor %}
-            </tr>
-          </thead>
+          {{ render_thead() }}
           <tbody>{{ render_rows(grp_rows) }}</tbody>
         </table>
       </div>
@@ -262,14 +362,18 @@
   {% else %}
   <div tabindex="0" role="region" aria-label="{{ _(action.title_key) }}" class="table-wrapper">
     <table class="data-table">
-      <thead>
-        <tr>
+      {{ render_thead() }}
+      <tbody>{{ render_rows(dict_records) }}</tbody>
+      {% if column_totals %}
+      <tfoot>
+        <tr style="font-weight:700;background:var(--bg-surface-alt)">
+          <td>Σ</td>
           {% for col in list_view.columns %}
-          <th scope="col">{{ tr_label(col.label, col.label_en) }}</th>
+          <td data-col-name="{{ col.name }}" x-show="!hiddenCols['{{ col.name }}']">{{ column_totals.get(col.name, '') }}</td>
           {% endfor %}
         </tr>
-      </thead>
-      <tbody>{{ render_rows(dict_records) }}</tbody>
+      </tfoot>
+      {% endif %}
     </table>
   </div>
   {% endif %}

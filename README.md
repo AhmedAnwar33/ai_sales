@@ -18,7 +18,7 @@ A fast, **Python-First**, **Multi-Tenant**, **AI-Native Application Framework** 
   - كلمات مرور Argon2id، توكنات JWT + Rotating Refresh Cookies، إدارة مفاتيح API من الواجهة (`/app/api-keys`)، خزنة MultiFernet، حماية **Double-Submit CSRF**، حارس **SSRF (`safe_fetch`)** على جميع القفزات، حدّ محاولات الدخول (`LoginRateLimiter` الداعم للـ Reverse Proxy)، وصلاحيات PyCasbin على REST وWeb POST + **`RecordScopePolicy`**.
 - **محرك واجهات Python تصريحي 100% بدون CDN | Declarative Python UI (Offline-Ready):**
   - روابط Odoo 18+ نظيفة (`/app/<path>[/<id>|/new]`)، واجهة Tabler RTL/LTR مع **HTMX + Alpine.js + SortableJS مستضافة محلياً (صفر CDN خارجي)**، ودرج تخصيص المظهر.
-  - عروض `FormView` و`ListView` و`KanbanView` (سحب وإفلات)، **15 Widget جاهزة**، ترجمة **Babel `.po`/`.mo` صافية 100%**، شريط بحث (`Filter` + `Group By` + `★ المفضلة`)، مركز موافقات مباشر (`/app/approvals`)، وقوائم هرمية (`MenuRegistry`).
+  - عروض `FormView` (بشروط الحقول `invisible_when/readonly_when/required_when` المفروضة على السيرفر والواجهة) و`ListView` (فرز الأعمدة + تحديد جماعي وتصدير CSV + إخفاء أعمدة + إجماليات) و`KanbanView` (سحب وإفلات)، **15 Widget جاهزة**، ترجمة **Babel `.po`/`.mo` صافية 100%**، شاشات `/app/profile` و`/app/apps` و`/app/settings`، لوحة الأوامر السريعة **`Ctrl+K`**، ودرج **المساعد الذكي الفاهم للسجل المفتوح** (`/api/v1/ai/copilot/ask`).
 - **محرك الذكاء والأتمتة والجدولة | AI Engineering, Automation & Scheduling Core:**
   - **Event Automation Rules & Custom Worker Actions:** ربط أي `DomainEvent` أو مهمة مجدولة بوكلاء LangGraph HITL أو عمّال وحدات مخصصة مع تتبّع `Langfuse` الاختياري.
   - **Scheduled Jobs / Cron:** مهام دورية بـ `PostgreSQL FOR UPDATE SKIP LOCKED` لكل شركة — بدون Redis أو Celery.

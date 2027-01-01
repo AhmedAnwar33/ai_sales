@@ -6,6 +6,8 @@
   data-view-id="{{ view.id }}"
   data-action-id="{{ view.action_id }}"
   data-form-mode="{{ form_mode }}"
+  data-record-model="{{ view.model }}"
+  data-record-id="{{ record.get('id', '') }}"
   x-data="{ tab: '{{ initial_tab }}', stage: '{{ initial_stage }}' }"
 >
   <form id="generic-main-form" method="post" action="{{ form_action }}" hx-post="{{ form_action }}" novalidate>
@@ -36,6 +38,8 @@
         {% endif %}
         {% if view.action_buttons and form_mode != 'create' %}
         {% for abtn in view.action_buttons %}
+        {% set btn_allowed = (not abtn.permission) or (ctx and ctx.has_permission(abtn.permission.split(':')[0], abtn.permission.split(':')[1] if ':' in abtn.permission else 'write')) %}
+        {% if btn_allowed %}
         {% set btn_url = abtn.action_url_template.replace('{record_id}', record.get('id', '')) %}
         <button
           type="button"
@@ -49,7 +53,30 @@
           <i class="ti {{ abtn.icon }}" aria-hidden="true"></i>
           <span>{{ tr_label(abtn.label, abtn.label_en) }}</span>
         </button>
+        {% endif %}
         {% endfor %}
+        {% endif %}
+        {% if view.duplicate_url_template and form_mode != 'create' %}
+        {% set dup_url = view.duplicate_url_template.replace('{record_id}', record.get('id', '')) %}
+        <button type="button" class="btn" hx-post="{{ dup_url }}" hx-target="#app-main" hx-swap="outerHTML">
+          <i class="ti ti-copy" aria-hidden="true"></i>
+          <span>{{ _('ui.duplicate') }}</span>
+        </button>
+        {% endif %}
+        {% if view.delete_url_template and form_mode != 'create' %}
+        {% set del_url = view.delete_url_template.replace('{record_id}', record.get('id', '')) %}
+        <button
+          type="button"
+          class="btn"
+          style="border-color:var(--danger);color:var(--danger)"
+          hx-post="{{ del_url }}"
+          hx-confirm="{{ _('ui.confirm_delete') }}"
+          hx-target="#app-main"
+          hx-swap="outerHTML"
+        >
+          <i class="ti ti-trash" aria-hidden="true"></i>
+          <span>{{ _('ui.delete') }}</span>
+        </button>
         {% endif %}
       </div>
 
@@ -123,10 +150,16 @@
         {% endif %}
         <div class="o-group-grid">
           {% for field in grp.fields %}
-          <div class="o-field-row">
-            <label for="fld_{{ field.name }}">{{ tr_label(field.label, field.label_en) }}</label>
+          {% set fstate = resolve_field_state(field, record, actor_permissions=(ctx.permissions if ctx else None), is_superadmin=(ctx.is_superadmin if ctx else False)) %}
+          {% if not fstate.invisible %}
+          <div class="o-field-row" data-field-name="{{ field.name }}" {% if fstate.readonly %}data-field-readonly="true"{% endif %}>
+            <label for="fld_{{ field.name }}">
+              {{ tr_label(field.label, field.label_en) }}
+              {% if fstate.required %}<span aria-hidden="true" style="color:var(--danger)">*</span>{% endif %}
+            </label>
             {% include widget_template(field.widget) %}
           </div>
+          {% endif %}
           {% endfor %}
         </div>
         {% endfor %}

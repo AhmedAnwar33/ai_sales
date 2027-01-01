@@ -137,7 +137,9 @@ def register_core_menus(registry: MenuRegistry) -> None:
         MenuItem("admin_sec.users", "المستخدمون", "Users", icon="ti-users", action_id="core.users", parent_id="admin_sec", sequence=1),
         MenuItem("admin_sec.audit", "سجل التدقيق", "Audit Logs", icon="ti-history", action_id="core.audit_logs", parent_id="admin_sec", sequence=2),
         MenuItem("admin_sec.api_keys", "مفاتيح API", "API Keys", icon="ti-key", action_id="core.api_keys", parent_id="admin_sec", sequence=3),
-        MenuItem("admin_sec.sysinfo", "معلومات النظام", "System Info", icon="ti-info-circle", action_id="core.system_info", parent_id="admin_sec", sequence=4),
+        MenuItem("admin_sec.apps", "التطبيقات والوحدات", "Apps & Modules", icon="ti-apps", url="/app/apps", parent_id="admin_sec", sequence=4),
+        MenuItem("admin_sec.settings", "الإعدادات العامة", "General Settings", icon="ti-settings", url="/app/settings", parent_id="admin_sec", sequence=5),
+        MenuItem("admin_sec.sysinfo", "معلومات النظام", "System Info", icon="ti-info-circle", action_id="core.system_info", parent_id="admin_sec", sequence=6),
     ]
     for item in items:
         registry.register(item)
@@ -586,6 +588,45 @@ async def approvals_web_decide(
     return RedirectResponse(url="/app/approvals", status_code=303)
 
 
+def _sort_dict_records(records: list[dict[str, Any]], sort_spec: str) -> tuple[list[dict[str, Any]], str, str]:
+    raw = (sort_spec or "").strip()
+    if not raw:
+        return records, "", ""
+    parts = raw.split(":", 1)
+    field_name = parts[0].strip()
+    direction = "desc" if len(parts) > 1 and parts[1].strip().lower() == "desc" else "asc"
+    if not field_name:
+        return records, "", ""
+
+    def _sort_key(row: dict[str, Any]) -> tuple[int, Any]:
+        val = row.get(field_name)
+        if val is None or val == "":
+            return (1, "")
+        if isinstance(val, (int, float)):
+            return (0, float(val))
+        return (0, str(val).lower())
+
+    ordered = sorted(records, key=_sort_key, reverse=(direction == "desc"))
+    return ordered, field_name, direction
+
+
+def _compute_column_totals(records: list[dict[str, Any]], columns: list[Any]) -> dict[str, str]:
+    totals: dict[str, str] = {}
+    for col in columns:
+        if not getattr(col, "sum_footer", False):
+            continue
+        acc = 0.0
+        has_num = False
+        for row in records:
+            val = row.get(col.name)
+            if isinstance(val, (int, float)):
+                acc += float(val)
+                has_num = True
+        if has_num:
+            totals[col.name] = f"{acc:,.2f}".rstrip("0").rstrip(".")
+    return totals
+
+
 @router.get("/app/{slug}")
 async def app_action_list(
     slug: str,
@@ -595,6 +636,7 @@ async def app_action_list(
     stage: str = "",
     group_by: str = "",
     mine: str = "",
+    sort: str = "",
     page: int = 1,
 ) -> Response:
     ctx = await _try_resolve_web_ctx(request)
@@ -646,6 +688,8 @@ async def app_action_list(
                 active_filter = stage.strip()
                 if active_filter and list_view.filter_field:
                     dict_records = [r for r in dict_records if r.get(list_view.filter_field) == active_filter]
+                dict_records, sort_field, sort_dir = _sort_dict_records(dict_records, sort)
+                column_totals = _compute_column_totals(dict_records, list_view.columns)
                 active_group_by = group_by.strip()
                 stage_map = {f.value: f.label for f in list_view.filters}
                 grouped_records = (
@@ -682,6 +726,9 @@ async def app_action_list(
                         "active_group_by": active_group_by,
                         "mine_only": mine_only,
                         "search_query": q,
+                        "sort_field": sort_field,
+                        "sort_dir": sort_dir,
+                        "column_totals": column_totals,
                     },
                 )
 
