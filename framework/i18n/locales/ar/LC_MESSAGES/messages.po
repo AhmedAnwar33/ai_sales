@@ -775,3 +775,30 @@ msgstr "اسأل"
 
 msgid "copilot.suggested_actions"
 msgstr "إجراءات مقترحة:"
+
+msgid "error.go_back"
+msgstr "العودة للخلف"
+
+msgid "error.copy_details"
+msgstr "نسخ تفاصيل الخطأ"
+
+msgid "notif.title"
+msgstr "الإشعارات والتنبيهات"
+
+msgid "notif.mark_all_read"
+msgstr "تعليم الكل كمقروء"
+
+msgid "notif.empty"
+msgstr "لا توجد إشعارات جديدة حالياً."
+
+msgid "db_mgr.backup_heading"
+msgstr "نسخة احتياطية فورية (pg_dump)"
+
+msgid "db_mgr.backup_btn"
+msgstr "إنشاء نسخة احتياطية الآن"
+
+msgid "ai_sales.campaigns_title"
+msgstr "حملات الاكتشاف (ICP)"
+
+msgid "odoo.title"
+msgstr "ربط Odoo 19"

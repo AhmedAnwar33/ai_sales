@@ -20,7 +20,7 @@ _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
 
 def _is_csrf_exempt(request: Request) -> bool:
     path = request.url.path
-    if path.startswith("/api/") or path.startswith("/admin") or path.startswith("/static/"):
+    if path.startswith("/api/") or path.startswith("/admin") or path.startswith("/static/") or path.startswith("/public/"):
         return True
     # Stateless Bearer / API Key callers are immune to cookie-based CSRF
     if request.headers.get("Authorization") or request.headers.get("X-API-Key"):

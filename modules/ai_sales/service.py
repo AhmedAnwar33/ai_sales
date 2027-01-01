@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import base64
 import csv
+import hashlib
+import hmac
 import io
+import json
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
@@ -19,6 +23,7 @@ from framework.kernel.context import OrgContext
 from framework.kernel.errors import AppError
 from framework.kernel.events import DomainEvent, EventBus
 from framework.runtime.chatter import ChatterService
+from framework.runtime.config import get_settings
 from framework.runtime.db import tenant_transaction
 from framework.runtime.sequences import SequenceService
 from framework.security.record_scope import RecordScopePolicy
@@ -33,11 +38,45 @@ from modules.ai_sales.engine import (
     score_lead,
     verify_decision_maker,
 )
-from modules.ai_sales.models import LeadDecisionMaker, OutreachMessage, SalesCampaign, SalesLead
+from modules.ai_sales.models import (
+    LeadDecisionMaker,
+    OutreachMessage,
+    SalesCampaign,
+    SalesLead,
+    SalesPDPLRecord,
+)
 from modules.ai_sales.providers import check_business_hours_window
 from modules.ai_sales.settings_service import AISalesSettingsService
 
 logger = structlog.get_logger(__name__)
+
+
+def make_unsubscribe_token(*, org_id: UUID, lead_id: UUID, email: str, secret: str) -> str:
+    """Create a tamper-proof HMAC-SHA256 RFC 8058 one-click unsubscribe token."""
+    raw_payload = json.dumps(
+        {"o": str(org_id), "l": str(lead_id), "e": email.strip().lower()},
+        separators=(",", ":"),
+    ).encode("utf-8")
+    b64 = base64.urlsafe_b64encode(raw_payload).decode("ascii").rstrip("=")
+    sig = hmac.new(secret.encode("utf-8"), b64.encode("ascii"), hashlib.sha256).hexdigest()[:24]
+    return f"{b64}.{sig}"
+
+
+def verify_unsubscribe_token(token: str, *, secret: str) -> tuple[UUID, UUID, str]:
+    """Verify an RFC 8058 unsubscribe token in constant time and return (org_id, lead_id, email)."""
+    parts = (token or "").strip().split(".")
+    if len(parts) != 2:
+        raise AppError("ai_sales.invalid_unsubscribe_token", status_code=400)
+    b64, sig = parts
+    expected = hmac.new(secret.encode("utf-8"), b64.encode("ascii"), hashlib.sha256).hexdigest()[:24]
+    if not hmac.compare_digest(sig, expected):
+        raise AppError("ai_sales.invalid_unsubscribe_token", status_code=403)
+    padded = b64 + "=" * (-len(b64) % 4)
+    try:
+        data = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        return UUID(str(data["o"])), UUID(str(data["l"])), str(data.get("e") or "").strip().lower()
+    except Exception as exc:  # noqa: BLE001
+        raise AppError("ai_sales.invalid_unsubscribe_token", status_code=400) from exc
 
 
 class _OutreachDraftSchema(BaseModel):
@@ -832,10 +871,31 @@ class AISalesService:
                 dry_run=is_dry_run,
                 smtp_factory=self._smtp_factory,
             )
+            cfg = get_settings()
+            unsub_tok = make_unsubscribe_token(
+                org_id=UUID(str(lead["org_id"])),
+                lead_id=UUID(str(lead["id"])),
+                email=recipient or "dry-run@example.local",
+                secret=cfg.jwt_secret,
+            )
+            base_url = str((tenant_cfg.get("company_profile") or {}).get("public_base_url") or "").rstrip("/")
+            if not base_url:
+                base_url = f"http://{cfg.app_host}:{cfg.app_port}"
+            unsub_url = f"{base_url}/public/ai-sales/unsubscribe/{unsub_tok}"
+            prior_msg_id = next(
+                (
+                    str(m.get("classification_reason") or "").strip()
+                    for m in lead.get("outreach_messages", [])
+                    if m.get("direction") == "outbound" and str(m.get("classification_reason") or "").startswith("<")
+                ),
+                "",
+            )
             return await dispatcher.send(
                 to_email=recipient or "dry-run@example.local",
                 subject=subject,
                 body_text=body,
+                unsubscribe_url=unsub_url,
+                in_reply_to=prior_msg_id,
             )
         if channel == "linkedin":
             return await LinkedInAssistedAdapter().send(to_profile=str(lead.get("domain") or ""), body_text=body)
@@ -1027,6 +1087,60 @@ class AISalesService:
         return {"message": out, "classification": cls_res, "hitl_thread_id": hitl_thread_id}
 
     # --- Step 10: Human Sales Rep Handoff ---
+    async def process_one_click_unsubscribe(self, token: str, *, secret: str | None = None) -> dict[str, Any]:
+        """Verify RFC 8058 token and immediately enforce PDPL suppression on the lead & contact."""
+        active_secret = secret or get_settings().jwt_secret
+        org_id, lead_id, email_addr = verify_unsubscribe_token(token, secret=active_secret)
+        company_name = ""
+        async with tenant_transaction(org_id, self._sf) as session:
+            lead = (await session.execute(select(SalesLead).where(SalesLead.id == lead_id))).scalar_one_or_none()
+            if lead is not None:
+                company_name = lead.company_name
+                lead.suppressed = True
+                lead.suppression_reason = "unsubscribe_one_click"
+                lead.stage = "disqualified"
+            if email_addr:
+                existing = (
+                    await session.execute(
+                        select(SalesPDPLRecord)
+                        .where(SalesPDPLRecord.contact_identifier == email_addr, SalesPDPLRecord.channel == "email")
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
+                if existing is None:
+                    session.add(
+                        SalesPDPLRecord(
+                            org_id=org_id,
+                            contact_identifier=email_addr,
+                            channel="email",
+                            status="suppressed",
+                            reason="RFC 8058 one-click unsubscribe",
+                        )
+                    )
+                else:
+                    existing.status = "suppressed"
+                    existing.reason = "RFC 8058 one-click unsubscribe"
+
+        if self._chatter is not None:
+            await self._chatter.post_message(
+                org_id=org_id,
+                model_name="ai_sales.lead",
+                record_id=str(lead_id),
+                author_id=None,
+                author_name="PDPL Guard (RFC 8058)",
+                body=f"One-click unsubscribe honored for {email_addr}; lead suppressed permanently.",
+                message_type="ai_note",
+            )
+        if self._bus is not None:
+            await self._bus.publish(
+                DomainEvent(
+                    name="ai_sales.unsubscribe_one_click",
+                    org_id=org_id,
+                    payload={"lead_id": str(lead_id), "email": email_addr, "company_name": company_name},
+                )
+            )
+        return {"unsubscribed": True, "lead_id": str(lead_id), "email": email_addr, "company_name": company_name}
+
     async def handoff_to_human(
         self,
         *,

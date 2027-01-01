@@ -9,6 +9,9 @@ from __future__ import annotations
 import hmac
 import os
 import re
+import shutil
+import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
@@ -129,6 +132,17 @@ def _grant_runtime_role_privileges(conn: psycopg.Connection[Any], runtime_role: 
         )
 
 
+def ensure_runtime_role_grants(cfg: Settings) -> None:
+    """Idempotently grant runtime NOBYPASSRLS role privileges on all public tables & sequences."""
+    runtime_role = _url_username(cfg.database_url)
+    owner_role = _url_username(cfg.database_owner_url)
+    if not runtime_role or runtime_role == owner_role:
+        return
+    owner_url = _to_psycopg_url(cfg.database_owner_url)
+    with psycopg.connect(owner_url, autocommit=True, connect_timeout=5) as conn:
+        _grant_runtime_role_privileges(conn, runtime_role)
+
+
 def create_platform_database(
     cfg: Settings,
     *,
@@ -204,3 +218,94 @@ def drop_platform_database(cfg: Settings, *, db_name: str) -> None:
                 (clean_name,),
             )
             cur.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(clean_name)))
+
+
+def _pg_cli_env_and_args(owner_url: str, db_name: str) -> tuple[dict[str, str], list[str]]:
+    parsed = urlparse(_to_psycopg_url(owner_url))
+    env = dict(os.environ)
+    if parsed.password:
+        env["PGPASSWORD"] = unquote(parsed.password)
+    args = [
+        "-h",
+        parsed.hostname or "127.0.0.1",
+        "-p",
+        str(parsed.port or 5432),
+        "-U",
+        unquote(parsed.username or "postgres"),
+        "-d",
+        db_name,
+    ]
+    return env, args
+
+
+def backup_platform_database(cfg: Settings, *, db_name: str | None = None, output_dir: Path) -> Path:
+    """Create a PostgreSQL custom-format backup dump (`.dump`) without exposing passwords on argv."""
+    pg_dump = shutil.which("pg_dump")
+    if not pg_dump:
+        raise AppError("db.pg_dump_not_found", status_code=500)
+    clean_name = validate_db_name(db_name or cfg.active_db_name)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+    out_file = (output_dir / f"{clean_name}_{ts}.dump").resolve()
+    env, conn_args = _pg_cli_env_and_args(cfg.database_owner_url, clean_name)
+    res = subprocess.run(
+        [pg_dump, "--format=custom", "--no-owner", "--file", str(out_file), *conn_args],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0:
+        raise AppError("db.backup_failed", status_code=500, params={"detail": res.stderr.strip()[:400]})
+    return out_file
+
+
+def restore_platform_database(
+    cfg: Settings,
+    *,
+    db_name: str,
+    backup_file: Path,
+) -> None:
+    """Restore a `.dump` backup into a new PostgreSQL database (creates DB + pgvector + runtime grants)."""
+    pg_restore = shutil.which("pg_restore")
+    if not pg_restore:
+        raise AppError("db.pg_restore_not_found", status_code=500)
+    if not backup_file.is_file():
+        raise AppError("db.backup_file_not_found", status_code=404, params={"file": str(backup_file)})
+
+    clean_name = validate_db_name(db_name)
+    owner_role = _url_username(cfg.database_owner_url)
+    runtime_role = _url_username(cfg.database_url)
+    maint_url = _to_psycopg_url(replace_url_db_name(cfg.database_owner_url, "postgres"))
+    with psycopg.connect(maint_url, autocommit=True, connect_timeout=5) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM pg_database WHERE datname = %s", (clean_name,))
+            if cur.fetchone() is None:
+                if owner_role:
+                    cur.execute(
+                        sql.SQL("CREATE DATABASE {} OWNER {}").format(
+                            sql.Identifier(clean_name), sql.Identifier(owner_role)
+                        )
+                    )
+                else:
+                    cur.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(clean_name)))
+
+    target_owner_url = _to_psycopg_url(replace_url_db_name(cfg.database_owner_url, clean_name))
+    with psycopg.connect(target_owner_url, autocommit=True, connect_timeout=5) as conn:
+        with conn.cursor() as cur:
+            cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
+            cur.execute("CREATE SCHEMA IF NOT EXISTS langgraph_state")
+
+    env, conn_args = _pg_cli_env_and_args(cfg.database_owner_url, clean_name)
+    res = subprocess.run(
+        [pg_restore, "--no-owner", "--clean", "--if-exists", *conn_args, str(backup_file)],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode not in (0, 1):  # pg_restore returns 1 for non-fatal warnings on --if-exists
+        raise AppError("db.restore_failed", status_code=500, params={"detail": res.stderr.strip()[:400]})
+
+    with psycopg.connect(target_owner_url, autocommit=True, connect_timeout=5) as conn:
+        _grant_runtime_role_privileges(conn, runtime_role)

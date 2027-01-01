@@ -5,7 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from framework.i18n.catalogs import I18nService
@@ -517,3 +517,27 @@ async def campaign_create_submit(
     )
     await _get_service(request).run_campaign_discovery(actor=ctx, campaign_id=UUID(camp["id"]))
     return _web_redirect(request, "/app/ai-sales?view=kanban")
+
+
+@web_router.api_route("/public/ai-sales/unsubscribe/{token}", methods=["GET", "POST"])
+async def public_one_click_unsubscribe(token: str, request: Request) -> Response:
+    """RFC 8058 One-Click Unsubscribe endpoint (no login required, HMAC-SHA256 verified)."""
+    cfg = request.app.state.settings
+    res = await _get_service(request).process_one_click_unsubscribe(token, secret=cfg.jwt_secret)
+    if request.method.upper() == "POST" and "text/html" not in (request.headers.get("accept") or "").lower():
+        return Response(content='{"unsubscribed":true}', media_type="application/json", status_code=200)
+    locale = getattr(request.state, "locale", "ar")
+    direction = "rtl" if locale == "ar" else "ltr"
+    title = "تم إلغاء الاشتراك بنجاح" if locale == "ar" else "Unsubscribed Successfully"
+    body = (
+        f"تم تسجيل طلب عدم التواصل للبريد ({res['email']}) بنجاح وبشكل فوري وفق نظام حماية البيانات الشخصية (PDPL). لن تصلك أي رسائل أخرى."
+        if locale == "ar"
+        else f"Your email ({res['email']}) has been permanently suppressed under PDPL compliance. You will receive no further messages."
+    )
+    html = (
+        f"<!doctype html><html lang='{locale}' dir='{direction}'><head><meta charset='utf-8'>"
+        f"<title>{title}</title></head><body style='font-family:system-ui,sans-serif;max-width:560px;margin:4rem auto;padding:1.5rem'>"
+        f"<div style='border:1px solid #e2e8f0;border-radius:12px;padding:1.5rem'>"
+        f"<h1 style='margin-top:0;color:#16a34a'>{title}</h1><p style='line-height:1.7'>{body}</p></div></body></html>"
+    )
+    return HTMLResponse(content=html, status_code=200)

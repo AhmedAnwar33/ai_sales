@@ -58,6 +58,7 @@ class AuthService:
             max_attempts=self._cfg.auth_login_max_attempts,
             lockout_seconds=self._cfg.auth_login_lockout_seconds,
             ip_max_attempts=self._cfg.auth_login_ip_max_attempts,
+            session_factory=session_factory,
         )
 
     async def record_audit(
@@ -173,18 +174,18 @@ class AuthService:
         client_ip: str = "unknown",
     ) -> dict[str, Any]:
         norm_email = email.strip().lower()
-        self.rate_limiter.check_allowed(email=norm_email, client_ip=client_ip)
+        await self.rate_limiter.check_allowed_async(email=norm_email, client_ip=client_ip)
         async with unscoped_transaction(self._sf) as session:
             user = (await session.execute(select(User).where(User.email == norm_email))).scalar_one_or_none()
             if user is None or not user.is_active or not verify_password(password, user.password_hash):
-                self.rate_limiter.record_failure(email=norm_email, client_ip=client_ip)
+                await self.rate_limiter.record_failure_async(email=norm_email, client_ip=client_ip)
                 raise AppError("auth.invalid_credentials", status_code=401)
             membership = await self._resolve_membership(session, user.id, org_slug)
             user.last_login_at = _utc_now()
             access_token, raw_refresh, _ = await self._issue_token_pair(session, user=user, membership=membership)
             org_id, user_id, role = membership.org_id, user.id, membership.role
 
-        self.rate_limiter.record_success(email=norm_email, client_ip=client_ip)
+        await self.rate_limiter.record_success_async(email=norm_email, client_ip=client_ip)
         async with tenant_transaction(org_id, self._sf) as session:
             await self.record_audit(
                 session, org_id=org_id, actor_user_id=user_id, action="auth.login", resource="user", resource_id=str(user_id)

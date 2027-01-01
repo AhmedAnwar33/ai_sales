@@ -16,9 +16,12 @@ from framework.kernel.loader import discover_manifests
 from framework.runtime.config import Settings, get_settings
 from framework.runtime.db import make_async_engine, make_session_factory
 from framework.runtime.db_manager import (
+    backup_platform_database,
     create_platform_database,
     drop_platform_database,
+    ensure_runtime_role_grants,
     list_platform_databases,
+    restore_platform_database,
     verify_master_password,
 )
 from framework.runtime.migrations import build_alembic_config
@@ -415,6 +418,16 @@ def _build_parser() -> argparse.ArgumentParser:
     db_drop.add_argument("name", nargs="?", default=None, help="Database name to drop (or pass -d <name>)")
     db_drop.add_argument("--master-password", required=True, help="Master admin_passwd from aifw.conf")
 
+    db_backup = sub.add_parser("db-backup", help="Create a PostgreSQL pg_dump custom backup (protected by admin_passwd)")
+    db_backup.add_argument("name", nargs="?", default=None, help="Database name (defaults to active db_name)")
+    db_backup.add_argument("-o", "--output", default=None, help="Output .dump file path (defaults to backups/<db>_<ts>.dump)")
+    db_backup.add_argument("--master-password", required=True, help="Master admin_passwd from aifw.conf")
+
+    db_restore = sub.add_parser("db-restore", help="Restore a .dump backup into a fresh PostgreSQL database")
+    db_restore.add_argument("name", help="New target database name to create & restore into")
+    db_restore.add_argument("-f", "--file", required=True, help="Path to .dump backup file")
+    db_restore.add_argument("--master-password", required=True, help="Master admin_passwd from aifw.conf")
+
     srv = sub.add_parser("server", help="Start the FastAPI web server using aifw.conf / env settings")
     srv.add_argument("--host", default=None, help="Override http_interface/app_host")
     srv.add_argument("--port", type=int, default=None, help="Override http_port/app_port")
@@ -543,6 +556,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg = get_settings()
         alembic_cfg = build_alembic_config(_REPO_ROOT, addons_paths=cfg.resolve_addons_paths(_REPO_ROOT))
         command.upgrade(alembic_cfg, "heads")
+        ensure_runtime_role_grants(cfg)
         print(f"Upgraded all Alembic heads on database '{cfg.active_db_name}' successfully.")
         return 0
 
@@ -558,6 +572,26 @@ def main(argv: list[str] | None = None) -> int:
         verify_master_password(cfg, args.master_password)
         drop_platform_database(cfg, db_name=target_name)
         print(f"Dropped database '{target_name}' successfully.")
+        return 0
+
+    if args.command == "db-backup":
+        cfg = get_settings()
+        target_name = (args.name or args.database or cfg.active_db_name).strip()
+        verify_master_password(cfg, args.master_password)
+        out_dir = Path(args.output) if args.output else (_REPO_ROOT / "backups")
+        out_path = backup_platform_database(cfg, db_name=target_name, output_dir=out_dir)
+        print(f"Backup created successfully: {out_path}")
+        return 0
+
+    if args.command == "db-restore":
+        cfg = get_settings()
+        verify_master_password(cfg, args.master_password)
+        restore_platform_database(
+            cfg,
+            db_name=args.name,
+            backup_file=Path(args.file),
+        )
+        print(f"Restored backup into database '{args.name}' successfully.")
         return 0
 
     if args.command == "server":

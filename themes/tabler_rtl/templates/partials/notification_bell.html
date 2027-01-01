@@ -1,0 +1,104 @@
+<div
+  class="o-fav-wrap"
+  x-data="{
+    open: false,
+    unread: 0,
+    items: [],
+    async load() {
+      try {
+        const res = await fetch('/api/v1/notifications?limit=15');
+        if (res.ok) {
+          const d = await res.json();
+          this.unread = d.unread_count || 0;
+          this.items = d.items || [];
+        }
+      } catch (e) {}
+    },
+    async toggle() {
+      this.open = !this.open;
+      if (this.open) await this.load();
+    },
+    async markRead(item) {
+      if (!item.is_read) {
+        const csrf = window.AIFW && window.AIFW.getCsrfToken ? window.AIFW.getCsrfToken() : '';
+        await fetch('/api/v1/notifications/' + item.id + '/read', {
+          method: 'POST',
+          headers: { 'X-CSRF-Token': csrf }
+        });
+        item.is_read = true;
+        this.unread = Math.max(0, this.unread - 1);
+      }
+      this.open = false;
+    },
+    async markAllRead() {
+      const csrf = window.AIFW && window.AIFW.getCsrfToken ? window.AIFW.getCsrfToken() : '';
+      const res = await fetch('/api/v1/notifications/read-all', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': csrf }
+      });
+      if (res.ok) {
+        this.items.forEach(i => { i.is_read = true; });
+        this.unread = 0;
+      }
+    }
+  }"
+  x-init="load(); setInterval(() => load(), 30000)"
+>
+  <button
+    type="button"
+    class="btn"
+    @click="toggle()"
+    :aria-expanded="open ? 'true' : 'false'"
+    aria-label="{{ _('notif.title') }}"
+    style="position:relative"
+  >
+    <i class="ti ti-bell" aria-hidden="true"></i>
+    <span
+      x-show="unread > 0"
+      x-text="unread > 99 ? '99+' : unread"
+      style="position:absolute;top:-5px;inset-inline-end:-5px;background:var(--danger);color:#fff;border-radius:999px;font-size:0.68rem;font-weight:800;padding:0.05rem 0.38rem;line-height:1.3"
+    ></span>
+  </button>
+
+  <div
+    class="o-fav-menu"
+    x-show="open"
+    @click.outside="open = false"
+    style="min-inline-size:320px;max-inline-size:380px;background:var(--bg-surface);z-index:88"
+  >
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-block-end:0.55rem">
+      <strong style="font-size:0.88rem">{{ _('notif.title') }}</strong>
+      <button type="button" class="btn" x-show="unread > 0" @click="markAllRead()" style="padding:0.2rem 0.5rem;font-size:0.75rem">
+        {{ _('notif.mark_all_read') }}
+      </button>
+    </div>
+
+    <div x-show="items.length === 0" style="font-size:0.82rem;color:var(--text-muted);padding:0.5rem 0">
+      {{ _('notif.empty') }}
+    </div>
+
+    <ul style="list-style:none;margin:0;padding:0;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:0.35rem">
+      <template x-for="item in items" :key="item.id">
+        <li :style="item.is_read ? 'opacity:0.72' : 'background:var(--accent-soft);border-radius:8px'">
+          <a
+            :href="item.link_url || '/app'"
+            @click="markRead(item)"
+            style="display:flex;gap:0.5rem;padding:0.5rem 0.6rem;text-decoration:none;color:var(--text-main);align-items:flex-start"
+          >
+            <i
+              class="ti"
+              :class="item.kind === 'error' ? 'ti-alert-circle' : (item.kind === 'warning' ? 'ti-alert-triangle' : (item.kind === 'success' ? 'ti-circle-check' : 'ti-info-circle'))"
+              :style="item.kind === 'error' ? 'color:var(--danger)' : (item.kind === 'warning' ? 'color:var(--warning)' : (item.kind === 'success' ? 'color:var(--success)' : 'color:var(--accent)'))"
+              aria-hidden="true"
+              style="margin-top:2px"
+            ></i>
+            <div style="flex:1;min-inline-size:0">
+              <div style="font-size:0.83rem;font-weight:700" x-text="item.title"></div>
+              <div style="font-size:0.78rem;color:var(--text-muted)" x-show="item.body" x-text="item.body"></div>
+            </div>
+          </a>
+        </li>
+      </template>
+    </ul>
+  </div>
+</div>

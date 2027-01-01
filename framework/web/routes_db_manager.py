@@ -14,6 +14,7 @@ from framework.kernel.errors import AppError
 from framework.runtime.config import Settings
 from framework.runtime.db import make_async_engine, make_session_factory
 from framework.runtime.db_manager import (
+    backup_platform_database,
     create_platform_database,
     drop_platform_database,
     list_platform_databases,
@@ -163,6 +164,30 @@ async def database_manager_seed_demo(
         )
     except AppError as exc:
         return await _render_db_manager(request, status_code=exc.status_code, error_message=exc.code)
+
+
+@router.post("/web/database/backup", response_class=HTMLResponse)
+async def database_manager_backup(
+    request: Request,
+    master_password: str = Form(default=""),
+    db_name: str = Form(default=""),
+) -> HTMLResponse:
+    cfg: Settings = request.app.state.settings
+    target_db = (db_name or cfg.active_db_name).strip().lower()
+    try:
+        verify_master_password(cfg, master_password)
+        backup_file = await asyncio.to_thread(
+            backup_platform_database, cfg, db_name=target_db, output_dir=_REPO_ROOT / "backups"
+        )
+        return await _render_db_manager(
+            request,
+            success_message=f"Backup created for '{target_db}': {backup_file.name}",
+            next_cli_cmd=f".venv/bin/aifw db-restore <new_db> -f {backup_file} --master-password <admin_passwd>",
+        )
+    except AppError as exc:
+        return await _render_db_manager(request, status_code=exc.status_code, error_message=exc.code)
+    except Exception as exc:  # noqa: BLE001
+        return await _render_db_manager(request, status_code=400, error_message=str(exc))
 
 
 @router.post("/web/database/drop", response_class=HTMLResponse)

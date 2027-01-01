@@ -153,6 +153,20 @@
         </form>
 
         <hr style="border:0;border-top:1px solid var(--border);margin:1rem 0">
+        <h3 style="margin-top:0;font-size:1rem">{{ _('db_mgr.backup_heading') }}</h3>
+        <form method="post" action="/web/database/backup" style="margin-block-end:1.5rem">
+          <div class="form-field">
+            <label for="backup_master_pw">{{ _('db_mgr.master_password') }}</label>
+            <input class="input" type="password" id="backup_master_pw" name="master_password" required>
+          </div>
+          <div class="form-field">
+            <label for="backup_db_name">{{ _('db_mgr.target_db') }}</label>
+            <input class="input" type="text" id="backup_db_name" name="db_name" value="{{ active_db }}" style="direction:ltr" required>
+          </div>
+          <button type="submit" class="btn" style="width:100%">{{ _('db_mgr.backup_btn') }}</button>
+        </form>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:1rem 0">
         <h3 style="margin-top:0;font-size:1rem;color:#dc2626">{{ _('db_mgr.drop_heading') }}</h3>
         <form method="post" action="/web/database/drop">
           <div class="form-field">

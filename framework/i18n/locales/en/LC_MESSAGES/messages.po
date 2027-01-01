@@ -775,3 +775,30 @@ msgstr "Ask"
 
 msgid "copilot.suggested_actions"
 msgstr "Suggested actions:"
+
+msgid "error.go_back"
+msgstr "Go Back"
+
+msgid "error.copy_details"
+msgstr "Copy Details"
+
+msgid "notif.title"
+msgstr "Notifications & Alerts"
+
+msgid "notif.mark_all_read"
+msgstr "Mark all read"
+
+msgid "notif.empty"
+msgstr "No notifications yet."
+
+msgid "db_mgr.backup_heading"
+msgstr "Instant Database Backup (pg_dump)"
+
+msgid "db_mgr.backup_btn"
+msgstr "Create Backup Now"
+
+msgid "ai_sales.campaigns_title"
+msgstr "Discovery Campaigns (ICP)"
+
+msgid "odoo.title"
+msgstr "Odoo 19 Connector"

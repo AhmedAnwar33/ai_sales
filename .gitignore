@@ -28,6 +28,8 @@ Thumbs.db
 # Build & logs
 dist/
 build/
+backups/
+*.dump
 *.log
 *.mo
 !.sdm/evidence/.gitkeep

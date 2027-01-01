@@ -57,12 +57,17 @@
     dialog.setAttribute("data-kind", kind);
 
     const titleEl = document.getElementById("error-wizard-title");
+    const idEl = document.getElementById("error-wizard-id");
     const msgEl = document.getElementById("error-wizard-message");
     const listEl = document.getElementById("error-wizard-fields");
     const techEl = document.getElementById("error-wizard-tech");
     const iconEl = document.getElementById("error-wizard-icon");
 
     if (titleEl) titleEl.textContent = payload.title || "Error";
+    if (idEl) {
+      const eid = payload.error_id ? `${payload.error_id} · ` : "";
+      idEl.textContent = `${eid}HTTP ${payload.status_code || ""}`.trim();
+    }
     if (msgEl) msgEl.textContent = payload.message || payload.detail || "";
 
     if (iconEl) {
@@ -89,20 +94,59 @@
     }
 
     if (techEl) {
-      techEl.textContent = JSON.stringify(
+      const meta = JSON.stringify(
         {
+          error_id: payload.error_id,
           code: payload.code || payload.detail,
           status_code: payload.status_code,
           kind,
+          path: payload.path,
         },
         null,
         2
       );
+      techEl.textContent = payload.traceback ? `${meta}\n\n${payload.traceback}` : meta;
     }
 
     if (!dialog.open && typeof dialog.showModal === "function") {
       dialog.showModal();
     }
+  }
+
+  function copyErrorDetails() {
+    const techEl = document.getElementById("error-wizard-tech");
+    if (techEl && navigator.clipboard) {
+      navigator.clipboard.writeText(techEl.textContent || "").then(() => {
+        notifyToast("تم النسخ", techEl.textContent.slice(0, 60), "info");
+      }).catch(() => {});
+    }
+  }
+
+  function notifyToast(title, body, kind = "info") {
+    const host = document.getElementById("aifw-toast-container");
+    if (!host) return;
+    const colors = {
+      success: "var(--success)",
+      warning: "var(--warning)",
+      error: "var(--danger)",
+      info: "var(--accent)",
+    };
+    const card = document.createElement("div");
+    card.className = "card";
+    card.setAttribute("role", "status");
+    card.style.cssText = `padding:0.75rem 0.95rem;min-width:260px;max-width:360px;background:var(--bg-surface);border-inline-start:4px solid ${colors[kind] || colors.info};box-shadow:var(--shadow-md);display:flex;flex-direction:column;gap:0.2rem`;
+    const h = document.createElement("strong");
+    h.style.fontSize = "0.88rem";
+    h.textContent = title || "";
+    const p = document.createElement("span");
+    p.style.cssText = "font-size:0.82rem;color:var(--text-muted)";
+    p.textContent = body || "";
+    card.appendChild(h);
+    if (body) card.appendChild(p);
+    host.appendChild(card);
+    setTimeout(() => {
+      card.remove();
+    }, 5200);
   }
 
   function getCsrfToken() {
@@ -112,10 +156,21 @@
 
   window.AIFW = {
     openErrorWizard,
+    copyErrorDetails,
+    notifyToast,
     applyTheme,
     getPrefs: readPrefs,
     getCsrfToken,
   };
+
+  document.body && document.body.addEventListener("aifw:toast", (event) => {
+    const d = event.detail || {};
+    notifyToast(d.title || "", d.body || "", d.kind || "info");
+  });
+  window.addEventListener("aifw:toast", (event) => {
+    const d = event.detail || {};
+    notifyToast(d.title || "", d.body || "", d.kind || "info");
+  });
 
   function injectCsrfIntoForm(form) {
     if (!form || form.tagName !== "FORM") return;

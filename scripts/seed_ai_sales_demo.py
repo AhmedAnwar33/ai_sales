@@ -23,6 +23,7 @@ from framework.runtime.db import (
     tenant_transaction,
     unscoped_transaction,
 )
+from framework.runtime.notifications import NotificationService
 from framework.runtime.sequences import SequenceService
 from framework.security.models import Membership, Organization, User
 from framework.security.passwords import hash_password
@@ -775,6 +776,45 @@ async def seed(cfg: Settings | None = None, *, org_slug: str = "demo") -> dict[s
         # 7. Seed rich contacts for `/app/contacts`
         contacts_created = await _seed_demo_contacts(sf, seq_svc, org_id=org_id, owner_id=admin_id)
         extras["contacts_created"] = contacts_created
+
+        # 8. Seed initial in-app notifications (idempotent)
+        notif_svc = NotificationService(sf)
+        existing_notifs = await notif_svc.list_for_user(org_id=org_id, user_id=admin_id, limit=5)
+        notifs_created = 0
+        if not existing_notifs:
+            for kind, title, body, link_url, src in (
+                (
+                    "success",
+                    "عميل مهتم جاهز للتسليم",
+                    "شركة المقاولون العرب للتشييد أبدت اهتماماً بباقة Odoo 19 للمستخلصات.",
+                    "/app/ai-sales-inbox",
+                    "ai_sales.lead_interested",
+                ),
+                (
+                    "warning",
+                    "موافقة بشرية (HITL) بانتظارك",
+                    "يوجد طلب اعتماد لإرسال مسودة تواصل مخصصة في مركز موافقات الوكلاء.",
+                    "/app/approvals",
+                    "ai_sales.hitl_pending",
+                ),
+                (
+                    "info",
+                    "بيئة التجربة جاهزة (v1.8.0)",
+                    "تم تجهيز بيانات المبيعات الذكية، جهات الاتصال، المعرفة (RAG)، ونظام الإشعارات.",
+                    "/app/ai-sales-studio",
+                    "platform.demo_ready",
+                ),
+            ):
+                await notif_svc.notify(
+                    org_id=org_id,
+                    title=title,
+                    body=body,
+                    kind=kind,
+                    link_url=link_url,
+                    source_event=src,
+                )
+                notifs_created += 1
+        extras["notifications_created"] = notifs_created
 
         summary = await studio.get_studio_summary(org_id)
         result = {"database": active_cfg.active_db_name, "org_slug": org_slug, "studio": summary, "v17_seeded": extras}

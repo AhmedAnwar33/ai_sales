@@ -79,6 +79,7 @@
             <i class="ti ti-sparkles" aria-hidden="true" style="color:var(--accent)"></i>
             <span>{{ _('copilot.button') }}</span>
           </button>
+          {% include "partials/notification_bell.html" %}
           <a class="btn" href="/app/profile" hx-get="/app/profile" hx-target="#app-main" hx-swap="outerHTML" hx-push-url="true" title="{{ _('workspace.profile_title') }}">
             <i class="ti ti-user-circle" aria-hidden="true"></i>
           </a>
@@ -111,6 +112,7 @@
     </div>
   </div>
 
+  <div id="aifw-toast-container" aria-live="polite" style="position:fixed;inset-block-end:1rem;inset-inline-end:1rem;z-index:99;display:flex;flex-direction:column;gap:0.5rem"></div>
   {% include "partials/command_palette.html" %}
   {% include "partials/ai_copilot_drawer.html" %}
   {% include "partials/theme_drawer.html" %}

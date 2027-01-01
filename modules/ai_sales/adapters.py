@@ -776,7 +776,12 @@ class Email1to1Dispatcher:
         self.smtp_password = smtp_password
         self.from_email = from_email.strip() or "sales@example.local"
         self.dry_run = dry_run
-        self._smtp_factory = smtp_factory or (lambda host, port: smtplib.SMTP(host, port, timeout=15))
+        self._custom_factory = smtp_factory is not None
+        self._smtp_factory = smtp_factory or (
+            (lambda host, port: smtplib.SMTP_SSL(host, port, timeout=15))
+            if int(smtp_port) == 465
+            else (lambda host, port: smtplib.SMTP(host, port, timeout=15))
+        )
 
     async def send(
         self,
@@ -785,17 +790,29 @@ class Email1to1Dispatcher:
         subject: str,
         body_text: str,
         unsubscribe_url: str = "",
+        in_reply_to: str = "",
+        references: str = "",
     ) -> dict[str, Any]:
         from_dom = self.from_email.split("@", 1)[1] if "@" in self.from_email else "example.local"
         msg_id = make_msgid(domain=from_dom)
         if self.dry_run or not self.smtp_host:
-            return {"status": "dry_run_logged", "channel": "email", "to": to_email, "message_id": msg_id}
+            return {
+                "status": "dry_run_logged",
+                "channel": "email",
+                "to": to_email,
+                "message_id": msg_id,
+                "unsubscribe_url": unsubscribe_url,
+                "in_reply_to": in_reply_to,
+            }
 
         msg = EmailMessage()
         msg["Subject"] = subject
         msg["From"] = self.from_email
         msg["To"] = to_email
         msg["Message-ID"] = msg_id
+        if in_reply_to:
+            msg["In-Reply-To"] = in_reply_to
+            msg["References"] = references or in_reply_to
         if unsubscribe_url:
             msg["List-Unsubscribe"] = f"<{unsubscribe_url}>"
             msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
@@ -803,13 +820,22 @@ class Email1to1Dispatcher:
 
         def _sync_send() -> None:
             with self._smtp_factory(self.smtp_host, self.smtp_port) as server:
-                server.starttls()
+                if int(self.smtp_port) != 465 and hasattr(server, "starttls"):
+                    server.starttls()
                 if self.smtp_user and self.smtp_password:
                     server.login(self.smtp_user, self.smtp_password)
                 server.send_message(msg)
 
         await asyncio.to_thread(_sync_send)
-        return {"status": "sent", "channel": "email", "to": to_email, "message_id": msg_id}
+        return {
+            "status": "sent",
+            "channel": "email",
+            "to": to_email,
+            "message_id": msg_id,
+            "smtp_mode": "ssl_465" if int(self.smtp_port) == 465 else "starttls",
+            "unsubscribe_url": unsubscribe_url,
+            "in_reply_to": in_reply_to,
+        }
 
 
 @adapter_registry.register(

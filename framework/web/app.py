@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -29,6 +29,7 @@ from framework.runtime.chatter import ChatterService
 from framework.runtime.config import Settings, get_settings, validate_runtime_security
 from framework.runtime.crud import ModelRegistry
 from framework.runtime.db import make_async_engine, make_session_factory, unscoped_transaction
+from framework.runtime.notifications import NotificationService
 from framework.runtime.saved_filters import SavedFilterService
 from framework.runtime.sequences import SequenceService
 from framework.security.service import AuthService
@@ -47,6 +48,7 @@ from framework.web.routes_auth import router as auth_router
 from framework.web.routes_auto_crud import router as auto_crud_router
 from framework.web.routes_automation import router as automation_router
 from framework.web.routes_db_manager import router as db_manager_router
+from framework.web.routes_notifications import router as notifications_router
 from framework.web.routes_users_web import router as users_web_router
 from framework.web.routes_web import register_core_actions, register_core_menus
 from framework.web.routes_web import router as web_router
@@ -95,8 +97,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     agent_runtime = DurableAgentRuntime(session_factory, cfg=cfg)
     mcp_server = PlatformMCPServer(rag_service=rag_service, agent_runtime=agent_runtime)
 
-    # P1 Execution Engine: Unified Chatter, Event Automation Rules, and Async Scheduler
+    # P1 Execution Engine: Unified Chatter, Notifications, Event Automation Rules, and Async Scheduler
     chatter_service = ChatterService(session_factory)
+    notification_service = NotificationService(session_factory)
+    notification_service.register_on_bus(event_bus)
     automation_engine = AutomationEngine(
         session_factory,
         chatter=chatter_service,
@@ -174,6 +178,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.agent_runtime = agent_runtime
     app.state.mcp_server = mcp_server
     app.state.chatter_service = chatter_service
+    app.state.notification_service = notification_service
     app.state.automation_engine = automation_engine
     app.state.scheduler_service = scheduler_service
 
@@ -185,15 +190,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
     @app.exception_handler(AppError)
-    async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+    async def handle_app_error(request: Request, exc: AppError) -> Response:
         return make_app_error_response(request, exc)
 
     @app.exception_handler(RequestValidationError)
-    async def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def handle_validation_error(request: Request, exc: RequestValidationError) -> Response:
         return make_validation_error_response(request, exc)
 
     @app.exception_handler(Exception)
-    async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    async def handle_unexpected_error(request: Request, exc: Exception) -> Response:
         return make_unhandled_error_response(request, exc)
 
     app.include_router(auth_router)
@@ -201,6 +206,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ai_router)
     app.include_router(auto_crud_router)
     app.include_router(automation_router)
+    app.include_router(notifications_router)
     app.include_router(users_web_router)
     app.include_router(workspace_router)
     module_loader.register_routes(app)

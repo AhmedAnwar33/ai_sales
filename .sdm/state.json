@@ -1,16 +1,16 @@
 {
   "project": "ai_first_platform",
-  "version": "1.7.0",
-  "target_goal": "live_b2b_sales_campaigns_local_odoo_style",
-  "last_audit_commit": "b9d1860",
-  "last_audit_at": "2027-01-01T15:30:00+02:00",
+  "version": "1.8.0",
+  "target_goal": "strengthen_ai_sales_and_run_live_b2b_campaigns",
+  "last_audit_commit": "f36772d",
+  "last_audit_at": "2027-01-01T16:00:00+02:00",
   "verification_baseline": {
     "command": "make lint && make typecheck && make imports && make test-cov",
-    "tests_passed": 92,
+    "tests_passed": 99,
     "tests_failed": 0,
     "tests_skipped": 0,
     "coverage_percent": 80,
-    "evidence_log": ".sdm/evidence/20270101-wave3-make-check-cov.log"
+    "evidence_log": ".sdm/evidence/20270101-v180-make-check-cov.log"
   },
   "components": {
     "odoo_style_config_and_multi_addons_path": "VERIFIED_WORKING",
@@ -18,6 +18,11 @@
     "live_local_pilot_http_pdf_rbac_chrome_beta": "VERIFIED_WORKING",
     "kernel_and_modules": "VERIFIED_WORKING",
     "security_rls_rbac_web_csrf_ssrf_ratelimit_proxy": "VERIFIED_WORKING",
+    "pg_multi_worker_login_rate_limiter": "VERIFIED_WORKING",
+    "unified_error_page_and_htmx_wizard": "VERIFIED_WORKING",
+    "in_app_notifications_force_rls_and_bell_ui": "VERIFIED_WORKING",
+    "rfc8058_one_click_unsubscribe_smtp_ssl_465_threading": "VERIFIED_WORKING",
+    "db_backup_restore_pg_dump_and_auto_grants": "VERIFIED_WORKING",
     "declarative_views_widgets_dnd_offline": "VERIFIED_WORKING",
     "core_web_api_keys_and_approvals_ui": "VERIFIED_WORKING",
     "p1_chatter_automation_scheduler": "VERIFIED_WORKING",

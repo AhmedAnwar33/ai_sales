@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="{{ locale }}" dir="{{ dir }}" data-bs-theme="light" data-theme-primary="blue" data-theme-radius="default">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("aifw_theme_prefs_v1");
+        var p = raw ? JSON.parse(raw) : {};
+        var mode = p.colorMode || "auto";
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var resolved = mode === "auto" ? (sysDark ? "dark" : "light") : mode;
+        document.documentElement.setAttribute("data-bs-theme", resolved);
+      } catch (e) {}
+    })();
+  </script>
+  <title>{{ error.title }} — {{ _('app.title') }}</title>
+  <link rel="stylesheet" href="/static/vendor/tabler-icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="/static/css/platform.css">
+</head>
+<body>
+  <main style="max-width:720px;margin:4rem auto;padding:0 1rem">
+    <section class="card" role="alert" data-kind="{{ error.kind }}" style="padding:1.5rem;border-top:4px solid {% if error.kind == 'server_error' %}var(--danger){% elif error.kind == 'validation_error' %}var(--warning){% else %}var(--accent){% endif %}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-block-end:1rem">
+        <div style="display:flex;align-items:center;gap:0.65rem">
+          <span class="wizard-icon" style="font-size:1.5rem">
+            <i class="ti {% if error.kind == 'server_error' %}ti-bug{% elif error.kind == 'validation_error' %}ti-alert-triangle{% else %}ti-info-circle{% endif %}" aria-hidden="true"></i>
+          </span>
+          <div>
+            <h1 style="margin:0;font-size:1.25rem">{{ error.title }}</h1>
+            <div style="font-size:0.8rem;color:var(--text-muted);direction:ltr">{{ error.error_id }} · HTTP {{ error.status_code }}</div>
+          </div>
+        </div>
+        <span class="badge">{{ error.code }}</span>
+      </div>
+
+      <p style="margin:0 0 1rem;font-size:0.98rem;line-height:1.65">{{ error.message }}</p>
+
+      {% if error.fields %}
+      <ul class="wizard-field-list" style="margin:0 0 1rem">
+        {% for item in error.fields %}
+        <li><strong>{{ item.field }}:</strong> {{ item.message }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <details class="wizard-details" style="margin-block-end:1.15rem">
+        <summary style="cursor:pointer;font-weight:600">{{ _('error.technical_details') }}</summary>
+        <pre id="full-error-tech" style="margin-top:0.5rem;overflow-x:auto;direction:ltr;text-align:left;font-size:0.8rem">{{ tech_json }}{% if error.traceback %}
+
+{{ error.traceback }}{% endif %}</pre>
+      </details>
+
+      <div style="display:flex;gap:0.55rem;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary" onclick="history.back()">
+          <i class="ti ti-arrow-back-up" aria-hidden="true"></i>
+          <span>{{ _('error.go_back') }}</span>
+        </button>
+        <a href="/app" class="btn">
+          <i class="ti ti-home" aria-hidden="true"></i>
+          <span>{{ _('nav.dashboard') }}</span>
+        </a>
+        <button type="button" class="btn" onclick="navigator.clipboard && navigator.clipboard.writeText(document.getElementById('full-error-tech').innerText)">
+          <i class="ti ti-copy" aria-hidden="true"></i>
+          <span>{{ _('error.copy_details') }}</span>
+        </button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

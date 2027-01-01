@@ -225,14 +225,16 @@ async def workspace_command_palette_items(
     action_registry = request.app.state.action_registry
     if menu_registry is not None:
         for grp in menu_registry.build_tree(action_registry):
-            grp_label = str(grp.get("label_en") if (locale == "en" and grp.get("label_en")) else grp.get("label") or "Apps")
+            raw_grp = str(grp.get("label_en") if (locale == "en" and grp.get("label_en")) else grp.get("label") or "Apps")
+            grp_label = i18n.gettext(raw_grp, locale=locale)
             for child in grp.get("children", []):
                 url = str(child.get("url") or "")
                 if url and url not in seen:
                     seen.add(url)
-                    child_label = str(
+                    raw_child = str(
                         child.get("label_en") if (locale == "en" and child.get("label_en")) else child.get("label") or url
                     )
+                    child_label = i18n.gettext(raw_child, locale=locale)
                     items.append(
                         {
                             "title": child_label,
