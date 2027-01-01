@@ -719,10 +719,9 @@ class AISalesService:
                 logger.warning("outreach_rag_lookup_failed", lead_id=str(lead.get("id")), error=str(exc))
                 rag_snippets = []
 
-        can_call_llm = self._llm_gateway is not None and (
-            self._llm_gateway._completion_fn is not None
-            or bool(secrets.get("gemini_api_key"))
-            or bool(self._llm_gateway._cfg.gemini_api_key)
+        vault_gemini_key = (secrets.get("gemini_api_key") or "").strip()
+        can_call_llm = self._llm_gateway is not None and self._llm_gateway.has_api_key(
+            "fast", api_key=vault_gemini_key
         )
         if can_call_llm and self._llm_gateway is not None:
             try:
@@ -740,6 +739,7 @@ class AISalesService:
                     org_id=actor.org_id,
                     model_alias="fast",
                     max_retries=1,
+                    api_key=vault_gemini_key,
                 )
                 cand_subj = subject.strip() or draft.subject.strip()
                 cand_body = body.strip() or draft.body.strip()
@@ -747,6 +747,8 @@ class AISalesService:
                     return cand_subj, cand_body, "litellm_rag"
             except Exception as exc:  # noqa: BLE001
                 logger.warning("outreach_llm_draft_fallback", lead_id=str(lead.get("id")), error=str(exc))
+        elif self._llm_gateway is not None:
+            logger.debug("outreach_llm_draft_skipped_no_key", lead_id=str(lead.get("id")))
 
         sector_label = _SECTOR_AR_LABELS.get(str(lead.get("sector") or "").lower(), str(lead.get("sector") or "الأعمال"))
         rag_note = f" بناءً على خبراتنا الموثّقة ({rag_snippets[0][:90].strip()})." if rag_snippets else ""

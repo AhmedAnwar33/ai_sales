@@ -4,7 +4,7 @@ import configparser
 import os
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlparse, urlunparse
 
 from cryptography.fernet import Fernet
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
@@ -80,6 +80,18 @@ def _build_pg_url(*, user: str, password: str, host: str, port: int, db_name: st
     safe_user = quote(user, safe="")
     safe_pw = quote(password, safe="")
     return f"postgresql+psycopg://{safe_user}:{safe_pw}@{host}:{port}/{db_name}"
+
+
+def replace_url_db_name(url: str, db_name: str) -> str:
+    """Return a copy of a PostgreSQL SQLAlchemy/psycopg URL pointing at `db_name`."""
+    parsed = urlparse(url)
+    clean_db = db_name.strip().lstrip("/")
+    return urlunparse(parsed._replace(path=f"/{clean_db}"))
+
+
+def extract_url_db_name(url: str) -> str:
+    """Extract the database name from a PostgreSQL SQLAlchemy/psycopg URL."""
+    return urlparse(url).path.lstrip("/")
 
 
 def _synthesize_db_urls(opts: dict[str, str], mapped: dict[str, Any]) -> None:
@@ -248,6 +260,20 @@ class Settings(BaseSettings):
     def is_strict_env(self) -> bool:
         return self.app_env.strip().lower() in {"production", "prod", "staging"}
 
+    @property
+    def active_db_name(self) -> str:
+        return extract_url_db_name(self.database_url)
+
+    def with_database(self, db_name: str) -> Settings:
+        """Return a shallow copy of Settings pointing all 3 PostgreSQL roles at `db_name`."""
+        return self.model_copy(
+            update={
+                "database_url": replace_url_db_name(self.database_url, db_name),
+                "database_owner_url": replace_url_db_name(self.database_owner_url, db_name),
+                "database_admin_url": replace_url_db_name(self.database_admin_url, db_name),
+            }
+        )
+
     def resolve_addons_paths(self, base_dir: Path) -> list[Path]:
         """Resolve comma-separated `addons_path` (or fallback `modules_dir`) into absolute Paths."""
         raw = self.addons_path.strip() or self.modules_dir.strip() or "modules"
@@ -267,7 +293,11 @@ class Settings(BaseSettings):
 
 
 def get_settings() -> Settings:
-    return Settings()
+    cfg = Settings()
+    override_db = os.environ.get("AIFW_DB_NAME", "").strip()
+    if override_db:
+        cfg = cfg.with_database(override_db)
+    return cfg
 
 
 def _validate_fernet_keys(raw_keys: str) -> None:

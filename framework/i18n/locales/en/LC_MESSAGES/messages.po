@@ -572,3 +572,91 @@ msgstr "Approve"
 
 msgid "approvals.reject_btn"
 msgstr "Reject"
+
+
+msgid "db_mgr.manage_link"
+msgstr "Manage Databases"
+
+msgid "db_mgr.title"
+msgstr "Database Manager (Odoo Style)"
+
+msgid "db_mgr.subtitle"
+msgstr "Single active database per server — create a new database with or without demo data, or seed demo data in one click."
+
+msgid "db_mgr.back_to_login"
+msgstr "Back to Sign In"
+
+msgid "db_mgr.active_db_label"
+msgstr "Active Database:"
+
+msgid "db_mgr.col_name"
+msgstr "Database Name"
+
+msgid "db_mgr.col_status"
+msgstr "Status"
+
+msgid "db_mgr.col_orgs"
+msgstr "Organizations"
+
+msgid "db_mgr.col_users"
+msgstr "Users"
+
+msgid "db_mgr.col_leads"
+msgstr "AI Sales Leads"
+
+msgid "db_mgr.status_active"
+msgstr "Active"
+
+msgid "db_mgr.status_standby"
+msgstr "Ready"
+
+msgid "db_mgr.empty_list"
+msgstr "No platform databases found yet."
+
+msgid "db_mgr.create_heading"
+msgstr "Create New Database"
+
+msgid "db_mgr.master_password"
+msgstr "Master Password (admin_passwd)"
+
+msgid "db_mgr.db_name"
+msgstr "New Database Name"
+
+msgid "db_mgr.org_slug"
+msgstr "Initial Organization Slug"
+
+msgid "db_mgr.admin_email"
+msgstr "Admin Email"
+
+msgid "db_mgr.admin_password"
+msgstr "Admin Password"
+
+msgid "db_mgr.load_demo_checkbox"
+msgstr "Load Demo Data (AI Sales + Contacts + RAG + HITL)"
+
+msgid "db_mgr.create_btn"
+msgstr "Create & Initialize Database"
+
+msgid "db_mgr.seed_heading"
+msgstr "Seed / Refresh Demo Data"
+
+msgid "db_mgr.seed_subtitle"
+msgstr "Idempotently populates AI Sales, Contacts, RAG documents, and HITL runs without deleting existing records."
+
+msgid "db_mgr.target_db"
+msgstr "Target Database"
+
+msgid "db_mgr.seed_btn"
+msgstr "Seed Demo Data Now"
+
+msgid "db_mgr.drop_heading"
+msgstr "Drop Standby Database"
+
+msgid "db_mgr.drop_db_name"
+msgstr "Database Name to Drop"
+
+msgid "db_mgr.drop_btn"
+msgstr "Drop Database Permanently"
+
+msgid "db_mgr.run_with_db_hint"
+msgstr "Start the server on your new database with:"

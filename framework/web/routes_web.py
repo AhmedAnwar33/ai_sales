@@ -336,6 +336,7 @@ async def login_page(request: Request, next: str | None = None) -> HTMLResponse:
             "login_return_url": _full_path_with_query(request),
             "error_message": None,
             "email_value": "",
+            "active_db": request.app.state.settings.active_db_name,
         },
     )
     return HTMLResponse(content=html, status_code=200)
@@ -377,6 +378,7 @@ async def login_submit(
                 "login_return_url": f"/auth/login?next={quote(safe_next, safe='')}",
                 "error_message": i18n.gettext(err_key, locale=locale),
                 "email_value": email,
+                "active_db": request.app.state.settings.active_db_name,
             },
         )
         headers = {"Retry-After": str(exc.params.get("retry_after", 300))} if status_code == 429 else None

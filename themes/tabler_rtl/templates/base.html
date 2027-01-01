@@ -61,7 +61,7 @@
               aria-label="{{ _('ui.current_org') }}"
               class="input"
               style="padding:0.36rem 0.65rem;font-size:0.85rem;font-weight:600"
-              onchange="this.form.submit()"
+              onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"
             >
               {% for uorg in user_orgs %}
               <option value="{{ uorg.org_id }}" {% if ctx and uorg.org_id == (ctx.org_id | string) %}selected{% endif %}>

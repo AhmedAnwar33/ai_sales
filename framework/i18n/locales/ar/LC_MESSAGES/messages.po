@@ -572,3 +572,91 @@ msgstr "اعتماد"
 
 msgid "approvals.reject_btn"
 msgstr "رفض"
+
+
+msgid "db_mgr.manage_link"
+msgstr "إدارة قواعد البيانات"
+
+msgid "db_mgr.title"
+msgstr "مدير قواعد البيانات (أسلوب Odoo)"
+
+msgid "db_mgr.subtitle"
+msgstr "قاعدة بيانات واحدة نشطة لكل خادم — أنشئ قاعدة جديدة مع أو بدون بيانات تجربة، أو فعّل الديمو بضغطة زر."
+
+msgid "db_mgr.back_to_login"
+msgstr "العودة لتسجيل الدخول"
+
+msgid "db_mgr.active_db_label"
+msgstr "قاعدة البيانات النشطة حالياً:"
+
+msgid "db_mgr.col_name"
+msgstr "اسم القاعدة"
+
+msgid "db_mgr.col_status"
+msgstr "الحالة"
+
+msgid "db_mgr.col_orgs"
+msgstr "الشركات"
+
+msgid "db_mgr.col_users"
+msgstr "المستخدمون"
+
+msgid "db_mgr.col_leads"
+msgstr "فرص المبيعات"
+
+msgid "db_mgr.status_active"
+msgstr "نشطة حالياً"
+
+msgid "db_mgr.status_standby"
+msgstr "جاهزة للتشغيل"
+
+msgid "db_mgr.empty_list"
+msgstr "لم يتم العثور على قواعد بيانات للمنصة بعد."
+
+msgid "db_mgr.create_heading"
+msgstr "إنشاء قاعدة بيانات جديدة"
+
+msgid "db_mgr.master_password"
+msgstr "كلمة المرور الرئيسية (admin_passwd)"
+
+msgid "db_mgr.db_name"
+msgstr "اسم قاعدة البيانات الجديدة"
+
+msgid "db_mgr.org_slug"
+msgstr "معرّف الشركة الأولى (org_slug)"
+
+msgid "db_mgr.admin_email"
+msgstr "بريد المدير"
+
+msgid "db_mgr.admin_password"
+msgstr "كلمة مرور المدير"
+
+msgid "db_mgr.load_demo_checkbox"
+msgstr "تفعيل بيانات التجربة الكاملة (Load Demo Data)"
+
+msgid "db_mgr.create_btn"
+msgstr "إنشاء وتجهيز القاعدة الآن"
+
+msgid "db_mgr.seed_heading"
+msgstr "تفعيل / تحديث بيانات التجربة (Demo Data)"
+
+msgid "db_mgr.seed_subtitle"
+msgstr "يضيف بيانات المبيعات الذكية وجهات الاتصال وRAG وموافقات HITL بدون حذف بياناتك الحالية."
+
+msgid "db_mgr.target_db"
+msgstr "اسم القاعدة المستهدفة"
+
+msgid "db_mgr.seed_btn"
+msgstr "تفعيل بيانات التجربة الآن"
+
+msgid "db_mgr.drop_heading"
+msgstr "حذف قاعدة بيانات غير نشطة"
+
+msgid "db_mgr.drop_db_name"
+msgstr "اسم القاعدة المراد حذفها"
+
+msgid "db_mgr.drop_btn"
+msgstr "حذف القاعدة نهائياً"
+
+msgid "db_mgr.run_with_db_hint"
+msgstr "لتشغيل السيرفر على القاعدة الجديدة فوراً نفّذ هذا الأمر:"

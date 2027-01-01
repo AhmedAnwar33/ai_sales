@@ -15,6 +15,12 @@ from framework.kernel import PLATFORM_VERSION
 from framework.kernel.loader import discover_manifests
 from framework.runtime.config import Settings, get_settings
 from framework.runtime.db import make_async_engine, make_session_factory
+from framework.runtime.db_manager import (
+    create_platform_database,
+    drop_platform_database,
+    list_platform_databases,
+    verify_master_password,
+)
 from framework.runtime.migrations import build_alembic_config
 from framework.security.service import AuthService
 
@@ -360,10 +366,12 @@ async def run_pilot_check(cfg: Settings | None = None) -> dict[str, Any]:
     }
 
 
-def _apply_config_flag(config_path: str | None) -> None:
+def _apply_config_flag(config_path: str | None, db_name: str | None = None) -> None:
     if config_path:
         resolved = str(Path(config_path).expanduser().resolve())
         os.environ["AIFW_CONFIG"] = resolved
+    if db_name:
+        os.environ["AIFW_DB_NAME"] = db_name.strip().lower()
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -373,6 +381,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--config",
         default=None,
         help="Path to Odoo-style `[options]` configuration file (e.g. aifw.conf)",
+    )
+    parser.add_argument(
+        "-d",
+        "--database",
+        default=None,
+        help="Target PostgreSQL database name (Odoo-style `-d mydb`, overrides db_name in aifw.conf)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -384,16 +398,35 @@ def _build_parser() -> argparse.ArgumentParser:
     new_mod.add_argument("--modules-dir", default="modules")
 
     sub.add_parser("db-upgrade", help="Run multi-branch Alembic upgrade heads (core + addons_path)")
+    sub.add_parser("db-list", help="List AI-First Platform databases in PostgreSQL (Odoo-style)")
+
+    db_create = sub.add_parser("db-create", help="Create & initialize a fresh PostgreSQL DB (pgvector + RLS + migrations)")
+    db_create.add_argument("name", nargs="?", default=None, help="New database name (or pass global -d <name>)")
+    demo_grp = db_create.add_mutually_exclusive_group()
+    demo_grp.add_argument("--with-demo", action="store_true", help="Load full demo data immediately after creation")
+    demo_grp.add_argument("--no-demo", action="store_true", help="Create clean DB without demo data")
+    db_create.add_argument("--org-slug", default="demo")
+    db_create.add_argument("--org-name", default="شركة النيل الذكية للتقنية")
+    db_create.add_argument("--admin-email", default="admin@demo.local")
+    db_create.add_argument("--admin-name", default="Administrator")
+    db_create.add_argument("--admin-password", default="Admin#2026")
+
+    db_drop = sub.add_parser("db-drop", help="Drop a standby PostgreSQL database (protected by admin_passwd)")
+    db_drop.add_argument("name", nargs="?", default=None, help="Database name to drop (or pass -d <name>)")
+    db_drop.add_argument("--master-password", required=True, help="Master admin_passwd from aifw.conf")
 
     srv = sub.add_parser("server", help="Start the FastAPI web server using aifw.conf / env settings")
     srv.add_argument("--host", default=None, help="Override http_interface/app_host")
     srv.add_argument("--port", type=int, default=None, help="Override http_port/app_port")
     srv.add_argument("--reload", action="store_true", help="Enable Uvicorn auto-reload (development)")
 
-    seed_cmd = sub.add_parser("seed-demo", help="Idempotently seed rich local demo data (orgs, users, leads, RAG, HITL)")
+    seed_cmd = sub.add_parser("seed-demo", help="Idempotently seed rich local demo data (orgs, users, leads, contacts, RAG, HITL)")
     seed_cmd.add_argument("--org-slug", default="demo")
 
     sub.add_parser("pilot-check", help="Verify live DB, pgvector, FORCE RLS, Alembic heads & modules")
+
+    shell_cmd = sub.add_parser("shell", help="Interactive developer shell (Odoo-style `odoo-bin shell`)")
+    shell_cmd.add_argument("-e", "--eval", dest="eval_code", default=None, help="Execute a Python snippet and exit")
 
     boot = sub.add_parser("bootstrap", help="Bootstrap initial tenant organization and admin account")
     boot.add_argument("--org-slug", required=True)
@@ -405,10 +438,95 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _cmd_db_list() -> int:
+    cfg = get_settings()
+    dbs = list_platform_databases(cfg)
+    print(f"Active DB: {cfg.active_db_name} (config={cfg.config_file or 'env'})")
+    if not dbs:
+        print("  (no platform databases found)")
+        return 0
+    for item in dbs:
+        marker = "* " if item["is_active"] else "  "
+        print(
+            f"{marker}{item['name']:28s}  orgs={item['organizations_count']}  "
+            f"users={item['users_count']}  leads={item['leads_count']}"
+        )
+    return 0
+
+
+def _cmd_db_create(args: argparse.Namespace) -> int:
+    target_name = (args.name or args.database or "").strip()
+    if not target_name:
+        print("Error: specify a database name via `aifw db-create <name>` or `-d <name>`.")
+        return 2
+    cfg = get_settings()
+    new_cfg = create_platform_database(cfg, db_name=target_name, root_dir=_REPO_ROOT)
+    load_demo = True if args.with_demo else (False if args.no_demo else bool(cfg.demo_data))
+    if load_demo:
+        from scripts.seed_ai_sales_demo import seed as seed_demo
+
+        asyncio.run(seed_demo(cfg=new_cfg, org_slug=args.org_slug))
+    else:
+        asyncio.run(
+            bootstrap_organization_cli(
+                org_slug=args.org_slug,
+                org_name=args.org_name,
+                admin_email=args.admin_email,
+                admin_name=args.admin_name,
+                admin_password=args.admin_password,
+                default_locale=new_cfg.default_locale,
+                cfg=new_cfg,
+            )
+        )
+    conf_hint = f"-c {Path(cfg.config_file).name} " if cfg.config_file else ""
+    print(f"Created database '{new_cfg.active_db_name}' (demo_data={load_demo}).")
+    print(f"Run server on it with: .venv/bin/aifw {conf_hint}-d {new_cfg.active_db_name} server")
+    return 0
+
+
+def _cmd_shell(eval_code: str | None = None) -> int:
+    import code
+
+    from framework.ai.rag import HybridRAGService
+    from framework.runtime.domain import compile_domain
+
+    cfg = get_settings()
+    engine = make_async_engine(cfg=cfg)
+    sf = make_session_factory(engine)
+    auth = AuthService(sf, cfg=cfg)
+    rag = HybridRAGService(sf, cfg=cfg)
+    addons = cfg.resolve_addons_paths(_REPO_ROOT)
+    manifests = discover_manifests(addons)
+
+    ns: dict[str, Any] = {
+        "cfg": cfg,
+        "engine": engine,
+        "sf": sf,
+        "auth": auth,
+        "rag": rag,
+        "compile_domain": compile_domain,
+        "modules": sorted(manifests.keys()),
+        "run": asyncio.run,
+    }
+    try:
+        if eval_code:
+            exec(compile(eval_code, "<aifw-shell>", "exec"), ns)
+            return 0
+        banner = (
+            f"AI-First Platform v{PLATFORM_VERSION} Developer Shell\n"
+            f"DB: {cfg.active_db_name} | Modules: {sorted(manifests.keys())}\n"
+            "Preloaded: cfg, engine, sf, auth, rag, compile_domain, modules, run(coro)"
+        )
+        code.interact(banner=banner, local=ns)
+        return 0
+    finally:
+        asyncio.run(engine.dispose())
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
-    _apply_config_flag(args.config)
+    _apply_config_flag(args.config, args.database)
 
     if args.command == "new-module":
         created = scaffold_module(
@@ -425,7 +543,21 @@ def main(argv: list[str] | None = None) -> int:
         cfg = get_settings()
         alembic_cfg = build_alembic_config(_REPO_ROOT, addons_paths=cfg.resolve_addons_paths(_REPO_ROOT))
         command.upgrade(alembic_cfg, "heads")
-        print("Upgraded all Alembic heads successfully.")
+        print(f"Upgraded all Alembic heads on database '{cfg.active_db_name}' successfully.")
+        return 0
+
+    if args.command == "db-list":
+        return _cmd_db_list()
+
+    if args.command == "db-create":
+        return _cmd_db_create(args)
+
+    if args.command == "db-drop":
+        target_name = (args.name or args.database or "").strip()
+        cfg = get_settings()
+        verify_master_password(cfg, args.master_password)
+        drop_platform_database(cfg, db_name=target_name)
+        print(f"Dropped database '{target_name}' successfully.")
         return 0
 
     if args.command == "server":
@@ -434,7 +566,10 @@ def main(argv: list[str] | None = None) -> int:
         cfg = get_settings()
         host = args.host or cfg.app_host
         port = args.port or cfg.app_port
-        print(f"Starting AI-First Platform v{PLATFORM_VERSION} on http://{host}:{port} (config={cfg.config_file or 'env'})")
+        print(
+            f"Starting AI-First Platform v{PLATFORM_VERSION} on http://{host}:{port} "
+            f"(db={cfg.active_db_name}, config={cfg.config_file or 'env'})"
+        )
         uvicorn.run("framework.web.app:create_app", factory=True, host=host, port=port, reload=args.reload)
         return 0
 
@@ -450,6 +585,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{key}: {value}")
         ok = bool(report["pgvector_installed"] and report["alembic_up_to_date"] and not report["runtime_role_bypassrls"])
         return 0 if ok else 2
+
+    if args.command == "shell":
+        return _cmd_shell(args.eval_code)
 
     if args.command == "bootstrap":
         res = asyncio.run(

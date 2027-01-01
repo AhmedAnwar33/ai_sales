@@ -7,7 +7,10 @@ from fastapi import Request
 from framework.kernel.context import OrgContext
 from framework.kernel.hooks import hookimpl
 from framework.kernel.menus import MenuItem
+from framework.runtime.crud import BaseCRUDService, RegisteredModelSpec
+from framework.security.record_scope import RecordScopePolicy
 from framework.web.routes_web import ViewRecord
+from modules.contacts_demo.models import Contact
 from modules.contacts_demo.routes import api_router, web_router
 from modules.contacts_demo.service import ContactsService
 from modules.contacts_demo.views import (
@@ -61,6 +64,43 @@ class ContactsDemoPlugin:
     def register_routes(self, app: Any) -> None:
         app.include_router(api_router)
         app.include_router(web_router)
+        if hasattr(app.state, "model_registry"):
+            auth_svc = getattr(app.state, "auth_service", None)
+
+            async def _audit_sudo(session: Any, ctx: OrgContext, action: str, res: str, rid: str, meta: dict[str, Any]) -> None:
+                if auth_svc is not None:
+                    await auth_svc.record_audit(
+                        session,
+                        org_id=ctx.org_id,
+                        actor_user_id=ctx.user_id,
+                        action=action,
+                        resource=res,
+                        resource_id=rid,
+                        metadata=meta,
+                    )
+
+            crud = BaseCRUDService(
+                app.state.session_factory,
+                model_cls=Contact,
+                model_name="contacts_demo.contact",
+                display_field="full_name",
+                tracked_fields=("full_name", "email", "stage", "company"),
+                event_bus=app.state.event_bus,
+                chatter=getattr(app.state, "chatter_service", None),
+                scope_filter=lambda stmt, cls, ctx: RecordScopePolicy.apply_owner_scope(stmt, cls.owner_id, ctx),
+                audit_fn=_audit_sudo,
+            )
+            app.state.model_registry.register(
+                RegisteredModelSpec(
+                    model_name="contacts_demo.contact",
+                    service=crud,
+                    permission_resource="contacts",
+                    description="Demo B2B contacts with owner scope, Chatter & sequences.",
+                    expose_api=True,
+                    expose_mcp=True,
+                    write_requires_hitl=False,
+                )
+            )
 
     @hookimpl
     def register_action_handlers(self, handlers: dict[str, Any]) -> None:

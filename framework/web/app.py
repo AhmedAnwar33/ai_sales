@@ -27,6 +27,7 @@ from framework.kernel.registry import ProviderRegistry
 from framework.kernel.views import ViewRegistry, WidgetRegistry
 from framework.runtime.chatter import ChatterService
 from framework.runtime.config import Settings, get_settings, validate_runtime_security
+from framework.runtime.crud import ModelRegistry
 from framework.runtime.db import make_async_engine, make_session_factory, unscoped_transaction
 from framework.runtime.saved_filters import SavedFilterService
 from framework.runtime.sequences import SequenceService
@@ -43,7 +44,9 @@ from framework.web.error_wizard import (
 from framework.web.middleware import LocaleMiddleware
 from framework.web.routes_ai import router as ai_router
 from framework.web.routes_auth import router as auth_router
+from framework.web.routes_auto_crud import router as auto_crud_router
 from framework.web.routes_automation import router as automation_router
+from framework.web.routes_db_manager import router as db_manager_router
 from framework.web.routes_users_web import router as users_web_router
 from framework.web.routes_web import register_core_actions, register_core_menus
 from framework.web.routes_web import router as web_router
@@ -157,6 +160,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.provider_registry = provider_registry
     app.state.widget_registry = widget_registry
     app.state.view_registry = view_registry
+    app.state.model_registry = ModelRegistry()
     app.state.module_loader = module_loader
     app.state.auth_service = auth_service
     app.state.i18n = i18n_service
@@ -192,10 +196,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return make_unhandled_error_response(request, exc)
 
     app.include_router(auth_router)
+    app.include_router(db_manager_router)
     app.include_router(ai_router)
+    app.include_router(auto_crud_router)
     app.include_router(automation_router)
     app.include_router(users_web_router)
     module_loader.register_routes(app)
+    for spec in app.state.model_registry.list_specs():
+        if spec.expose_mcp:
+            mcp_server.register_crud_model(spec)
     app.include_router(web_router)
 
     admin_engine = mount_admin(app, cfg)
@@ -212,6 +221,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ).scalar_one_or_none() == "vector"
         return {
             "status": "ok" if (db_ok and vector_ok) else "degraded",
+            "database": cfg.active_db_name,
             "postgres": db_ok,
             "pgvector": vector_ok,
             "modules": [m.name for m in module_loader.loaded_modules()],

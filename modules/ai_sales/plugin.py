@@ -7,8 +7,11 @@ from fastapi import Request
 from framework.kernel.context import OrgContext
 from framework.kernel.hooks import hookimpl
 from framework.kernel.menus import MenuItem
+from framework.runtime.crud import BaseCRUDService, RegisteredModelSpec
+from framework.security.record_scope import RecordScopePolicy
 from framework.web.routes_web import ViewRecord
 from modules.ai_sales.brain_routes import brain_api_router, brain_web_router
+from modules.ai_sales.models import SalesLead
 from modules.ai_sales.routes import api_router, web_router
 from modules.ai_sales.service import AISalesService
 from modules.ai_sales.studio_routes import studio_api_router, studio_web_router
@@ -93,6 +96,44 @@ class AISalesPlugin:
         app.include_router(studio_web_router)
         app.include_router(brain_web_router)
         register_ai_sales_worker_handlers(app)
+        if hasattr(app.state, "model_registry"):
+            auth_svc = getattr(app.state, "auth_service", None)
+
+            async def _audit_sudo(session: Any, ctx: OrgContext, action: str, res: str, rid: str, meta: dict[str, Any]) -> None:
+                if auth_svc is not None:
+                    await auth_svc.record_audit(
+                        session,
+                        org_id=ctx.org_id,
+                        actor_user_id=ctx.user_id,
+                        action=action,
+                        resource=res,
+                        resource_id=rid,
+                        metadata=meta,
+                    )
+
+            lead_crud = BaseCRUDService(
+                app.state.session_factory,
+                model_cls=SalesLead,
+                model_name="ai_sales.lead",
+                display_field="company_name",
+                tracked_fields=("company_name", "stage", "temperature", "total_score"),
+                readonly_fields=frozenset({"suppressed", "suppression_reason"}),
+                event_bus=app.state.event_bus,
+                chatter=getattr(app.state, "chatter_service", None),
+                scope_filter=lambda stmt, cls, ctx: RecordScopePolicy.apply_owner_scope(stmt, cls.owner_id, ctx),
+                audit_fn=_audit_sudo,
+            )
+            app.state.model_registry.register(
+                RegisteredModelSpec(
+                    model_name="ai_sales.lead",
+                    service=lead_crud,
+                    permission_resource="ai_sales",
+                    description="B2B AI Sales leads with 3-axis scoring, PDPL guards & HITL write approval.",
+                    expose_api=True,
+                    expose_mcp=True,
+                    write_requires_hitl=True,
+                )
+            )
 
     @hookimpl
     def register_action_handlers(self, handlers: dict[str, Any]) -> None:

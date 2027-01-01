@@ -8,9 +8,10 @@ A fast, **Python-First**, **Multi-Tenant**, **AI-Native Application Framework** 
 
 ## القدرات الرئيسية | Key Capabilities (`v1.7.0`)
 
-- **إعدادات بأسلوب Odoo وتعدّد المسارات | Odoo-Style `aifw.conf` & Multi-`addons_path`:**
-  - ملف إعدادات موحّد `[options]` (`aifw.conf` / `aifw.conf.example`) يدعم `admin_passwd` و`db_host = False` و`db_port = False` و`http_port` و`addons_path` متعدد المجلدات مع أولوية لمتغيرات البيئة.
-  - أوامر CLI متكاملة: `aifw -c aifw.conf db-upgrade` · `seed-demo` · `pilot-check` · `server` · `bootstrap` · `new-module`.
+- **إعدادات وإدارة قواعد البيانات بأسلوب Odoo | Odoo-Style `aifw.conf`, Single-DB Manager & Developer Core:**
+  - ملف إعدادات موحّد `[options]` (`aifw.conf` / `aifw.conf.example`) يدعم `admin_passwd` و`db_host = False` و`db_port = False` و`http_port` و`addons_path` متعدد المجلدات وخيار `-d <db_name>`.
+  - أوامر CLI متكاملة: `aifw -c aifw.conf db-list | db-create --with-demo | db-drop | db-upgrade | seed-demo | pilot-check | server | shell | bootstrap | new-module` + مدير قواعد بيانات ويب `/web/database/manager`.
+  - نواة مطوّر بأسلوب Odoo بلا `eval`: محرك `Domain` الآمن (`framework/runtime/domain.py`)، و`BaseCRUDService` مع hooks الأرشفة والنسخ و`ctx.sudo(reason=...)` المسجّل، وتوليد تلقائي لـ **REST API (`/api/v1/models/*`)** وأدوات **MCP (`/api/v1/ai/mcp/invoke`)** مقيدة بصلاحيات المستخدم.
 
 - **أمان وعزل شركات صفري الثقة | Zero-Trust Multi-Tenancy & Security:**
   - نموذج 3 أدوار في PostgreSQL 16 (`app_owner` / `app_user NOBYPASSRLS` / `app_admin`) مع حارس `FORCE RLS` آلي في الـ CI.
@@ -57,6 +58,7 @@ make test-cov
 
 ## المراجع الرسمية والخرائط | Official Docs & Architecture Maps
 
+- **دليل قواعد البيانات والديمو المبسّط (أسلوب Odoo):** [`docs/DATABASE_AND_DEMO_GUIDE.md`](./docs/DATABASE_AND_DEMO_GUIDE.md)
 - **دليل المستخدم الشامل (AI Sales) | End-to-End User Guide:** [`USER_GUIDE.md`](./USER_GUIDE.md)
 - **دليل المطور الرسمي | Official Developer Guide:** [`DEVELOPER_GUIDE.md`](./DEVELOPER_GUIDE.md)
 - **دليل التشغيل الموثّق | Verified Runbook:** [`.sdm/RUNBOOK.md`](./.sdm/RUNBOOK.md)

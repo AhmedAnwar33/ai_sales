@@ -117,16 +117,7 @@
     getCsrfToken,
   };
 
-  // Automatic Double-Submit CSRF header injection for HTMX + hidden input for native POST forms
-  document.addEventListener("htmx:configRequest", (event) => {
-    const token = getCsrfToken();
-    if (token && event.detail && event.detail.headers) {
-      event.detail.headers["X-CSRF-Token"] = token;
-    }
-  });
-
-  document.addEventListener("submit", (event) => {
-    const form = event.target;
+  function injectCsrfIntoForm(form) {
     if (!form || form.tagName !== "FORM") return;
     if ((form.getAttribute("method") || "get").toLowerCase() !== "post") return;
     const token = getCsrfToken();
@@ -139,7 +130,34 @@
       form.appendChild(hidden);
     }
     hidden.value = token;
+  }
+
+  function syncAllPostForms(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll("form").forEach(injectCsrfIntoForm);
+  }
+
+  // Automatic Double-Submit CSRF header injection for HTMX + hidden input for native POST forms
+  document.addEventListener("htmx:configRequest", (event) => {
+    const token = getCsrfToken();
+    if (token && event.detail && event.detail.headers) {
+      event.detail.headers["X-CSRF-Token"] = token;
+    }
   });
+
+  document.addEventListener("submit", (event) => {
+    injectCsrfIntoForm(event.target);
+  });
+
+  document.addEventListener("htmx:afterSwap", (event) => {
+    syncAllPostForms(event.detail && event.detail.target ? event.detail.target : document);
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => syncAllPostForms(document));
+  } else {
+    syncAllPostForms(document);
+  }
 
   // Initial sync & cross-tab storage synchronization
   applyTheme(readPrefs());

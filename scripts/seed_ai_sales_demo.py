@@ -32,6 +32,7 @@ from modules.ai_sales.service import AISalesService
 from modules.ai_sales.settings_service import AISalesSettingsService
 from modules.ai_sales.studio_service import AISalesStudioService
 from modules.ai_sales.workers import AISalesCampaignSchedulerBridge
+from modules.contacts_demo.models import Contact, ContactActivity, ContactTag, ContactTagRel
 
 DEMO_USERS: tuple[tuple[str, str, str, str], ...] = (
     ("admin@demo.local", "مدير النظام — Demo Admin", "Admin#2026", "tenant_admin"),
@@ -462,6 +463,124 @@ async def _seed_workflow_runs(
         )
 
 
+DEMO_CONTACTS: tuple[dict[str, Any], ...] = (
+    {
+        "full_name": "م. هشام عبد الرحمن",
+        "email": "hisham@alrowad-contracting.eg",
+        "phone": "+201001234561",
+        "company": "الرواد للمقاولات المتكاملة",
+        "stage": "customer",
+        "notes": "عميل Odoo 19 Enterprise للمستخلصات ومراكز التكلفة.",
+        "tags": ["VIP", "مقاولات"],
+        "activity": ("meeting", "عرض نظام مستخلصات مقاولي الباطن"),
+    },
+    {
+        "full_name": "أ. عمر الشاذلي",
+        "email": "omar.elshazly@ahram-infra.eg",
+        "phone": "+201009876542",
+        "company": "الأهرام للتشييد والبنية التحتية",
+        "stage": "qualified",
+        "notes": "ينتظر عرض سعر رسمي لـ 4 فروع وربط ETA.",
+        "tags": ["مقاولات", "Enterprise"],
+        "activity": ("quote", "إرسال عرض سعر 4 فروع بعد موافقة HITL"),
+    },
+    {
+        "full_name": "م. فهد القحطاني",
+        "email": "fahad@gulfcities-build.sa",
+        "phone": "+966501112233",
+        "company": "مجموعة مدن الخليج للمقاولات",
+        "stage": "qualified",
+        "notes": "مهتم بدمج ZATCA Phase 2 والمشروعات بالرياض.",
+        "tags": ["السعودية", "مقاولات"],
+        "activity": ("call", "تأكيد موعد اجتماع الديمو بالرياض"),
+    },
+    {
+        "full_name": "أ. سارة المنصور",
+        "email": "sara@dar-alomran.eg",
+        "phone": "+201112223344",
+        "company": "دار العمران للتطوير العقاري",
+        "stage": "lead",
+        "notes": "إدارة أقساط وشيكات 900 وحدة سكنية.",
+        "tags": ["تطوير عقاري"],
+        "activity": ("email", "إرسال دراسة حالة التطوير العقاري"),
+    },
+    {
+        "full_name": "أ. كريم عبد العزيز",
+        "email": "karim@nilefleet-rent.eg",
+        "phone": "+201223334455",
+        "company": "النيل السريع لتأجير السيارات",
+        "stage": "lead",
+        "notes": "إدارة أسطول 450 سيارة وصيانة دورية.",
+        "tags": ["أساطيل"],
+        "activity": ("call", "مكالمة استكشاف احتياجات الصيانة"),
+    },
+)
+
+
+async def _seed_demo_contacts(
+    sf: async_sessionmaker[AsyncSession],
+    seq_svc: SequenceService,
+    *,
+    org_id: UUID,
+    owner_id: UUID,
+) -> int:
+    """Idempotently seed realistic Arabic contacts, tags, and activities for `/app/contacts`."""
+    tag_colors = {
+        "VIP": "emerald",
+        "مقاولات": "odoo",
+        "Enterprise": "indigo",
+        "السعودية": "blue",
+        "تطوير عقاري": "orange",
+        "أساطيل": "rose",
+    }
+    created = 0
+    async with tenant_transaction(org_id, sf) as session:
+        existing_tags = {t.name: t.id for t in (await session.execute(select(ContactTag))).scalars().all()}
+        for name, color in tag_colors.items():
+            if name not in existing_tags:
+                t = ContactTag(org_id=org_id, name=name, color=color)
+                session.add(t)
+                await session.flush()
+                existing_tags[name] = t.id
+        existing_emails = {
+            c.lower() for c in (await session.execute(select(Contact.email))).scalars().all() if c
+        }
+
+    for item in DEMO_CONTACTS:
+        if item["email"].lower() in existing_emails:
+            continue
+        code = await seq_svc.next_code(org_id, "contacts.contact", default_prefix="CNT/")
+        async with tenant_transaction(org_id, sf) as session:
+            rec = Contact(
+                org_id=org_id,
+                code=code,
+                full_name=item["full_name"],
+                email=item["email"],
+                phone=item["phone"],
+                company=item["company"],
+                stage=item["stage"],
+                notes=item["notes"],
+                owner_id=owner_id,
+            )
+            session.add(rec)
+            await session.flush()
+            for tname in item["tags"]:
+                tid = existing_tags.get(tname)
+                if tid is not None:
+                    session.add(ContactTagRel(org_id=org_id, contact_id=rec.id, tag_id=tid))
+            act_type, act_summary = item["activity"]
+            session.add(
+                ContactActivity(
+                    org_id=org_id,
+                    contact_id=rec.id,
+                    activity_type=act_type,
+                    summary=act_summary,
+                )
+            )
+            created += 1
+    return created
+
+
 async def _seed_platform_v17_features(
     *,
     sf: async_sessionmaker[AsyncSession],
@@ -653,9 +772,23 @@ async def seed(cfg: Settings | None = None, *, org_slug: str = "demo") -> dict[s
             actor=actor,
         )
 
+        # 7. Seed rich contacts for `/app/contacts`
+        contacts_created = await _seed_demo_contacts(sf, seq_svc, org_id=org_id, owner_id=admin_id)
+        extras["contacts_created"] = contacts_created
+
         summary = await studio.get_studio_summary(org_id)
-        result = {"org_slug": org_slug, "studio": summary, "v17_seeded": extras}
-        print("AI Sales Rich Demo Seeded:", result)
+        result = {"database": active_cfg.active_db_name, "org_slug": org_slug, "studio": summary, "v17_seeded": extras}
+        print("=" * 72)
+        print(f"Demo Data Ready on PostgreSQL DB: {active_cfg.active_db_name}")
+        print(f"Primary Demo Organization       : {org_slug} (branch-riyadh = empty isolated branch)")
+        print("Demo Accounts (password)        : admin@demo.local (Admin#2026) | manager@demo.local (Manager#2026)")
+        print("                                : member@demo.local (Member#2026) | viewer@demo.local (Viewer#2026)")
+        print(
+            f"Seeded Totals in '{org_slug}'        : leads={summary['total_leads']} | campaigns={summary['campaigns_count']} "
+            f"| sequences={summary['sequences_count']} | runs={summary['runs_count']} | new_contacts={contacts_created}"
+        )
+        print(f"Open in browser                 : http://{active_cfg.app_host}:{active_cfg.app_port}/auth/login")
+        print("=" * 72)
         return result
     finally:
         await engine.dispose()

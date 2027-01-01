@@ -75,10 +75,39 @@ class LiteLLMGateway:
     def resolve_model(self, model_alias: str) -> str:
         return self._aliases.get(model_alias, model_alias)
 
+    def _effective_api_key(self, model: str, api_key: str = "") -> str:
+        explicit = (api_key or "").strip()
+        if explicit and "change_me" not in explicit.lower():
+            return explicit
+        if model.startswith("gemini/"):
+            for cand in (
+                self._cfg.gemini_api_key,
+                os.environ.get("GEMINI_API_KEY", ""),
+                os.environ.get("GOOGLE_API_KEY", ""),
+            ):
+                val = (cand or "").strip()
+                if val and "change_me" not in val.lower():
+                    return val
+            return ""
+        if model.startswith("openai/") or model.startswith("gpt-"):
+            return (os.environ.get("OPENAI_API_KEY", "") or "").strip()
+        if model.startswith("anthropic/") or model.startswith("claude-"):
+            return (os.environ.get("ANTHROPIC_API_KEY", "") or "").strip()
+        return explicit or (self._cfg.gemini_api_key or "").strip()
+
+    def has_api_key(self, model_alias: str = "fast", *, api_key: str = "") -> bool:
+        """Return True when a custom completion_fn or a real provider API key is available."""
+        if self._completion_fn is not None:
+            return True
+        model = self.resolve_model(model_alias)
+        return bool(self._effective_api_key(model, api_key=api_key))
+
     async def _call_provider(
         self,
         model: str,
         messages: list[dict[str, str]],
+        *,
+        api_key: str = "",
     ) -> tuple[str, dict[str, Any]]:
         if self._completion_fn is not None:
             return await self._completion_fn(model, messages)
@@ -87,8 +116,9 @@ class LiteLLMGateway:
 
         self._configure_langfuse_callbacks(litellm)
         kwargs: dict[str, Any] = {"model": model, "messages": messages, "temperature": 0.1}
-        if self._cfg.gemini_api_key and model.startswith("gemini/"):
-            kwargs["api_key"] = self._cfg.gemini_api_key
+        resolved_key = self._effective_api_key(model, api_key=api_key)
+        if resolved_key:
+            kwargs["api_key"] = resolved_key
 
         resp = await litellm.acompletion(**kwargs)
         content = str(resp.choices[0].message.content or "")
@@ -117,6 +147,7 @@ class LiteLLMGateway:
         org_id: UUID,
         model_alias: str = "fast",
         max_retries: int = 2,
+        api_key: str = "",
     ) -> tuple[TModel, dict[str, Any]]:
         model = self.resolve_model(model_alias)
         schema_json = json.dumps(output_schema.model_json_schema(), ensure_ascii=False)
@@ -136,7 +167,7 @@ class LiteLLMGateway:
         last_error = ""
 
         for attempt in range(max_retries + 1):
-            raw_text, meta = await self._call_provider(model, working_messages)
+            raw_text, meta = await self._call_provider(model, working_messages, api_key=api_key)
             total_tokens += int(meta.get("total_tokens", 0))
             total_cost += float(meta.get("estimated_cost_usd", 0.0))
 

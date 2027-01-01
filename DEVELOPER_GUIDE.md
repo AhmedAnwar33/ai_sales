@@ -54,7 +54,12 @@ framework.kernel     ← نواة Python نقية 100% (Manifests، ActionRegist
 - `db_host = False` ← `127.0.0.1`، `db_port = False` ← `5432`.
 - `db_user` / `db_password` مع خيار فصل `db_owner_user` و`db_admin_user` للحفاظ على دور `NOBYPASSRLS` في التشغيل اليومي.
 - `addons_path = modules,/path/to/custom_addons`: يكتشف `ModuleLoader` و`discover_migration_locations()` جميع الوحدات وفروع Alembic تلقائياً عبر كل المسارات المفصولة بفاصلة.
-- أوامر الـ CLI (`cli/aifw.py`): `aifw -c aifw.conf server | db-upgrade | seed-demo | pilot-check | bootstrap | new-module`.
+- أوامر الـ CLI (`cli/aifw.py`): `aifw -c aifw.conf [-d <db>] db-list | db-create --with-demo | db-drop | db-upgrade | seed-demo | pilot-check | server | shell | bootstrap | new-module`، بالإضافة إلى مدير قواعد البيانات على الويب `/web/database/manager`.
+- **أدوات المطور الموحّدة (`framework/runtime/domain.py`, `framework/runtime/crud.py`, `framework/web/routes_auto_crud.py`):**
+  - محرك `Domain` آمن بلا `eval` (مثل `["|", ("stage", "=", "qualified"), ("company", "ilike", "رواد")]`) يُترجم مباشرةً إلى SQLAlchemy 2.0.
+  - `BaseCRUDService` مع hooks دورة الحياة (`before/after create/write/unlink`)، النسخ (`copy`)، الأرشفة (`ActiveMixin`)، صلاحيات الحقول على السيرفر، و`ctx.sudo(reason=...)` المسجّل تلقائياً في `AuditLog`.
+  - `ModelRegistry` يولّد تلقائياً REST API موحّدة (`/api/v1/models/{model}`) وأدوات **Auto-MCP** (`search_<model>`, `create_<model>`) تعمل حصراً بصلاحيات المستخدم المستدعي عبر `/api/v1/ai/mcp/invoke`.
+  - طرفية المطور التفاعلية `aifw -c aifw.conf shell` (أو `-e "..."`).
 
 ---
 

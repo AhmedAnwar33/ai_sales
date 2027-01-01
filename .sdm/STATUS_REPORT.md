@@ -16,7 +16,7 @@
 | Linting (`ruff`) | `make lint` | `PASS` (exit `0`) | `0` أخطاء عبر `framework modules cli tests migrations` |
 | Type Checking (`mypy`) | `make typecheck` | `PASS` (exit `0`) | `0` أخطاء عبر `85` ملفاً مصدرياً |
 | Architecture Contracts (`import-linter`) | `make imports` | `PASS` (exit `0`) | `3/3` عقود محفوظة (`0` كسر) |
-| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`80 passed`**, `0 failed`, `0 skipped` خلال `101.47s` — التغطية الإجمالية **`79%`** (`8,754` سطراً) — السجل: [`.sdm/evidence/20261231-stage6-v170-make-check-cov.log`](./evidence/20261231-stage6-v170-make-check-cov.log) |
+| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`89 passed`**, `0 failed`, `0 skipped` خلال `120.62s` — التغطية الإجمالية **`80%`** (`9,640` سطراً) — السجل: [`.sdm/evidence/20270101-wave1-wave2-make-check-cov.log`](./evidence/20270101-wave1-wave2-make-check-cov.log) |
 | Local Pilot Readiness (`aifw pilot-check`) | `.venv/bin/aifw -c aifw.conf pilot-check` | `PASS` (exit `0`) | `PostgreSQL 16.16`, `pgvector=True`, `runtime_role=ai_first_dev_user (NOBYPASSRLS)`, `25 FORCE RLS tables`, `alembic_up_to_date=True` |
 | Live App HTTP + PDF + RBAC + Chrome Beta | `.venv/bin/aifw -c aifw.conf server` + HTTP + Chrome Beta | `PASS` | `/health` OK، جميع شاشات `/app/*` (`200 OK`)، ملف PDF حقيقي (`25,818` بايت `%PDF-1.7`)، رفض `viewer@demo.local` (`403`)، صفر أخطاء Console |
 

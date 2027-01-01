@@ -19,6 +19,10 @@
 | `PILOT-002` | P0 | `VERIFIED` | أوامر CLI (`-c/--config`, `aifw server`, `aifw seed-demo`, `aifw pilot-check`) + تعبئة ديمو شاملة على `ai_first_platform_dev` (2 شركات، 4 أدوار، 12 فرصة، 3 RAG docs، عمال خلفية، HITL، API key) | `aifw -c aifw.conf seed-demo && pilot-check` | `v1.7.0` |
 | `PILOT-003` | P0 | `VERIFIED` | تحقق حي كامل عبر `aifw -c aifw.conf server` + HTTP (`/health`, `/api/v1/ai-sales/usage`, PDF `%PDF-1.7`, `viewer 403`) + Google Chrome Beta (0 أخطاء Console) | Live HTTP + Chrome Beta | `v1.7.0` |
 | `DOCS-003` | P1 | `VERIFIED` | تحديث شامل لجميع ملفات التوثيق ودليل المستخدم إلى `v1.7.0` (`USER_GUIDE.md`, `USER_GUIDE.html`, `DEVELOPER_GUIDE.md`, `README.md`, `.sdm/*`) | مراجعة الملفات وتجديد `USER_GUIDE.html` | `v1.7.0` |
+| `WAVE1-001` | P0 | `VERIFIED` | إصلاح `POST /switch-org` (`403 auth.csrf_invalid`) بـ `requestSubmit` + حقن تلقائي في `app_router.js`، وإزالة تحذير `LiteLLM` مع تمرير مفتاح خزنة الشركة | `test_wave1_*` + Live Chrome Beta (`POST /switch-org -> 303`) | `20270101-wave1-wave2-make-check-cov.log` |
+| `WAVE1-002` | P0 | `VERIFIED` | إدارة القاعدة الواحدة بأسلوب Odoo (`-d <db>`, `db-list`, `db-create --with-demo`, `db-drop`, `/web/database/manager`) + إثراء `seed-demo` بـ `contacts_demo` + دليل [`docs/DATABASE_AND_DEMO_GUIDE.md`](../docs/DATABASE_AND_DEMO_GUIDE.md) | `test_wave1_switch_org_and_db_manager.py` + Chrome Beta | `20270101-wave1-wave2-make-check-cov.log` |
+| `WAVE2-001` | P1 | `VERIFIED` | نواة المطور بأسلوب Odoo: محرك `Domain` الآمن بلا `eval`، `BaseCRUDService` (hooks + أرشفة + نسخ + صلاحيات الحقول + `ctx.sudo(reason)` المسجّل)، وحقول `Date`/`Binary`/`Image`/`Html`/`ActiveMixin` | `test_wave2_domain_fields_and_sudo.py` | `20270101-wave1-wave2-make-check-cov.log` |
+| `WAVE2-002` | P1 | `VERIFIED` | `ModelRegistry` + `Auto-CRUD REST API` (`/api/v1/models/*`) + `Auto-MCP` المقيد بصلاحيات المستخدم (`/api/v1/ai/mcp/invoke`) + طرفية المطور `aifw shell` | `test_wave2_auto_crud_mcp_and_shell.py` + `make test-cov` (`89 passed`, `80%`) | `20270101-wave1-wave2-make-check-cov.log` |
 
 ---
 

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="{{ locale }}" dir="{{ dir }}" data-bs-theme="light" data-theme-primary="blue" data-theme-radius="default">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("aifw_theme_prefs_v1");
+        var p = raw ? JSON.parse(raw) : {};
+        var mode = p.colorMode || "auto";
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var resolved = mode === "auto" ? (sysDark ? "dark" : "light") : mode;
+        document.documentElement.setAttribute("data-bs-theme", resolved);
+        document.documentElement.setAttribute("data-theme-primary", p.primaryColor || "blue");
+        document.documentElement.setAttribute("data-theme-radius", p.radiusMode || "default");
+      } catch (e) {}
+    })();
+  </script>
+  <title>{{ _('db_mgr.title') }} — {{ _('app.title') }}</title>
+  <link rel="stylesheet" href="/static/vendor/tabler-icons/tabler-icons.min.css">
+  <link rel="stylesheet" href="/static/css/platform.css">
+  <script defer src="/static/js/app_router.js"></script>
+</head>
+<body>
+  <main style="max-width:960px;margin:2rem auto;padding:0 1rem">
+    <div class="toolbar" style="margin-block-end:1rem;flex-wrap:wrap;gap:0.75rem">
+      <div>
+        <h1 style="margin:0;font-size:1.45rem;display:flex;align-items:center;gap:0.5rem">
+          <i class="ti ti-database" aria-hidden="true" style="color:var(--accent)"></i>
+          <span>{{ _('db_mgr.title') }}</span>
+        </h1>
+        <p style="margin:0.25rem 0 0;color:var(--text-muted);font-size:0.9rem">
+          {{ _('db_mgr.subtitle') }}
+        </p>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.5rem">
+        <div class="lang-switch" role="group" aria-label="{{ _('ui.language') }}">
+          <a href="/set-lang/ar?next={{ return_url | urlencode }}" {% if locale == 'ar' %}aria-current="true"{% endif %}>العربية</a>
+          <a href="/set-lang/en?next={{ return_url | urlencode }}" {% if locale == 'en' %}aria-current="true"{% endif %}>English</a>
+        </div>
+        <a href="/auth/login" class="btn">{{ _('db_mgr.back_to_login') }}</a>
+      </div>
+    </div>
+
+    {% if success_message %}
+    <div class="card" role="status" style="margin-block-end:1rem;border-color:#16a34a;background:rgba(22,163,74,0.08)">
+      <strong>{{ success_message }}</strong>
+      {% if next_cli_cmd %}
+      <div style="margin-top:0.5rem;font-size:0.88rem">
+        <span>{{ _('db_mgr.run_with_db_hint') }}</span>
+        <code style="display:block;margin-top:0.35rem;padding:0.5rem;border-radius:6px;direction:ltr">{{ next_cli_cmd }}</code>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if error_message %}
+    <div class="alert-error" role="alert" style="margin-block-end:1rem">{{ error_message }}</div>
+    {% endif %}
+
+    <section class="card" style="margin-block-end:1.25rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem">
+        <div>
+          <span style="color:var(--text-muted);font-size:0.85rem">{{ _('db_mgr.active_db_label') }}</span>
+          <div style="font-size:1.15rem;font-weight:700;direction:ltr;display:inline-block;margin-inline-start:0.4rem">{{ active_db }}</div>
+        </div>
+        <div style="font-size:0.82rem;color:var(--text-muted);direction:ltr">{{ config_file }}</div>
+      </div>
+
+      <div style="overflow-x:auto;margin-top:1rem">
+        <table class="data-table" style="width:100%">
+          <thead>
+            <tr>
+              <th>{{ _('db_mgr.col_name') }}</th>
+              <th>{{ _('db_mgr.col_status') }}</th>
+              <th>{{ _('db_mgr.col_orgs') }}</th>
+              <th>{{ _('db_mgr.col_users') }}</th>
+              <th>{{ _('db_mgr.col_leads') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for db in databases %}
+            <tr>
+              <td style="font-weight:600;direction:ltr">{{ db.name }}</td>
+              <td>
+                {% if db.is_active %}
+                <span class="badge badge-emerald">{{ _('db_mgr.status_active') }}</span>
+                {% else %}
+                <span class="badge">{{ _('db_mgr.status_standby') }}</span>
+                {% endif %}
+              </td>
+              <td>{{ db.organizations_count }}</td>
+              <td>{{ db.users_count }}</td>
+              <td>{{ db.leads_count }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" style="text-align:center;color:var(--text-muted)">{{ _('db_mgr.empty_list') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.25rem">
+      <section class="card">
+        <h2 style="margin-top:0;font-size:1.1rem">{{ _('db_mgr.create_heading') }}</h2>
+        <form method="post" action="/web/database/create">
+          <div class="form-field">
+            <label for="create_master_pw">{{ _('db_mgr.master_password') }}</label>
+            <input class="input" type="password" id="create_master_pw" name="master_password" required>
+          </div>
+          <div class="form-field">
+            <label for="create_db_name">{{ _('db_mgr.db_name') }}</label>
+            <input class="input" type="text" id="create_db_name" name="db_name" placeholder="my_company_db" style="direction:ltr" required>
+          </div>
+          <div class="form-field">
+            <label for="create_org_slug">{{ _('db_mgr.org_slug') }}</label>
+            <input class="input" type="text" id="create_org_slug" name="org_slug" value="demo" style="direction:ltr">
+          </div>
+          <div class="form-field">
+            <label for="create_admin_email">{{ _('db_mgr.admin_email') }}</label>
+            <input class="input" type="email" id="create_admin_email" name="admin_email" value="admin@demo.local" style="direction:ltr">
+          </div>
+          <div class="form-field">
+            <label for="create_admin_pw">{{ _('db_mgr.admin_password') }}</label>
+            <input class="input" type="password" id="create_admin_pw" name="admin_password" value="Admin#2026">
+          </div>
+          <div class="form-field" style="display:flex;align-items:center;gap:0.5rem">
+            <input type="checkbox" id="with_demo" name="with_demo" value="1" checked>
+            <label for="with_demo" style="margin:0;font-weight:600">{{ _('db_mgr.load_demo_checkbox') }}</label>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">{{ _('db_mgr.create_btn') }}</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-top:0;font-size:1.1rem">{{ _('db_mgr.seed_heading') }}</h2>
+        <p style="margin-top:0;color:var(--text-muted);font-size:0.88rem">{{ _('db_mgr.seed_subtitle') }}</p>
+        <form method="post" action="/web/database/seed-demo" style="margin-block-end:1.5rem">
+          <div class="form-field">
+            <label for="seed_master_pw">{{ _('db_mgr.master_password') }}</label>
+            <input class="input" type="password" id="seed_master_pw" name="master_password" required>
+          </div>
+          <div class="form-field">
+            <label for="seed_db_name">{{ _('db_mgr.target_db') }}</label>
+            <input class="input" type="text" id="seed_db_name" name="db_name" value="{{ active_db }}" style="direction:ltr" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">{{ _('db_mgr.seed_btn') }}</button>
+        </form>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:1rem 0">
+        <h3 style="margin-top:0;font-size:1rem;color:#dc2626">{{ _('db_mgr.drop_heading') }}</h3>
+        <form method="post" action="/web/database/drop">
+          <div class="form-field">
+            <label for="drop_master_pw">{{ _('db_mgr.master_password') }}</label>
+            <input class="input" type="password" id="drop_master_pw" name="master_password" required>
+          </div>
+          <div class="form-field">
+            <label for="drop_db_name">{{ _('db_mgr.drop_db_name') }}</label>
+            <input class="input" type="text" id="drop_db_name" name="db_name" placeholder="old_test_db" style="direction:ltr" required>
+          </div>
+          <button type="submit" class="btn" style="width:100%;border-color:#dc2626;color:#dc2626">{{ _('db_mgr.drop_btn') }}</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

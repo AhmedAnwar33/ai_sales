@@ -1,21 +1,36 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import Boolean as SA_Boolean
+from sqlalchemy import Date as SA_Date
 from sqlalchemy import DateTime as SA_DateTime
 from sqlalchemy import ForeignKey
 from sqlalchemy import Integer as SA_Integer
+from sqlalchemy import LargeBinary as SA_LargeBinary
 from sqlalchemy import Numeric as SA_Numeric
 from sqlalchemy import String as SA_String
 from sqlalchemy import Text as SA_Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.orm import mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+_SCRIPT_TAG_RE = re.compile(r"<\s*(script|iframe|object|embed)[^>]*>.*?<\s*/\s*\1\s*>", re.I | re.S)
+_EVENT_ATTR_RE = re.compile(r"\s+on[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", re.I)
+_JS_HREF_RE = re.compile(r"(href|src)\s*=\s*([\"'])\s*javascript:[^\"']*\2", re.I)
+
+
+def sanitize_html_fragment(raw_html: str) -> str:
+    """Strip executable tags, inline event handlers, and javascript: URIs from HTML fields."""
+    cleaned = _SCRIPT_TAG_RE.sub("", raw_html or "")
+    cleaned = _EVENT_ATTR_RE.sub("", cleaned)
+    cleaned = _JS_HREF_RE.sub(r'\1="#"', cleaned)
+    return cleaned.strip()
 
 
 def _utc_now() -> datetime:
@@ -89,6 +104,35 @@ def Datetime(*, required: bool = False, default_now: bool = False, onupdate_now:
     if onupdate_now:
         kwargs["onupdate"] = _utc_now
     return mapped_column(SA_DateTime(timezone=True), **kwargs)
+
+
+def Date(*, required: bool = False, default_today: bool = False) -> Any:
+    """Odoo-style `fields.Date` mapped directly to SQLAlchemy `Date`."""
+    kwargs: dict[str, Any] = {"nullable": not required}
+    if default_today:
+        kwargs["default"] = date.today
+    return mapped_column(SA_Date, **kwargs)
+
+
+def Binary(*, required: bool = False) -> Any:
+    """Odoo-style `fields.Binary` mapped to SQLAlchemy `LargeBinary`."""
+    return mapped_column(SA_LargeBinary, nullable=not required)
+
+
+def Image(*, required: bool = False) -> Any:
+    """Odoo-style `fields.Image` binary attachment column."""
+    return Binary(required=required)
+
+
+def Html(*, required: bool = False, default: str | None = "") -> Any:
+    """Odoo-style `fields.Html` rich-text column (pair with `sanitize_html_fragment` on write)."""
+    return Text(required=required, default=default)
+
+
+class ActiveMixin:
+    """Odoo-style soft-archive mixin (`active = True` by default)."""
+
+    active: Mapped[bool] = Boolean(default=True, required=True)
 
 
 def Selection(
@@ -193,10 +237,15 @@ def Many2oneRel(
 
 __all__ = [
     "UUID",
+    "ActiveMixin",
+    "Binary",
     "Boolean",
     "Char",
+    "Date",
     "Datetime",
+    "Html",
     "Id",
+    "Image",
     "Integer",
     "Json",
     "Many2many",
@@ -206,4 +255,5 @@ __all__ = [
     "One2many",
     "Selection",
     "Text",
+    "sanitize_html_fragment",
 ]
