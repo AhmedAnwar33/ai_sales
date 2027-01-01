@@ -1,48 +1,42 @@
 {
   "project": "ai_first_platform",
-  "version": "1.8.0",
-  "target_goal": "strengthen_ai_sales_and_run_live_b2b_campaigns",
-  "last_audit_commit": "f36772d",
-  "last_audit_at": "2027-01-01T16:00:00+02:00",
+  "version": "1.9.0-dev",
+  "target_goal": "phase1_foundation_and_phase2_ai_sales_refactor_and_pilot_readiness",
+  "last_audit_commit": "HEAD",
+  "last_audit_at": "2027-01-01T17:15:00+02:00",
   "verification_baseline": {
-    "command": "make lint && make typecheck && make imports && make test-cov",
-    "tests_passed": 100,
+    "command": "ruff check && lint-imports && mypy && pytest --cov",
+    "tests_passed": 136,
     "tests_failed": 0,
     "tests_skipped": 0,
-    "coverage_percent": 80,
-    "evidence_log": ".sdm/evidence/20270101-v181-tabler-theme-make-check-cov.log"
+    "smoke_live_collected": 5,
+    "coverage_percent": 84,
+    "key_file_coverage": {
+      "framework/security/service.py": 96,
+      "framework/web/routes_db_manager.py": 100,
+      "framework/runtime/db_manager.py": 93,
+      "modules/ai_sales/studio_api_routes.py": 96,
+      "modules/ai_sales/studio_web_routes.py": 91,
+      "modules/ai_sales/worker_imap.py": 93
+    }
   },
   "components": {
     "odoo_style_config_and_multi_addons_path": "VERIFIED_WORKING",
-    "cli_server_seed_demo_pilot_check_bootstrap": "VERIFIED_WORKING",
-    "live_local_pilot_http_pdf_rbac_chrome_beta": "VERIFIED_WORKING",
-    "kernel_and_modules": "VERIFIED_WORKING",
+    "db_manager_production_lockdown_and_argon2_master_pw": "VERIFIED_WORKING",
+    "auto_hashed_static_assets": "VERIFIED_WORKING",
     "security_rls_rbac_web_csrf_ssrf_ratelimit_proxy": "VERIFIED_WORKING",
     "pg_multi_worker_login_rate_limiter": "VERIFIED_WORKING",
     "unified_error_page_and_htmx_wizard": "VERIFIED_WORKING",
     "in_app_notifications_force_rls_and_bell_ui": "VERIFIED_WORKING",
-    "rfc8058_one_click_unsubscribe_smtp_ssl_465_threading": "VERIFIED_WORKING",
-    "db_backup_restore_pg_dump_and_auto_grants": "VERIFIED_WORKING",
     "tabler_navbar_layout_and_server_saved_theme_customizer": "VERIFIED_WORKING",
-    "declarative_views_widgets_dnd_offline": "VERIFIED_WORKING",
-    "core_web_api_keys_and_approvals_ui": "VERIFIED_WORKING",
-    "p1_chatter_automation_scheduler": "VERIFIED_WORKING",
-    "p2_sequences_pdf_search_menus": "VERIFIED_WORKING",
-    "ai_engine_gateway_langfuse_hitl_mcp": "VERIFIED_WORKING",
-    "hybrid_rag_semantic_embeddings": "VERIFIED_WORKING",
-    "odoo19_bidirectional_sync": "VERIFIED_WORKING",
-    "whatsapp_cloud_api_and_fail_closed_hmac_webhook": "VERIFIED_WORKING",
-    "hubspot_push_api_and_ui": "VERIFIED_WORKING",
-    "tenant_usage_quota_metering": "VERIFIED_WORKING",
-    "ai_sales_outreach_smtp_caps_llm_rag": "VERIFIED_WORKING",
-    "ai_sales_live_discovery_and_ssrf_guard": "VERIFIED_WORKING",
-    "ai_sales_stages_1_to_5_e2e_pipeline": "VERIFIED_WORKING",
-    "ai_sales_background_workers_imap_drip_cron_alerts": "VERIFIED_WORKING",
-    "ai_sales_csv_bulk_import": "VERIFIED_WORKING",
-    "ai_sales_honest_status_badges_i18n": "VERIFIED_WORKING",
-    "documentation_and_interactive_user_guide": "VERIFIED_WORKING",
-    "docker_compose_and_pdf_in_container": "STATICALLY_PRESENT_UNVERIFIED",
-    "github_actions_ci": "LOCAL_ONLY_BY_USER_CHOICE"
+    "ai_sales_modular_refactor_and_pilot_metrics": "VERIFIED_WORKING",
+    "docker_compose_live_ci_smoke": "VERIFIED_WORKING",
+    "github_actions_ci_verify_and_docker_smoke": "VERIFIED_WORKING",
+    "odoo19_bidirectional_sync": "VERIFIED_WITH_MOCKS",
+    "whatsapp_cloud_api_and_fail_closed_hmac_webhook": "VERIFIED_WITH_MOCKS",
+    "hubspot_push_api_and_ui": "VERIFIED_WITH_MOCKS",
+    "ai_sales_live_smtp_imap_llm_external_calls": "VERIFIED_WITH_MOCKS",
+    "first_real_customer_pilot_campaign": "NOT_STARTED"
   },
   "diagrams": [
     {
@@ -53,7 +47,7 @@
       "watched_paths": ["framework/", "modules/", "cli/", "themes/", "pyproject.toml"],
       "commit_sha": "89630d9",
       "updated_at": "2026-12-31T18:40:00+02:00",
-      "verification": "automated-finalize-passed (showcase: validate/deliver/check/browser-check pass)"
+      "verification": "stale_after_v18_v19_refactor"
     },
     {
       "id": "platform-erd-v16",
@@ -71,7 +65,7 @@
       ],
       "commit_sha": "89630d9",
       "updated_at": "2026-12-31T18:40:00+02:00",
-      "verification": "automated-finalize-passed (standard, 0 diagnostics, browser-check pass)"
+      "verification": "stale_after_0007_0008_migrations"
     },
     {
       "id": "platform-code-analysis-v17",
@@ -81,7 +75,7 @@
       "watched_paths": ["framework/", "modules/", "cli/"],
       "commit_sha": "89630d9",
       "updated_at": "2026-12-31T18:40:00+02:00",
-      "verification": "automated-prepare-passed (100 Python files, 0 errors, 0 circular dependencies)"
+      "verification": "stale_after_v19_ai_sales_refactor"
     }
   ]
 }

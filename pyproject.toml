@@ -63,6 +63,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
+addopts = "-m 'not smoke_live'"
 markers = [
     "unit: Fast pure-logic unit tests (no DB or network)",
     "integration: Real PostgreSQL 16 FORCE RLS, Alembic, and HTTP/HTMX tests",

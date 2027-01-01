@@ -1,4 +1,4 @@
-.PHONY: check lint typecheck imports test test-unit test-int test-cov lock migrate server seed-demo pilot-check
+.PHONY: check lint typecheck imports test test-unit test-int test-smoke-live test-cov lock migrate server seed-demo pilot-check pilot-metrics
 
 PY := .venv/bin/python
 RUFF := .venv/bin/ruff
@@ -22,6 +22,9 @@ test-unit:
 test-int:
 	$(PYTEST) -m integration -v
 
+test-smoke-live:
+	$(PYTEST) -o addopts="" -m smoke_live -v -s
+
 test:
 	$(PYTEST) -v
 
@@ -39,6 +42,9 @@ seed-demo:
 
 pilot-check:
 	$(AIFW) pilot-check
+
+pilot-metrics:
+	$(PY) scripts/pilot_campaign_metrics.py
 
 server:
 	$(AIFW) server

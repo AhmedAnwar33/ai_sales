@@ -1,37 +1,39 @@
-# تقرير حالة المشروع وخارطة التشغيل الحقيقي — Project Status Report (`ai_first_platform` — `v1.8.0`)
+# تقرير حالة المشروع الصادق — Project Status Report (`ai_first_platform` — `v1.9.0-dev`)
 
-- **تاريخ التدقيق | Audit Timestamp:** `2027-01-01T16:00:00+02:00`
-- **الهدف القريب المعتمد | Target Goal:** **التركيز الكامل على تفكيك وتقوية `modules/ai_sales` وتشغيل الحملات التجارية الحقيقية فوق إطار العمل المستقر (`v1.8.0`)**
-- **الإصدار | Release:** **`v1.8.0`** (إغلاق المراحل 0–6 + الموجات 1–3 + حزمة الجاهزية الإنتاجية والإشعارات والأخطاء الموحّدة)
+- **تاريخ التدقيق | Audit Timestamp:** `2027-01-01T17:15:00+02:00`
+- **الهدف المعتمد | Target Goal:** **تقوية الأساس الإنتاجي وتفكيك `modules/ai_sales` تمهيداً لإطلاق أول حملة تجريبية حقيقية مع عميل واحد وقياس التكلفة والردود**
 - **الحكم التنفيذي الصادق | Honest Executive Verdict:**
-  - **جاهز تماماً لإطلاق أول حملة بريدية/تجارية منضبطة (`v1.8.0`):** اكتمل إطار العمل الأساسي بنضج عالٍ مع جميع متطلبات التشغيل التجاري الحقيقي: رابط إلغاء اشتراك بنقرة واحدة موقّع بـ `HMAC-SHA256` (RFC 8058 + PDPL فوري)، دعم `SMTP_SSL` (منفذ 465) وخيوط الردود (`In-Reply-To`/`References`)، محدد محاولات الدخول المشترك في PostgreSQL عبر عدة عمّال (`auth_login_attempts`)، نسخ احتياطي واستعادة `pg_dump`/`pg_restore` من الـ CLI وواجهة `/web/database/manager`، تجربة أخطاء موحّدة (صفحة HTML مصممة لكل أخطاء المتصفح `4xx`/`422`/`500` + حوار HTMX + معرّف `ERR-*`)، ونظام إشعارات داخلية حي معزول بـ `FORCE RLS` (`core_notifications` + جرس الشريط العلوي 🔔 + Toasts + ربط `EventBus`).
-  - **الأولوية التالية المعتمدة (`v1.9.0`):** تفكيك الملفات الضخمة داخل `modules/ai_sales` (`service.py`, `studio_service.py`, `adapters.py`, `workers.py`) ورفع تغطيتها وجودة الحملات التجارية الحقيقية.
+  - **تم إنجاز المرحلتين الأولى (تقوية الأساس) والثانية (تفكيك `ai_sales` واختبارات `smoke_live` وقياس الحملة):**
+    - ربط المستودع بـ GitHub (`AhmedAnwar33/ai_sales`) وتشغيل CI فعلياً بوظيفتي `verify` و`docker-smoke` (بناء وتشغيل Docker Compose حياً مع `/health` و`aifw pilot-check`).
+    - تعطيل شاشة `/web/database/manager` افتراضياً في `staging`/`production` عبر `list_db`، وفرض تشفير `admin_passwd` بـ **Argon2id** (`aifw hash-master-password`)، وأتمتة بصمة كسر الكاش `SHA-256` للأصول الثابتة عبر `asset_url()`.
+    - تفكيك جميع الملفات الضخمة الخمسة داخل `modules/ai_sales` (`studio_service.py`, `service.py`, `adapters.py`, `workers.py`, `studio_routes.py`) إلى 19 وحدة صغيرة متماسكة مع facades تحافظ على التوافق الكامل، ورفع التغطية الإجمالية إلى **84%** (**136 passed**, `0 failed`, `0 skipped`، وملف الأمان **96%** ومدير القواعد **100%**).
+  - **ما لم يُتحقَّق منه حياً بعد (بصدق):** التكاملات الخارجية (`Odoo 19`, `HubSpot`, `WhatsApp Cloud`, `SMTP/IMAP`, `LiteLLM/Gemini`) مُثبَتة حالياً عبر **mocks (`VERIFIED_WITH_MOCKS`)** فقط. للانتقال إلى `VERIFIED_WORKING` وتنفيذ أول حملة تجارية حقيقية، شغّل `make test-smoke-live` بعد تزويد مفاتيح sandbox الحقيقية.
 
 ---
 
-## 1) بوابة الجودة والتحقق الحي (`v1.8.0`)
+## 1) بوابة الجودة والتحقق المنفّذ
 
-| الفحص | الأمر المنفَّذ | النتيجة | المقياس / الدليل |
+| الفحص | الأمر المنفّذ | النتيجة | الدليل / المقياس |
 | :--- | :--- | :--- | :--- |
-| Linting (`ruff`) | `make lint` | `PASS` (exit `0`) | `0` أخطاء عبر `framework modules cli tests migrations` |
-| Type Checking (`mypy`) | `make typecheck` | `PASS` (exit `0`) | `0` أخطاء عبر `93` ملفاً مصدرياً |
-| Architecture Contracts (`import-linter`) | `make imports` | `PASS` (exit `0`) | `3/3` عقود محفوظة (`154` ملفاً، `854` اعتمادية، `0` كسر) |
-| Test Suite + Coverage (`pytest-cov`) | `make test-cov` | `PASS` (exit `0`) | **`99 passed`**, `0 failed`, `0 skipped` خلال `129.91s` — التغطية الإجمالية **`80%`** (`10,275` سطراً) — السجل: [`.sdm/evidence/20270101-v180-make-check-cov.log`](./evidence/20270101-v180-make-check-cov.log) |
-| Local Pilot Readiness (`aifw pilot-check`) | `.venv/bin/aifw -c aifw.conf pilot-check` | `PASS` (exit `0`) | `PostgreSQL 16.16`, `pgvector=True`, `runtime_role=ai_first_dev_user (NOBYPASSRLS)`, **`26 FORCE RLS tables`**, `alembic_up_to_date=True` (`0007_v18_notif_rate_limit`) |
-| Live App + Chrome Beta E2E | `aifw -c aifw.conf server` + Chrome Beta | `PASS` | جرس الإشعارات 🔔 (عزل RLS حي بين `demo` [3] و`branch-riyadh` [2]) + صفحة الخطأ HTML (`ERR-*`) بدل JSON الخام + `Ctrl+K` مترجم 100% (`21` أمراً، `0` مفاتيح خام) + نموذج `pg_dump` في `/web/database/manager` |
+| Linting (`ruff`) | `.venv/bin/ruff check framework modules cli tests migrations scripts` | `PASS` (exit `0`) | `0` أخطاء |
+| Type Checking (`mypy`) | `.venv/bin/mypy framework modules cli scripts/pilot_campaign_metrics.py` | `PASS` (exit `0`) | `0` أخطاء عبر `108` ملفاً مصدرياً |
+| Architecture Contracts (`import-linter`) | `.venv/bin/lint-imports` | `PASS` (exit `0`) | `3/3` عقود محترمة (`168` ملفاً، `977` اعتمادية) |
+| Test Suite + Coverage (`pytest-cov`) | `.venv/bin/pytest -q --cov=framework --cov=modules --cov=cli` | `PASS` (exit `0`) | **`136 passed`**, `0 failed`, `0 skipped` (`5` اختبارات `smoke_live` مفصولة) — التغطية الإجمالية **`84%`** (`10,564` سطراً) |
+| Live Smoke Suite (`smoke_live`) | `make test-smoke-live` | `READY / NOT_RUN_NO_CREDS` | `5` اختبارات جاهزة بدون mocks (SMTP, IMAP, LiteLLM, Odoo 19, DNS) — تُشغّل عند توفير مفاتيح sandbox |
+| Pilot Campaign Scorecard | `make pilot-metrics` | `PASS` (exit `0`) | نفّذ حياً على `ai_first_platform_dev` (`demo`: 12 فرصة، تأهيل `91.67%`، متوسط تقييم `76.3`) |
+| GitHub Actions CI (`verify` + `docker-smoke`) | `https://github.com/AhmedAnwar33/ai_sales/actions` | `PASS` | `verify` ✅ + `docker-smoke` (`docker compose up -d --build` + `/health` + `pilot-check`) ✅ |
 
 ---
 
-## 2) مصفوفة الحالة الحقيقية للمكوّنات (Zero-Assumption Evidence Matrix)
+## 2) مصفوفة الحالة الصادقة للمكوّنات (Zero-Assumption Evidence Matrix)
 
 | المكوّن | الحالة الحقيقية | الدليل / الملاحظة الدقيقة |
 | :--- | :--- | :--- |
-| **1. النواة، `aifw.conf`، مدير القواعد، والنسخ الاحتياطي (`db-backup`/`db-restore`)** | `VERIFIED_WORKING` | قاعدة واحدة نشطة لكل خادم، `db-list/create/backup/restore/drop/upgrade` + منح `NOBYPASSRLS` تلقائي + اختبار `pg_dump` فعلي |
-| **2. الأمان (`FORCE RLS` 26 جدولاً، `PG Multi-Worker RateLimit`, `CSRF`, `SSRF`, `PyCasbin`)** | `VERIFIED_WORKING` | اختبار عاملين مستقلين على `auth_login_attempts` + `FORCE RLS` على `core_notifications` + `POST /switch-org` بـ CSRF |
-| **3. معالج الأخطاء الموحّد (`Error Page` + `Error Wizard` + `ERR-*`)** | `VERIFIED_WORKING` | تفاوض محتوى ذكي: صفحة HTML مصمّمة لطلبات المتصفح (`403`/`422`/`500`) + JSON/`HX-Trigger` لـ API/HTMX + لقطة حية من Chrome Beta |
-| **4. نظام الإشعارات الداخلية (`core_notifications` + جرس 🔔 + `EventBus` + Toasts)** | `VERIFIED_WORKING` | عزل RLS مختبر + ربط تلقائي بـ 7 أحداث + REST API `/api/v1/notifications/*` + تحقق حي في Chrome Beta |
-| **5. الواجهات التصريحية (`Form/List/Kanban`, شروط الحقول, `Ctrl+K`, `AI Copilot`)** | `VERIFIED_WORKING` | 0 مفاتيح غير مترجمة في `Ctrl+K` + مساعد ذكي فاهم للسجل + تصدير CSV وتجميع وترتيب الأعمدة |
-| **6. `ai_sales` (RFC 8058 Unsubscribe + `SMTP_SSL 465` + Threading + 4 عمّال خلفية)** | `VERIFIED_WORKING` | `/public/ai-sales/unsubscribe/{token}` بـ HMAC-SHA256 + تسجيل فوري في `mod_ai_sales_pdpl_registry` + `In-Reply-To`/`References` |
-| **7. التكاملات التجارية (`Odoo 19` ثنائي، `HubSpot Push`، `WhatsApp HMAC Fail-Closed`)** | `VERIFIED_WORKING` | محقّق آلياً عبر `test_stage4_commercial_integrations.py` و`test_stage5_prelaunch_hardening.py` |
-| **8. `Docker Compose` و`Dockerfile` (WeasyPrint + Babel)** | `STATICALLY_PRESENT_UNVERIFIED` | جاهز؛ التحقق الحي يتطلب صلاحية `/var/run/docker.sock` |
-| **9. GitHub Actions CI (`.github/workflows/ci.yml`)** | `LOCAL_ONLY_BY_USER_CHOICE` | المستودع محلي بدون remote بناءً على اختيار المستخدم |
+| **1. النواة، `aifw.conf`، مدير القواعد (`list_db` + Argon2id `admin_passwd`)** | `VERIFIED_WORKING` | تعطيل افتراضي في الإنتاج (`404`) + فحص fail-fast + تغطية `routes_db_manager.py` **100%** و`db_manager.py` **93%** |
+| **2. الأمان (`FORCE RLS` 26 جدولاً، `AuthService`, `CSRF`, `SSRF`, `PyCasbin`, `PG RateLimit`)** | `VERIFIED_WORKING` | تغطية `framework/security/service.py` ارتفعت من `56%` إلى **`96%`**، واختبارات العزل والـ replay منفّذة على PG 16 |
+| **3. الأصول الثابتة وكسر الكاش التلقائي (`asset_url()`) وثيم Tabler RTL** | `VERIFIED_WORKING` | بصمة `SHA-256` تلقائية في `TemplateEngine.asset_url()` بدون أرقام إصدار يدوية |
+| **4. تفكيك `modules/ai_sales` (19 وحدة متماسكة) وخط 1→5 وبطاقة قياس الحملة** | `VERIFIED_WORKING` | تفكيك الملفات الخمسة الضخمة + تغطية `studio_api_routes` **96%** و`studio_web_routes` **91%** و`worker_imap` **93%** + `make pilot-metrics` |
+| **5. Docker Compose و`Dockerfile` (WeasyPrint + Babel `.mo` + `postgresql-client`)** | `VERIFIED_WORKING` (في CI) | تم إصلاح editable install ونسخ `.mo` و`HEALTHCHECK`، ونجحت وظيفة `docker-smoke` حياً في GitHub Actions (التشغيل المحلي يتطلب مجموعة `docker` للمستخدم) |
+| **6. GitHub Actions CI (`.github/workflows/ci.yml`)** | `VERIFIED_WORKING` | مرتبط بـ `AhmedAnwar33/ai_sales` (ملاحظة: راجع تحويل المستودع إلى `Private` من إعدادات GitHub إذا لزم) |
+| **7. التكاملات الخارجية (`Odoo 19`، `HubSpot`، `WhatsApp Cloud`، `SMTP/IMAP`، `LiteLLM`)** | `VERIFIED_WITH_MOCKS` | منطق البروتوكولات والـ HMAC والـ guardrails مختبر بـ mocks فقط؛ الترقية إلى `VERIFIED_WORKING` تتم عبر `make test-smoke-live` بمفاتيح حقيقية |
+| **8. أول حملة تجارية حقيقية مع عميل فعلي** | `NOT_STARTED` | البنية وأداة `make pilot-metrics` جاهزة؛ بانتظار تزويد مفاتيح SMTP/IMAP/LLM وإطلاق حملة بعميل حقيقي واحد |
