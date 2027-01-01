@@ -1866,8 +1866,9 @@ table.data-table tbody tr:hover th {
 
 :root[data-nav-layout="navbar"] .app-topbar {
   order: 1;
-  padding: 0.6rem 1.25rem;
-  z-index: 42;
+  position: relative;
+  padding: 0.48rem 1.15rem;
+  z-index: 60;
 }
 
 :root[data-nav-layout="navbar"] .topbar-brand {
@@ -2267,6 +2268,8 @@ table.data-table tbody tr:hover th {
 
 /* Single-Row Compact Header */
 .app-topbar {
+  position: relative;
+  z-index: 60;
   padding: 0.48rem 1.15rem;
 }
 
